@@ -19,6 +19,56 @@ This repository is one of three:
 
 > **Status:** early. The app shell, login session, API gateway, UI kit and the API helpers for identity and SOS are in place. The landing page is done, and the payment pages are placeholders for the ledger work. The rider, driver, ops and account pages listed in the menus are still to be built, and the Google Maps work in `src/features/geo/` is in progress.
 
+## Branch owner: Numman (Rider)
+
+This is the **`numman`** branch. Numman builds the rider module here and opens a pull request into `main` when a piece is ready. `main` is protected: only the repository owner can merge into it.
+
+| Field | Value |
+|---|---|
+| SL | 3 |
+| Student ID | TBD |
+| Name | Numman |
+| GitHub | [@Numman07](https://github.com/Numman07) |
+| Section | TBD |
+| Role | Rider |
+| Branch | `numman` |
+
+### Module ownership
+
+- The ride and sharing tables
+- Fare quote and booking with a locked fare
+- Own rides
+- All-rides view
+- Cancel
+- Nearby route offers
+- Join requests
+- Accepting or declining driver requests (seat transaction)
+- Ratings
+- SOS
+- The 50-request load test
+- Mailer and env
+
+### Pages and code in this repo
+
+| Page or folder | What it covers |
+|---|---|
+| `/rider` | Fare quote and booking with a locked fare, and cancel |
+| `/rider/share` | Nearby route offers, join requests, and accepting or declining driver requests |
+| `/rider/rides` | The rider's own rides and ratings |
+| `/ops/rides` | All-rides view in the ops console |
+| `src/features/safety/` | SOS button and API |
+
+### Team branches
+
+| SL | Name | Role | Branch |
+|---|---|---|---|
+| 1 | Siam Hossain | Admin | `siam` |
+| 2 | Sumaiya Akter Roshni | Driver | `roshni` |
+| 3 | **Numman** | Rider | `numman` |
+| 4 | Anyka | Support | `anyka` |
+
+Work on your own branch, push it, and open a pull request into `main`. The repository owner reviews and merges it.
+
 ## Features
 
 - **Landing page** (`src/app/page.tsx`) for visitors, with the Bhorsha promises: legal fare cap, shared rides, pickup PIN, one-tap SOS and fair strikes.
