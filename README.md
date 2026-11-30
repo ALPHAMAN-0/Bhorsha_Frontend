@@ -19,6 +19,52 @@ This repository is one of three:
 
 > **Status:** early. The app shell, login session, API gateway, UI kit and the API helpers for identity and SOS are in place. The landing page is done, and the payment pages are placeholders for the ledger work. The rider, driver, ops and account pages listed in the menus are still to be built, and the Google Maps work in `src/features/geo/` is in progress.
 
+## Branch owner: Sumaiya Akter Roshni (Driver)
+
+This is the **`roshni`** branch. Sumaiya Akter Roshni builds the driver module here and opens a pull request into `main` when a piece is ready. `main` is protected: only the repository owner can merge into it.
+
+| Field | Value |
+|---|---|
+| SL | 2 |
+| Student ID | 23-53027-3 |
+| Name | Sumaiya Akter Roshni |
+| GitHub | [@sumaiya-akter-roshni](https://github.com/sumaiya-akter-roshni) |
+| Section | TBD |
+| Role | Driver |
+| Branch | `roshni` |
+
+### Module ownership
+
+- Project setup
+- Driver profile
+- Vehicles
+- Status and location
+- Open requests and accept (row lock)
+- Arrive, pickup and drop-off
+- Route offers and invites to riders (core feature)
+- Response envelope and timing interceptor
+
+### Pages and code in this repo
+
+| Page or folder | What it covers |
+|---|---|
+| `/driver` | Driver dashboard: status and location, open requests and accept, arrive, pickup and drop-off |
+| `/driver/rides` | The driver's rides |
+| `/driver/offers` | Route offers and invites to riders (core feature) |
+| `/driver/vehicles` | Vehicles |
+| `src/features/fleet/` | Driver profile and vehicle types |
+
+### Team branches
+
+| SL | Name | Role | Branch |
+|---|---|---|---|
+| 1 | Siam Hossain | Admin | `siam` |
+| 2 | **Sumaiya Akter Roshni** | Driver | `roshni` |
+| 3 | Numman | Rider | `numman` |
+| 4 | Anyka | Support | `anyka` |
+
+Work on your own branch, push it, and open a pull request into `main`. The repository owner reviews and merges it.
+
 ## Features
 
 - **Landing page** (`src/app/page.tsx`) for visitors, with the Bhorsha promises: legal fare cap, shared rides, pickup PIN, one-tap SOS and fair strikes.
