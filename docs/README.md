@@ -1,24 +1,37 @@
-# Bhorsha_Frontend documentation
+# Bhorsha_Frontend: documentation
 
-This folder holds the architecture and requirements documentation for the Bhorsha web app. The docs describe the code as it is on 2026-12-05.
+Bhorsha_Frontend is the Next.js 16 web app of the Bhorsha ride-hailing platform for Dhaka. Riders, drivers, Support Officers and Admins use it. It is built with React 19, TypeScript 5, Tailwind CSS 4 and TanStack Query, and it calls the Bhorsha NestJS API.
 
-## What is where
+## The five pillars
 
-| Folder or file | Holds |
-|----------------|-------|
-| [architecture/](architecture/README.md) | arc42 architecture documentation, one file per section (12 sections) |
-| [adr/](adr/README.md) | Architecture Decision Records: why the key choices were made |
-| [adr/template.md](adr/template.md) | Blank template for a new ADR |
-| [requirements/traceability-matrix.md](requirements/traceability-matrix.md) | Requirements traceability matrix: each requirement, its design, code and test status |
-| The repository `doc` folder | Existing design notes: [MapAPI.md](../doc/MapAPI.md) (Google Maps setup) and the design files. Not part of this docs set |
+| # | Pillar | What it answers | Start here |
+|---|--------|-----------------|------------|
+| 1 | Docs as Code | How these docs are written, reviewed and kept current | [01-docs-as-code](01-docs-as-code/README.md) |
+| 2 | arc42 | The whole architecture, in 12 standard sections | [02-arc42](02-arc42/README.md) |
+| 3 | C4 model | Architecture diagrams: context, containers, components, code | [03-c4-model](03-c4-model/README.md) |
+| 4 | ADR (MADR) | Why each significant technical decision was made | [04-adr](04-adr/README.md) |
+| 5 | RTM | Requirement, design, code and test, and the gaps | [05-rtm](05-rtm/README.md) |
 
-## Docs as code
+## Where to start
 
-These rules apply to every change in this repository.
+| You are... | Read |
+|------------|------|
+| New to the project | [arc42 §1 Introduction](02-arc42/01-introduction-and-goals.md), then [C4 Level 1](03-c4-model/01-system-context.md) and [Level 2](03-c4-model/02-container.md) |
+| About to change the code | [Docs as Code guide](01-docs-as-code/README.md) and [ADR index](04-adr/README.md) |
+| Reviewing or testing | [Traceability matrix](05-rtm/README.md) |
+| Running or deploying it | [arc42 §7 Deployment view](02-arc42/07-deployment-view.md) |
 
-- The docs live in the repository next to the code. They are Markdown files with Mermaid diagrams. Mermaid renders on GitHub.
-- A change to the code that changes the architecture also changes the docs in the same pull request.
-- A new architectural decision gets a new ADR in [adr/](adr/README.md). Never rewrite an accepted ADR. To change a decision, write a new ADR that supersedes the old one, and mark the old one as superseded.
-- Every new requirement gets a row in the [traceability matrix](requirements/traceability-matrix.md). Every new requirement also names its design section or ADR, its code path and its tests (or says there are none).
-- Repo-relative paths in the docs must exist. Check them before you open a pull request.
-- Keep the docs short. A section that has nothing to say gets one line that says why it is not applicable.
+## Other documentation
+
+These files are the project's own. They are not part of this docs set, and they were not changed by it.
+
+- [MapAPI.md](../doc/MapAPI.md): setup notes for the Google Maps key and the APIs to enable.
+- [Bhorsha.pen](../doc/Bhorsha.pen): the design file for the screens (a pen.dev file).
+- [Google Map API.png](../doc/Google%20Map%20API.png) and [Map API Selected.png](../doc/Map%20API%20Selected.png): screenshots for the Google Maps setup notes.
+
+## Status
+
+| Generated | Commit | Scope |
+|-----------|--------|-------|
+| 2026-12-06 | `c643a60` | Whole repository. Migrated from the older layout (`docs/architecture/`, `docs/adr/`, `docs/requirements/`) to the five pillars. Added the C4 model and ADR-0007. Code as at `c643a60`. |
+| 2026-12-05 | `c643a60` | Whole repository. First docs set in the older layout: arc42, ADRs and the traceability matrix. |
