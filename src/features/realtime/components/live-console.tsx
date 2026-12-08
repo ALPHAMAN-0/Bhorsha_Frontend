@@ -31,10 +31,16 @@ export function LiveConsole() {
   const [selected, setSelected] = useState<number | null>(null);
 
   // A clock for the stale rule: a driver that stopped reporting is greyed and not counted as online.
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  // (Starts at 0 for the prerender, which may not read the clock; nothing is stale until the first tick.)
+  const [nowMs, setNowMs] = useState(0);
   useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 15_000);
-    return () => clearInterval(timer);
+    const tick = () => setNowMs(Date.now());
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, []);
 
   const drivers = useMemo(() => onlineDrivers(state), [state]);
