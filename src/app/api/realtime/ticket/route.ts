@@ -1,0 +1,61 @@
+import { cookies } from 'next/headers';
+import { TOKEN_COOKIE } from '@/lib/auth/cookies';
+import { readClaims, secondsLeft } from '@/lib/auth/token';
+import { backendUrl } from '@/lib/env';
+
+/**
+ * POST /api/realtime/ticket: a one-time socket ticket for the browser.
+ *
+ * The browser cannot read the JWT (httpOnly cookie), so this route asks the
+ * backend for a ticket with the cookie's token and returns only the ticket and
+ * its lifetime. The browser then opens the Socket.IO connection to the API with
+ * `auth: { ticket }`. A ticket works once for 60 seconds, so a reconnect calls
+ * this route again.
+ */
+
+function failure(status: number, code: string, message: string) {
+  return Response.json(
+    { success: false, error: { code, message, details: null }, meta: {} },
+    { status, headers: { 'cache-control': 'no-store' } },
+  );
+}
+
+export async function POST() {
+  const token = (await cookies()).get(TOKEN_COOKIE)?.value;
+  const claims = token ? readClaims(token) : null;
+  if (!token || !claims || secondsLeft(claims) === 0) {
+    return failure(401, 'UNAUTHORIZED', 'Log in again to open the live connection');
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${backendUrl()}/api/v1/realtime/ticket`, {
+      method: 'POST',
+      headers: { accept: 'application/json', authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      redirect: 'error',
+    });
+  } catch {
+    return failure(502, 'BACKEND_UNREACHABLE', 'The Bhorsha API is not reachable. Is the backend running?');
+  }
+
+  const json = (await upstream.json().catch(() => null)) as {
+    success?: boolean;
+    data?: { ticket?: unknown; expiresInSeconds?: unknown };
+  } | null;
+
+  if (!upstream.ok) {
+    // The backend's own error envelope passes through, so the page can show its message.
+    if (json && json.success === false) {
+      return Response.json(json, { status: upstream.status, headers: { 'cache-control': 'no-store' } });
+    }
+    return failure(upstream.status === 401 ? 401 : 502, 'BAD_GATEWAY', 'Unexpected answer from the API');
+  }
+
+  const ticket = json?.data?.ticket;
+  if (typeof ticket !== 'string' || ticket.length === 0) {
+    return failure(502, 'BAD_GATEWAY', 'The API returned no socket ticket');
+  }
+  const expiresInSeconds = typeof json?.data?.expiresInSeconds === 'number' ? json.data.expiresInSeconds : 60;
+  return Response.json({ ticket, expiresInSeconds }, { headers: { 'cache-control': 'no-store' } });
+}
