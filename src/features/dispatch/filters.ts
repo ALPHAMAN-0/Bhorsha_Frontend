@@ -37,11 +37,10 @@ type Loose = Record<string, unknown> | null | undefined;
 
 /**
  * Reads the list answer whatever envelope the backend settles on: a plain array
- * or { items, nextCursor }, with the cursor in the body or in meta. Without an
- * explicit cursor, a full page continues after its smallest id (newest first),
- * like the other cursor-paged lists of the API.
+ * or { items, nextCursor }, with the cursor in the body or in meta. A missing
+ * cursor means the end of the list: one is never made up.
  */
-export function readAttemptPage(data: unknown, meta: unknown, limit: number): AttemptPage {
+export function readAttemptPage(data: unknown, meta: unknown): AttemptPage {
   const body = (Array.isArray(data) ? null : data) as Loose;
   const rows = Array.isArray(data) ? data : Array.isArray(body?.items) ? (body.items as unknown[]) : [];
   const items = rows.filter((row): row is DispatchAttempt => typeof row === 'object' && row !== null && 'id' in row);
@@ -50,9 +49,6 @@ export function readAttemptPage(data: unknown, meta: unknown, limit: number): At
   const explicit = m?.nextCursor ?? body?.nextCursor;
   if (explicit !== undefined) {
     return { items, nextCursor: explicit === null || explicit === '' ? null : String(explicit) };
-  }
-  if (items.length > 0 && items.length >= limit) {
-    return { items, nextCursor: String(Math.min(...items.map((item) => item.id))) };
   }
   return { items, nextCursor: null };
 }

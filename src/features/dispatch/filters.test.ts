@@ -71,25 +71,26 @@ describe('attemptsQuery', () => {
 });
 
 describe('readAttemptPage', () => {
-  it('reads a plain array and continues after the smallest id of a full page', () => {
-    const page = readAttemptPage([attempt(30), attempt(28), attempt(29)], {}, 3);
+  it('never invents a cursor: a full page without nextCursor is the end', () => {
+    const page = readAttemptPage([attempt(30), attempt(28), attempt(29)], {});
     expect(page.items).toHaveLength(3);
-    expect(page.nextCursor).toBe('28');
+    expect(page.nextCursor).toBeNull();
+    expect(readAttemptPage({ items: [attempt(2)] }, undefined).nextCursor).toBeNull();
   });
 
   it('ends on a short page', () => {
-    expect(readAttemptPage([attempt(3)], {}, 25).nextCursor).toBeNull();
-    expect(readAttemptPage([], {}, 25)).toEqual({ items: [], nextCursor: null });
+    expect(readAttemptPage([attempt(3)], {}).nextCursor).toBeNull();
+    expect(readAttemptPage([], {})).toEqual({ items: [], nextCursor: null });
   });
 
   it('prefers an explicit cursor from meta or the body, and null ends the list', () => {
-    expect(readAttemptPage({ items: [attempt(5)] }, { nextCursor: 'abc' }, 1).nextCursor).toBe('abc');
-    expect(readAttemptPage({ items: [attempt(5)], nextCursor: null }, undefined, 1).nextCursor).toBeNull();
+    expect(readAttemptPage({ items: [attempt(5)] }, { nextCursor: 'abc' }).nextCursor).toBe('abc');
+    expect(readAttemptPage({ items: [attempt(5)], nextCursor: null }, undefined).nextCursor).toBeNull();
   });
 
   it('survives unexpected shapes and drops rows that are not objects', () => {
-    expect(readAttemptPage(null, undefined, 25).items).toEqual([]);
-    expect(readAttemptPage({ items: [attempt(1), 5, null, 'x'] }, {}, 25).items).toHaveLength(1);
+    expect(readAttemptPage(null, undefined).items).toEqual([]);
+    expect(readAttemptPage({ items: [attempt(1), 5, null, 'x'] }, {}).items).toHaveLength(1);
   });
 });
 
