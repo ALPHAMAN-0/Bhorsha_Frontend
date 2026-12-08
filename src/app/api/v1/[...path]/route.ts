@@ -1,9 +1,10 @@
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
-import { TOKEN_COOKIE, USER_COOKIE } from '@/lib/auth/cookies';
+import { clearSessionCookies, TOKEN_COOKIE } from '@/lib/auth/cookies';
 import { refreshSessionUser, toSessionUser } from '@/lib/auth/session';
 import { readClaims, secondsLeft } from '@/lib/auth/token';
 import { backendUrl } from '@/lib/env';
+import { forbiddenOrigin, isSameOriginRequest, isStateChanging } from '@/lib/security/same-origin';
 
 /**
  * Backend-for-frontend gateway: /api/v1/<path> here = /api/v1/<path> on NestJS.
@@ -22,6 +23,10 @@ function failure(status: number, code: string, message: string) {
 }
 
 async function forward(request: NextRequest, ctx: RouteContext<'/api/v1/[...path]'>) {
+  // The cookie is sent along automatically, so a state-changing call must come from this app.
+  if (isStateChanging(request.method) && !isSameOriginRequest(request.headers, request.nextUrl.origin)) {
+    return forbiddenOrigin();
+  }
   const { path } = await ctx.params;
   if (path.some((segment) => segment === '' || segment === '.' || segment === '..')) {
     return failure(400, 'BAD_REQUEST', 'Invalid path');
@@ -54,8 +59,7 @@ async function forward(request: NextRequest, ctx: RouteContext<'/api/v1/[...path
 
   // A rejected token is gone for good (there is no refresh token): drop the cookies.
   if (upstream.status === 401 && token) {
-    store.delete(TOKEN_COOKIE);
-    store.delete(USER_COOKIE);
+    clearSessionCookies(store);
   }
 
   // Editing your own profile also updates the name in the header.

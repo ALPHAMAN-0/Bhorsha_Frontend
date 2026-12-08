@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers';
-import { TOKEN_COOKIE } from '@/lib/auth/cookies';
+import { clearSessionCookies, TOKEN_COOKIE } from '@/lib/auth/cookies';
 import { readClaims, secondsLeft } from '@/lib/auth/token';
 import { backendUrl } from '@/lib/env';
+import { forbiddenOrigin, isSameOriginRequest } from '@/lib/security/same-origin';
 
 /**
  * POST /api/realtime/ticket: a one-time socket ticket for the browser.
@@ -20,8 +21,12 @@ function failure(status: number, code: string, message: string) {
   );
 }
 
-export async function POST() {
-  const token = (await cookies()).get(TOKEN_COOKIE)?.value;
+export async function POST(request: Request) {
+  // A ticket is minted with the session cookie, so another site must not be able to ask for one.
+  if (!isSameOriginRequest(request.headers, new URL(request.url).origin)) return forbiddenOrigin();
+
+  const store = await cookies();
+  const token = store.get(TOKEN_COOKIE)?.value;
   const claims = token ? readClaims(token) : null;
   if (!token || !claims || secondsLeft(claims) === 0) {
     return failure(401, 'UNAUTHORIZED', 'Log in again to open the live connection');
@@ -43,6 +48,9 @@ export async function POST() {
     success?: boolean;
     data?: { ticket?: unknown; expiresInSeconds?: unknown };
   } | null;
+
+  // A rejected token is gone for good: drop the cookies, as the gateway does.
+  if (upstream.status === 401) clearSessionCookies(store);
 
   if (!upstream.ok) {
     // The backend's own error envelope passes through, so the page can show its message.
