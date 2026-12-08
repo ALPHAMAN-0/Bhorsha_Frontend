@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -20,6 +20,23 @@ import {
   useUpdateCase,
 } from '../hooks';
 import { CLOSED_CASE_STATUSES, type CaseLogEntry, type CaseStatus, type SupportCase } from '../types';
+
+/**
+ * A success message that takes focus when it appears. After an action the button
+ * that was clicked often becomes disabled or disappears, and focus would fall to
+ * the body; the message (a status region) is read out and keyboard users keep their place.
+ */
+function SuccessMessage({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return (
+    <div ref={ref} tabIndex={-1} className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
+      <Alert tone="success">{children}</Alert>
+    </div>
+  );
+}
 
 export function CaseDetail({ id }: { id: number }) {
   const { data: item, error, isPending, refetch } = useCase(id);
@@ -102,10 +119,13 @@ const NEXT_STATUSES: Record<string, CaseStatus[]> = {
 function CaseActions({ item }: { item: SupportCase }) {
   const { data: me } = useSession();
   const update = useUpdateCase(item.id);
-  const [status, setStatus] = useState<CaseStatus | ''>('');
+  const [chosen, setStatus] = useState<CaseStatus | ''>('');
   const [resolution, setResolution] = useState('');
   const closed = CLOSED_CASE_STATUSES.includes(item.status);
   const options = NEXT_STATUSES[item.status] ?? [];
+  // The case may move on (assigned, reviewed elsewhere) while the form is open:
+  // a choice that is no longer offered counts as none, so Save cannot send it.
+  const status = chosen !== '' && options.includes(chosen) ? chosen : '';
   const needsResolution = status === 'UPHELD' || status === 'DISMISSED';
 
   if (closed) {
@@ -136,7 +156,7 @@ function CaseActions({ item }: { item: SupportCase }) {
       <CardHeader title="Actions" description="The API decides who may do what: if it refuses, its reason is shown here." />
       <CardBody className="space-y-5">
         {update.error && <ErrorAlert error={update.error} title="The change was refused" />}
-        {update.isSuccess && !update.isPending && <Alert tone="success">Saved.</Alert>}
+        {update.isSuccess && !update.isPending && <SuccessMessage>Saved.</SuccessMessage>}
 
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={assignToMe} loading={update.isPending} disabled={!me || item.assigned_to === me.id}>
@@ -225,6 +245,7 @@ function CaseStrikes({ item }: { item: SupportCase }) {
             </Table>
           )}
           <CardBody className="space-y-4 border-t border-slate-100">
+            {create.isSuccess && !create.isPending && <SuccessMessage>Strike issued.</SuccessMessage>}
             {item.status === 'UPHELD' && !live && (
               <form
                 className="space-y-3"
@@ -268,7 +289,9 @@ function AppealDecision({ userId }: { userId: number | null }) {
       <h3 className="text-sm font-semibold text-slate-900">Decide an appeal</h3>
       <p className="text-xs text-slate-500">The officer who issued the strike cannot decide its appeal; the API will refuse it.</p>
       {decide.error && <ErrorAlert error={decide.error} title="The decision was refused" />}
-      {decide.isSuccess && <Alert tone="success">Appeal {decide.data.status === 'ACCEPTED' ? 'accepted: the strike is overturned' : 'rejected'}.</Alert>}
+      {decide.isSuccess && !decide.isPending && (
+        <SuccessMessage>Appeal {decide.data.status === 'ACCEPTED' ? 'accepted: the strike is overturned' : 'rejected'}.</SuccessMessage>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Appeal id" className="w-32">
           <Input inputMode="numeric" pattern="[0-9]+" required value={appealId} onChange={(event) => setAppealId(event.target.value)} />
