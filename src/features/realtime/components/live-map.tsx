@@ -5,26 +5,28 @@ import { useEffect } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { CITY_ZOOM, DHAKA_CENTER, GOOGLE_MAP_ID } from '@/features/geo/config';
 import { MapsProvider } from '@/features/geo/components/maps-provider';
-import { hasPosition, type LiveDriver } from '../live-state';
+import { hasPosition, isStaleDriver, type LiveDriver } from '../live-state';
 
-/** Online drivers as pins: teal when free, violet on a ride, red ring when selected. Marker positions follow driver:location. */
+/** Online drivers as pins: teal when free, violet on a ride, grey when silent for minutes, red ring when selected. Marker positions follow driver:location. */
 export function LiveMap({
   drivers,
+  nowMs,
   selectedId,
   onSelect,
 }: {
   drivers: LiveDriver[];
+  nowMs: number;
   selectedId: number | null;
   onSelect: (driverId: number) => void;
 }) {
   return (
     <MapsProvider>
-      <MapBody drivers={drivers} selectedId={selectedId} onSelect={onSelect} />
+      <MapBody drivers={drivers} nowMs={nowMs} selectedId={selectedId} onSelect={onSelect} />
     </MapsProvider>
   );
 }
 
-function MapBody({ drivers, selectedId, onSelect }: { drivers: LiveDriver[]; selectedId: number | null; onSelect: (id: number) => void }) {
+function MapBody({ drivers, nowMs, selectedId, onSelect }: { drivers: LiveDriver[]; nowMs: number; selectedId: number | null; onSelect: (id: number) => void }) {
   const status = useApiLoadingStatus();
   const positioned = drivers.filter(hasPosition);
 
@@ -42,17 +44,18 @@ function MapBody({ drivers, selectedId, onSelect }: { drivers: LiveDriver[]; sel
         {positioned.map((driver) => {
           const selected = driver.driverId === selectedId;
           const onRide = driver.rideId !== null;
+          const stale = isStaleDriver(driver, nowMs);
           return (
             <AdvancedMarker
               key={driver.driverId}
               position={{ lat: driver.lat, lng: driver.lng }}
-              title={`Driver ${driver.driverId}${onRide ? ` on ride ${driver.rideId}` : ' (free)'}`}
+              title={`Driver ${driver.driverId}${onRide ? ` on ride ${driver.rideId}` : ' (free)'}${stale ? ', no recent position' : ''}`}
               zIndex={selected ? 10 : 1}
               onClick={() => onSelect(driver.driverId)}
             >
               <Pin
-                background={onRide ? '#7c3aed' : '#0f766e'}
-                borderColor={selected ? '#be123c' : onRide ? '#5b21b6' : '#115e59'}
+                background={stale ? '#94a3b8' : onRide ? '#7c3aed' : '#0f766e'}
+                borderColor={selected ? '#be123c' : stale ? '#64748b' : onRide ? '#5b21b6' : '#115e59'}
                 glyphColor="#ffffff"
                 scale={selected ? 1.4 : 1}
               />

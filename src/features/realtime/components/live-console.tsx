@@ -1,7 +1,7 @@
 'use client';
 
 import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,9 @@ import { Field, Select } from '@/components/ui/field';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { GOOGLE_MAPS_API_KEY } from '@/features/geo/config';
+import { cn } from '@/lib/cn';
 import { formatPoint, formatRelative, humanize } from '@/lib/format';
-import { activeRides, hasPosition, onlineDrivers } from '../live-state';
+import { activeRides, hasPosition, isStaleDriver, onlineDrivers } from '../live-state';
 import { type ConnectionStatus, useOpsLive } from '../use-ops-live';
 import { LiveMap } from './live-map';
 import { ApiError } from '@/lib/api/errors';
@@ -29,7 +30,15 @@ export function LiveConsole() {
   const [vehicle, setVehicle] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
 
+  // A clock for the stale rule: a driver that stopped reporting is greyed and not counted as online.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
   const drivers = useMemo(() => onlineDrivers(state), [state]);
+  const onlineCount = drivers.filter((driver) => !isStaleDriver(driver, nowMs)).length;
   const rides = useMemo(() => activeRides(state), [state]);
   const vehicleTypes = useMemo(
     () => [...new Set(drivers.flatMap((driver) => driver.vehicleTypes))].sort(),
@@ -66,7 +75,8 @@ export function LiveConsole() {
           {STATUS_LABEL[status]}
         </Badge>
         <span role="status" className="text-sm text-slate-600">
-          {drivers.length} online {drivers.length === 1 ? 'driver' : 'drivers'} · {rides.length} active{' '}
+          {onlineCount} online {onlineCount === 1 ? 'driver' : 'drivers'}
+          {drivers.length > onlineCount && ` (${drivers.length - onlineCount} not heard from lately)`} · {rides.length} active{' '}
           {rides.length === 1 ? 'ride' : 'rides'}
         </span>
         <Button variant="secondary" size="sm" loading={isRefetching} onClick={() => void refetch()} className="ml-auto">
@@ -82,7 +92,7 @@ export function LiveConsole() {
       {error && state.loaded && <ErrorAlert error={error} title="Could not refresh the snapshot" />}
 
       {GOOGLE_MAPS_API_KEY ? (
-        <LiveMap drivers={shown} selectedId={selected} onSelect={setSelected} />
+        <LiveMap drivers={shown} nowMs={nowMs} selectedId={selected} onSelect={setSelected} />
       ) : (
         <Alert tone="info" title="Map view is off">
           No Google Maps key is configured (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY), so the drivers and rides are shown as tables.
@@ -121,9 +131,17 @@ export function LiveConsole() {
               </tr>
             </THead>
             <TBody>
-              {shown.map((driver) => (
-                <tr key={driver.driverId} className={driver.driverId === selected ? 'bg-teal-50/60' : undefined}>
-                  <TD className="font-medium text-slate-900">#{driver.driverId}</TD>
+              {shown.map((driver) => {
+                const stale = isStaleDriver(driver, nowMs);
+                return (
+                <tr
+                  key={driver.driverId}
+                  className={cn(driver.driverId === selected && 'bg-teal-50/60', stale && 'text-slate-400')}
+                >
+                  <TD className={stale ? 'font-medium' : 'font-medium text-slate-900'}>
+                    #{driver.driverId}
+                    {stale && <Badge tone="gray" className="ml-2">No recent position</Badge>}
+                  </TD>
                   <TD>{driver.vehicleTypes.length ? driver.vehicleTypes.map(humanize).join(', ') : '—'}</TD>
                   <TD>
                     {driver.rideId ? (
@@ -150,7 +168,8 @@ export function LiveConsole() {
                     </TD>
                   )}
                 </tr>
-              ))}
+                );
+              })}
             </TBody>
           </Table>
         )}
