@@ -6,6 +6,9 @@ import {
   type LiveState,
   onlineDrivers,
   reconnectDelayMs,
+  isStaleDriver,
+  FINISHED_RIDE_TTL_MS,
+  DRIVER_STALE_AFTER_MS,
 } from './live-state';
 import type { OpsLiveSnapshot } from './types';
 
@@ -40,7 +43,7 @@ describe('snapshot', () => {
       snapshot: { ...snapshot, drivers: [snapshot.drivers[0]], rides: [snapshot.rides[1]] },
     });
     expect(Object.keys(next.drivers)).toEqual(['5']);
-    expect(Object.keys(next.rides)).toEqual(['12']);
+    expect(activeRides(next).map((r) => r.rideId)).toEqual([12]);
   });
 
   it('never moves a ride or a position backwards', () => {
@@ -142,5 +145,82 @@ describe('reconnectDelayMs', () => {
     expect(reconnectDelayMs(5)).toBe(30_000);
     expect(reconnectDelayMs(500)).toBe(30_000);
     expect(reconnectDelayMs(-3)).toBe(1000);
+  });
+});
+
+describe('snapshot and finished rides', () => {
+  const later = (ms: number): OpsLiveSnapshot => ({ ...snapshot, at: new Date(Date.parse(snapshot.at) + ms).toISOString(), rides: [snapshot.rides[1]] });
+
+  it('keeps a finished ride across a snapshot so a late older event is still dropped', () => {
+    const done = liveReducer(loaded(), { type: 'ride:updated', event: { rideId: 11, status: 'COMPLETED', version: 9, at: '2026-12-08T10:00:20.000Z' } });
+    const next = liveReducer(done, { type: 'snapshot', snapshot: later(30_000) });
+    expect(next.rides[11]).toMatchObject({ status: 'COMPLETED', version: 9 });
+    expect(activeRides(next).map((r) => r.rideId)).toEqual([12]);
+    const late = liveReducer(next, { type: 'ride:updated', event: { rideId: 11, status: 'IN_PROGRESS', version: 8, at: '2026-12-08T10:00:21.000Z' } });
+    expect(late).toBe(next);
+    const equal = liveReducer(next, { type: 'ride:updated', event: { rideId: 11, status: 'IN_PROGRESS', version: 9, at: '2026-12-08T10:00:21.000Z' } });
+    expect(equal).toBe(next);
+  });
+
+  it('holds a ride that left the snapshot as hidden, still dropping its late events', () => {
+    const next = liveReducer(loaded(), { type: 'snapshot', snapshot: later(30_000) });
+    expect(activeRides(next).map((r) => r.rideId)).toEqual([12]);
+    expect(next.rides[11].version).toBe(3);
+    expect(liveReducer(next, { type: 'ride:updated', event: { rideId: 11, status: 'ARRIVED', version: 3, at: '2026-12-08T10:00:40.000Z' } })).toBe(next);
+  });
+
+  it('shows a held ride again when a newer event arrives for it', () => {
+    const next = liveReducer(loaded(), { type: 'snapshot', snapshot: later(30_000) });
+    const back = liveReducer(next, { type: 'ride:updated', event: { rideId: 11, status: 'ARRIVED', version: 4, at: '2026-12-08T10:00:40.000Z' } });
+    expect(activeRides(back).map((r) => r.rideId)).toEqual([12, 11]);
+  });
+
+  it('keeps a ride whose newer event arrived after the snapshot was taken', () => {
+    const state = liveReducer(initialLiveState, { type: 'ride:updated', event: { rideId: 50, status: 'REQUESTED', version: 1, at: '2026-12-08T10:00:05.000Z' } });
+    const next = liveReducer(state, { type: 'snapshot', snapshot }); // taken at 10:00:00
+    expect(activeRides(next).map((r) => r.rideId)).toContain(50);
+  });
+
+  it('prunes held rides older than the TTL', () => {
+    const done = liveReducer(loaded(), { type: 'ride:updated', event: { rideId: 11, status: 'COMPLETED', version: 9, at: '2026-12-08T10:00:20.000Z' } });
+    const fresh = liveReducer(done, { type: 'snapshot', snapshot: later(FINISHED_RIDE_TTL_MS - 60_000) });
+    expect(fresh.rides[11]).toBeDefined();
+    const old = liveReducer(done, { type: 'snapshot', snapshot: later(FINISHED_RIDE_TTL_MS + 60_000) });
+    expect(old.rides[11]).toBeUndefined();
+    expect(old.rides[12]).toBeDefined();
+  });
+
+  it('prunes by age even when the event time was unreadable', () => {
+    const done = liveReducer(loaded(), { type: 'ride:updated', event: { rideId: 11, status: 'CANCELLED', version: 9, at: 'x' } });
+    const next = liveReducer(done, { type: 'snapshot', snapshot: later(FINISHED_RIDE_TTL_MS + 60_000) });
+    expect(next.rides[11]).toBeUndefined();
+  });
+});
+
+describe('isStaleDriver', () => {
+  const driver = (at: string | null) => ({ driverId: 1, lat: 1, lng: 1, at, vehicleTypes: [], rideId: null });
+  const now = Date.parse('2026-12-08T10:10:00.000Z');
+
+  it('is fresh up to the limit and stale after it', () => {
+    expect(isStaleDriver(driver(new Date(now - DRIVER_STALE_AFTER_MS).toISOString()), now)).toBe(false);
+    expect(isStaleDriver(driver(new Date(now - DRIVER_STALE_AFTER_MS - 1).toISOString()), now)).toBe(true);
+  });
+
+  it('treats a position without a time as unknown, and an unreadable time as stale', () => {
+    expect(isStaleDriver(driver(null), now)).toBe(false);
+    expect(isStaleDriver(driver('garbage'), now)).toBe(true);
+  });
+
+  it('honours a custom limit', () => {
+    expect(isStaleDriver(driver(new Date(now - 10_000).toISOString()), now, 5_000)).toBe(true);
+  });
+});
+
+describe('snapshot merge of drivers', () => {
+  it('drops a driver that went offline and keeps a newer held position', () => {
+    const state = liveReducer(loaded(), { type: 'driver:location', event: { driverId: 5, rideId: 11, lat: 23.9, lng: 90.5, at: '2026-12-08T10:00:05.000Z' } });
+    const next = liveReducer(state, { type: 'snapshot', snapshot: { ...snapshot, drivers: [snapshot.drivers[0]] } });
+    expect(Object.keys(next.drivers)).toEqual(['5']);
+    expect(next.drivers[5].lat).toBe(23.9);
   });
 });
