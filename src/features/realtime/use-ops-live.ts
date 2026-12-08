@@ -11,6 +11,9 @@ import type { DriverLocationEvent, RideUpdatedEvent } from './types';
 
 export type ConnectionStatus = 'connecting' | 'live' | 'reconnecting' | 'unavailable';
 
+/** How often the snapshot is re-read while the socket is live. */
+export const SNAPSHOT_REFRESH_MS = 30_000;
+
 export const opsLiveKey = ['ops', 'live'] as const;
 
 /**
@@ -19,18 +22,22 @@ export const opsLiveKey = ['ops', 'live'] as const;
  * reloads the snapshot, because events sent while the socket was down are lost.
  */
 export function useOpsLive() {
+  const [state, dispatch] = useReducer(liveReducer, initialLiveState);
+  const [status, setStatus] = useState<ConnectionStatus>(API_ORIGIN ? 'connecting' : 'unavailable');
+  const [socketError, setSocketError] = useState<string | null>(
+    API_ORIGIN ? null : 'NEXT_PUBLIC_API_ORIGIN is not set, so the live connection cannot open',
+  );
   const snapshot = useQuery({
     queryKey: opsLiveKey,
     queryFn: getOpsLive,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    // A driver going offline sends no event: while the socket is live, re-read
+    // the snapshot so offline drivers leave the map. (Without a live socket the
+    // reconnect already reloads it.)
+    refetchInterval: status === 'live' ? SNAPSHOT_REFRESH_MS : false,
   });
-  const [state, dispatch] = useReducer(liveReducer, initialLiveState);
-  const [status, setStatus] = useState<ConnectionStatus>(API_ORIGIN ? 'connecting' : 'unavailable');
-  const [socketError, setSocketError] = useState<string | null>(
-    API_ORIGIN ? null : 'NEXT_PUBLIC_API_ORIGIN is not set, so the live connection cannot open',
-  );
   const refetchRef = useRef(snapshot.refetch);
 
   useEffect(() => {
@@ -53,9 +60,15 @@ export function useOpsLive() {
       path: '/socket.io',
       // A fresh ticket for every attempt: a ticket works once.
       auth: (done) => {
+        // The effect may already be cleaned up (Strict Mode mounts twice): then
+        // spend no ticket and never hand a ticket to a dead socket.
+        if (closed) return;
         fetchSocketTicket()
-          .then(({ ticket }) => done({ ticket }))
+          .then(({ ticket }) => {
+            if (!closed) done({ ticket });
+          })
           .catch((error: unknown) => {
+            if (closed) return;
             setSocketError(errorMessage(error));
             done({});
           });
