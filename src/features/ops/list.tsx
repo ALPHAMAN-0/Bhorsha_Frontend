@@ -1,12 +1,13 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/field';
 import { humanize } from '@/lib/format';
 import { positiveInt } from '@/lib/query-params';
+import { dhakaDay } from './dates';
 
 /** The part of a query that a list shows: loading, an error with a retry, nothing found, or the rows. */
 export function ListState<T>({
@@ -79,8 +80,18 @@ export function FilterSelect<T extends string>({
   );
 }
 
+/** An input that is applied when the typing is done, and that follows the address when it changes. */
+function useFilterInput(value: string) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.value = value;
+  }, [value]);
+  return { ref, defaultValue: value };
+}
+
 /** A user, ride or case number in a filter bar. Applied with Enter or on leaving the field; empty clears it. */
 export function FilterNumber({ label, value, onChange }: { label: string; value: number | undefined; onChange: (value: number | undefined) => void }) {
+  const field = useFilterInput(value === undefined ? '' : String(value));
   const apply = (input: HTMLInputElement) => {
     const next = positiveInt(input.value);
     input.value = next === undefined ? '' : String(next);
@@ -88,15 +99,31 @@ export function FilterNumber({ label, value, onChange }: { label: string; value:
   };
   return (
     <Field label={label} className="w-36">
-      {/* Remounted when the address changes, so it always shows the filter in use. */}
       <Input
-        key={value ?? ''}
+        {...field}
         inputMode="numeric"
         placeholder="Any"
-        defaultValue={value ?? ''}
         onBlur={(event) => apply(event.currentTarget)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') apply(event.currentTarget);
+        }}
+      />
+    </Field>
+  );
+}
+
+/** A day in a filter bar, up to today. A day that is not fully typed yet changes nothing. */
+export function FilterDay({ label, value, onChange }: { label: string; value: string | undefined; onChange: (value: string | undefined) => void }) {
+  const field = useFilterInput(value ?? '');
+  return (
+    <Field label={label} className="w-40">
+      <Input
+        {...field}
+        type="date"
+        min="2026-01-01"
+        max={dhakaDay()}
+        onChange={({ currentTarget: input }) => {
+          if (input.validity.valid) onChange(input.value || undefined);
         }}
       />
     </Field>
