@@ -10,7 +10,7 @@ import { ApiError } from '@/lib/api/errors';
 import { formatKm, formatPoint, formatTk } from '@/lib/format';
 import { clock, useSecondsUntil } from '@/lib/use-seconds-until';
 import { useRespondJoinRequest } from '../hooks';
-import { type JoinRequestView, remainingSeconds } from '../types';
+import { driverName, type JoinRequestView, remainingSeconds } from '../types';
 
 /**
  * R6 · Driver invite & R6b · Seat taken.
@@ -108,11 +108,16 @@ export function DriverInviteBanner({
               <span className="font-mono tabular-nums">Driver invite · Answer in {clock(secondsLeft)}</span>
             </Badge>
             <span className="text-base font-semibold text-slate-900">
-              A driver is going your way
+              {driverName(invite)} is going your way
             </span>
           </span>
         }
-        description="They can pick you up along their route with a locked shared fare."
+        description={
+          <>
+            {invite.driver_rating != null && `${invite.driver_rating.toFixed(1)} ★ · `}
+            They can pick you up along their route with a locked shared fare.
+          </>
+        }
         actions={
           <span className="font-mono text-xl font-semibold text-teal-900 tabular-nums">
             {formatTk(invite.quoted_fare_bdt)}

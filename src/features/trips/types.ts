@@ -89,6 +89,17 @@ export interface CreateRideInput {
   dest_lng: number;
 }
 
+/** How a finished seat was paid. */
+export interface SeatPayment {
+  /** What the rider gives the driver by hand: the fare, less bKash and credit, plus old fees. */
+  cash_bdt: number;
+  bkash_bdt: number;
+  /** Change that an earlier driver could not give back. */
+  credit_used_bdt: number;
+  /** Earlier cancellation fees. */
+  fees_bdt: number;
+}
+
 /** Passenger seat view (modules/trips/trip-views.ts). */
 export interface PassengerView {
   id: number;
@@ -107,6 +118,9 @@ export interface PassengerView {
   ceiling_bdt?: number;
   /** When the driver reached this pickup. */
   arrived_at?: string | null;
+  dropped_at?: string | null;
+  /** Once dropped off. */
+  payment?: SeatPayment;
   /** 4-digit pickup PIN; sent only to the rider who owns this seat. */
   pickup_pin?: string;
 }
@@ -199,6 +213,8 @@ export interface NearbyOffer {
   ride_id: number | null;
   route_offer_id: number | null;
   driver_id: number;
+  driver_first_name?: string | null;
+  driver_rating?: number | null;
   vehicle_type: VehicleType;
   seats_available: number;
   status: string;
@@ -225,6 +241,8 @@ export interface JoinRequestView {
   route_offer_id: number | null;
   rider_id: number;
   driver_id: number;
+  driver_first_name?: string | null;
+  driver_rating?: number | null;
   initiated_by: JoinInitiator;
   seats: number;
   pickup: LatLngPoint;
@@ -265,9 +283,17 @@ export const LIVE_SEAT_STATUSES: readonly PassengerStatus[] = ['CONFIRMED', 'PIC
 /** A ride with a driver that is not over. */
 export const DRIVEN_RIDE_STATUSES: readonly RideStatus[] = ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'];
 
+/** Who drives: on a ride, a seat on offer, or a request to join. */
+type Driver = Pick<RideView, 'driver_id' | 'driver_first_name' | 'driver_rating'>;
+
 /** "Karim", or "Driver #5" from an API that does not send the name. */
-export function driverName(ride: Pick<RideView, 'driver_id' | 'driver_first_name'>): string {
-  return ride.driver_first_name || `Driver #${ride.driver_id}`;
+export function driverName(driver: Driver): string {
+  return driver.driver_first_name || `Driver #${driver.driver_id}`;
+}
+
+/** "Karim · 4.8 ★", or the name alone before anyone has rated them. */
+export function driverLabel(driver: Driver): string {
+  return driver.driver_rating != null ? `${driverName(driver)} · ${driver.driver_rating.toFixed(1)} ★` : driverName(driver);
 }
 
 export function riderName(seat: Pick<PassengerView, 'rider_id' | 'rider_first_name'>): string {

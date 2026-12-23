@@ -9,11 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { Field, Textarea } from '@/components/ui/field';
 import { VEHICLE_LABEL } from '@/features/fleet/types';
-import { useMyPayments } from '@/features/ledger/hooks';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatKm, formatPoint, formatTk } from '@/lib/format';
 import { useRateRide } from '../hooks';
-import { driverName, mySeat, riderName, type RideView } from '../types';
+import { driverName, mySeat, riderName, type RideView, type SeatPayment } from '../types';
 
 function RatePersonForm({
   rideId,
@@ -113,18 +112,22 @@ function RatePersonForm({
   );
 }
 
-/** "bKash" or "Cash", or null when the payment list does not reach back to this ride. */
-function usePaidWith(seatId: number | undefined): string | null {
-  const payments = useMyPayments(1, 20).data;
-  if (!payments || seatId === undefined) return null;
-  const mine = payments.items.filter((payment) => payment.ridePassengerId === seatId);
-  if (mine.some((payment) => payment.status === 'SUCCEEDED')) return 'bKash';
-  if (mine.some((payment) => payment.status === 'REFUNDED')) return 'bKash, refunded';
-  return payments.meta.total <= payments.items.length ? 'Cash to the driver' : null;
+/** How the fare was paid: the cash always, the rest only when there was any. */
+function paymentItems(payment: SeatPayment) {
+  return [
+    { label: 'Cash to the driver', value: <strong>{formatTk(payment.cash_bdt)}</strong> },
+    ...[
+      { label: 'Paid with bKash', amount: payment.bkash_bdt },
+      { label: 'Ride credit used', amount: payment.credit_used_bdt },
+      { label: 'Earlier cancellation fee (in the cash)', amount: payment.fees_bdt },
+    ]
+      .filter(({ amount }) => amount > 0)
+      .map(({ label, amount }) => ({ label, value: formatTk(amount) })),
+  ];
 }
 
 /**
- * R8 · Receipt. Shows locked fare vs BRTA ceiling, trip metadata, rating
+ * R8 · Receipt. Shows locked fare vs BRTA ceiling, how it was paid, trip metadata, rating
  * forms for the driver and any co-riders, and a link to report an issue.
  */
 export function TripReceiptCard({
@@ -137,7 +140,6 @@ export function TripReceiptCard({
   onBookAnother?: () => void;
 }) {
   const seat = mySeat(ride, viewerId);
-  const paidWith = usePaidWith(seat?.id);
   const coRiders = ride.passengers.filter(
     (p) =>
       p.rider_id !== (viewerId ?? seat?.rider_id) &&
@@ -216,7 +218,7 @@ export function TripReceiptCard({
                   value: ride.driver_id ? [driverName(ride), ride.vehicle_reg_no].filter(Boolean).join(' · ') : '—',
                 },
                 { label: 'Started', value: formatDateTime(ride.started_at ?? ride.created_at) },
-                ...(paidWith ? [{ label: 'Paid with', value: paidWith }] : []),
+                ...(seat?.payment ? paymentItems(seat.payment) : []),
               ]}
             />
           </div>

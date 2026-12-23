@@ -307,7 +307,13 @@ describe('Rider domain UI flows', () => {
       id: 51,
       status: 'COMPLETED',
       completed_at: '2026-12-02T10:02:00.000Z',
-      passengers: [{ ...accepted.passengers[0], status: 'DROPPED' }],
+      passengers: [
+        {
+          ...accepted.passengers[0],
+          status: 'DROPPED',
+          payment: { cash_bdt: 81.5, bkash_bdt: 0, credit_used_bdt: 10, fees_bdt: 30 },
+        },
+      ],
     });
     getRideMock.mockResolvedValue(completed);
     rateRideMock.mockResolvedValue({
@@ -322,6 +328,12 @@ describe('Rider domain UI flows', () => {
 
     renderWithQuery(<ActiveRidePanel rideId={51} initialRide={completed} viewerId={3} />);
     expect(await screen.findByText(/Trip receipt · Ride #51/i)).toBeInTheDocument();
+    // What the driver's app asks for, not the fare alone; bKash paid nothing, so it is not listed.
+    const row = (label: string) => screen.getByText(label).nextElementSibling;
+    expect(row('Cash to the driver')).toHaveTextContent('Tk 81.5');
+    expect(row('Ride credit used')).toHaveTextContent('Tk 10');
+    expect(row('Earlier cancellation fee (in the cash)')).toHaveTextContent('Tk 30');
+    expect(screen.queryByText('Paid with bKash')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '4 stars' }));
     fireEvent.click(screen.getByRole('button', { name: /Submit 4-star rating/i }));
@@ -344,6 +356,8 @@ describe('Rider domain UI flows', () => {
       route_offer_id: null,
       rider_id: 3,
       driver_id: 5,
+      driver_first_name: 'Karim',
+      driver_rating: 4.8,
       initiated_by: 'DRIVER',
       seats: 1,
       pickup: { lat: 23.7577, lng: 90.3897 },
@@ -358,7 +372,8 @@ describe('Rider domain UI flows', () => {
     };
 
     renderWithQuery(<DriverInviteBanner invite={invite} />);
-    expect(screen.getByText('A driver is going your way')).toBeInTheDocument();
+    expect(screen.getByText('Karim is going your way')).toBeInTheDocument();
+    expect(screen.getByText(/^4\.8 ★ · They can pick you up/)).toBeInTheDocument();
     expect(screen.getByText(/Answer in 0:(50|49)/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Accept seat/i }));
@@ -388,6 +403,8 @@ describe('Rider domain UI flows', () => {
         ride_id: null,
         route_offer_id: 22,
         driver_id: 5,
+        driver_first_name: 'Karim',
+        driver_rating: null,
         vehicle_type: 'CNG',
         seats_available: 2,
         status: 'OPEN',
@@ -416,7 +433,7 @@ describe('Rider domain UI flows', () => {
     });
 
     renderWithQuery(<ShareRideHub />);
-    expect(await screen.findByText(/Driver #5 · CNG/i)).toBeInTheDocument();
+    expect(await screen.findByText('Karim · CNG')).toBeInTheDocument();
 
     const pickupInput = screen.getByPlaceholderText(/Current location or search pickup/i);
     fireEvent.focus(pickupInput);

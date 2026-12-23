@@ -55,6 +55,12 @@ describe('useRideLive', () => {
     expect(tripKeys.sharePrompt(48).slice(0, 3)).toEqual([...tripKeys.ride(48)]);
   });
 
+  it('reads the invites again at once when one came or was answered', () => {
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    socket.options?.onEvent('join:updated', { requestId: 91 });
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: tripKeys.joinRequests });
+  });
+
   it('keeps the last position of the driver', () => {
     const at = '2026-12-24T10:00:00.000Z';
     socket.options?.onEvent('driver:location', { driverId: 5, rideId: 48, lat: 23.75, lng: 90.38, at });

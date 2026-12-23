@@ -11,10 +11,11 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, PageSkeleton, Spinner } from '@/components/ui/feedback';
 import { Field, Select } from '@/components/ui/field';
+import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { formatDateTime, formatKm, formatTk } from '@/lib/format';
 import { clock, useSecondsUntil } from '@/lib/use-seconds-until';
 import { useCreateJoinRequest, useMyJoinRequests, useNearbyOffers, useQuote } from '../hooks';
-import { type NearbyOffer, openInvites } from '../types';
+import { driverLabel, driverName, type NearbyOffer, openInvites } from '../types';
 import { DriverInviteBanner } from './driver-invite-banner';
 import { LivePollIndicator } from './live-poll-indicator';
 import { LocationPicker, type TripSelection } from './location-picker';
@@ -221,7 +222,7 @@ export function ShareRideHub() {
                         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                           <VehicleIcon className="size-4 text-teal-700" aria-hidden />
                           <span>
-                            Driver #{offer.driver_id} · {offer.vehicle_type}
+                            {driverLabel(offer)} · {VEHICLE_LABEL[offer.vehicle_type]}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500">
@@ -281,14 +282,15 @@ export function ShareRideHub() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-slate-900">
-                        {req.ride_id ? `Ride #${req.ride_id}` : `Offer #${req.route_offer_id}`}
+                        {driverLabel(req)}
                       </span>
                       <StatusBadge status={req.status} />
                       <Badge tone={req.initiated_by === 'DRIVER' ? 'violet' : 'gray'}>
                         {req.initiated_by === 'DRIVER' ? 'Driver invite' : 'Your request'}
                       </Badge>
                       <span className="text-xs text-slate-500">
-                        {req.seats} {req.seats === 1 ? 'seat' : 'seats'} · {formatKm(req.distance_km)}
+                        {req.ride_id ? `Ride #${req.ride_id}` : `Offer #${req.route_offer_id}`} · {req.seats}{' '}
+                        {req.seats === 1 ? 'seat' : 'seats'} · {formatKm(req.distance_km)}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">
@@ -322,7 +324,7 @@ export function ShareRideHub() {
         }}
         title={
           selectedOffer
-            ? `Ask Driver #${selectedOffer.driver_id} to join (${selectedOffer.vehicle_type})`
+            ? `Ask ${driverName(selectedOffer)} to join (${VEHICLE_LABEL[selectedOffer.vehicle_type]})`
             : ''
         }
         footer={

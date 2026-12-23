@@ -24,6 +24,11 @@ export function useRideLive(rideId: number | null): { isLive: boolean } {
     },
     onEvent: (event, payload) => {
       if (rideId === null) return;
+      if (event === 'join:updated') {
+        // A driver invited this rider, or answered them: there are only seconds to react.
+        void queryClient.invalidateQueries({ queryKey: tripKeys.joinRequests });
+        return;
+      }
       if (event === 'ride:updated' && (payload as RideUpdatedEvent).rideId === rideId) {
         // Also what hangs on the ride: the driver's sharing question comes as this event too.
         void queryClient.invalidateQueries({ queryKey: tripKeys.ride(rideId) });
