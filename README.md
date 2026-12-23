@@ -19,51 +19,16 @@ This repository is one of three:
 
 > **Status:** early. The app shell, login session, API gateway, UI kit and the API helpers for identity and SOS are in place. The landing page is done, and the payment pages are placeholders for the ledger work. The rider, driver, ops and account pages listed in the menus are still to be built, and the Google Maps work in `src/features/geo/` is in progress.
 
-## Branch owner: Siam Hossain (Admin)
+## Team
 
-This is the **`siam`** branch. Siam Hossain builds the admin module here and opens a pull request into `main` when a piece is ready. `main` is protected: only the repository owner can merge into it.
+Each member builds on their own branch and opens a pull request into `main`. `main` is protected: only the repository owner can merge into it.
 
-| Field | Value |
-|---|---|
-| SL | 1 |
-| Student ID | 24-56637-1 |
-| Name | Siam Hossain |
-| GitHub | [@ALPHAMAN-0](https://github.com/ALPHAMAN-0) |
-| Section | TBD |
-| Role | Admin |
-| Branch | `siam` |
-
-### Module ownership
-
-- Register and login (JWT, bcrypt)
-- Roles guard
-- Users
-- Driver verification
-- Fare rules
-- Global exception filter
-- Custom decorators
-- Swagger and migrations
-
-### Pages and code in this repo
-
-| Page or folder | What it covers |
-|---|---|
-| `/login`, `/register` | Login and register pages (the session API and identity hooks already exist) |
-| `/ops/users` | Users list for Admins |
-| `/ops/drivers` | Driver verification (driver checks) |
-| `/ops/fare-rules` | Fare rules |
-| `src/features/identity/`, `src/lib/auth/`, `src/proxy.ts` | Auth, session, users and the role guard on page routes |
-
-### Team branches
-
-| SL | Name | Role | Branch |
+| Name | Role | Branch | Pages and code in this repo |
 |---|---|---|---|
-| 1 | **Siam Hossain** | Admin | `siam` |
-| 2 | Sumaiya Akter Roshni | Driver | `roshni` |
-| 3 | Numman | Rider | `numman` |
-| 4 | Anyka | Support | `anyka` |
-
-Work on your own branch, push it, and open a pull request into `main`. The repository owner reviews and merges it.
+| Siam Hossain ([@ALPHAMAN-0](https://github.com/ALPHAMAN-0)) | Admin | `siam` | `/login`, `/register`; `/ops` with the live map, case queue, dispatch inspector, users, driver checks and fare rules; `src/features/identity/`, `src/lib/auth/`, `src/proxy.ts` |
+| Sumaiya Akter Roshni ([@sumaiya-akter-roshni](https://github.com/sumaiya-akter-roshni)) | Driver | `roshni` | The driver app, which lives in [Bhorsha_Backend/driver-app](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app); `src/features/fleet/` |
+| Numman ([@Numman07](https://github.com/Numman07)) | Rider | `numman` | `/rider`, `/rider/share`, `/rider/rides`, `/ops/rides`; `src/features/trips/`, `src/features/safety/` |
+| Anyka | Support | `anyka` | |
 
 ## Features
 
