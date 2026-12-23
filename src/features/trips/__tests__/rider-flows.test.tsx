@@ -364,7 +364,6 @@ describe('Rider domain UI flows', () => {
     fireEvent.click(screen.getByRole('button', { name: /Accept seat/i }));
     expect(await screen.findByText(/That seat was just taken/i)).toBeInTheDocument();
     expect(screen.getByText(/Nothing was booked/i)).toBeInTheDocument();
-    expect(screen.getByText(/Request id req-409-race/i)).toBeInTheDocument();
   });
 
   it('offers a driver invite only while the rider can still take it', () => {

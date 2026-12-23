@@ -35,14 +35,22 @@ export function Alert({
   );
 }
 
-/** Shows what the backend said when a call was refused, with its request id for the logs. */
+/**
+ * Shows what the backend said when a call was refused, with a short reference: the first
+ * 8 characters of the request ID. Support finds the request with it (GET /request-logs?requestId=).
+ */
 export function ErrorAlert({ error, title, className }: { error: unknown; title?: string; className?: string }) {
   if (!error) return null;
   const requestId = error instanceof ApiError ? error.requestId : undefined;
   return (
     <Alert tone="error" title={title} className={className}>
       {errorMessage(error)}
-      {requestId && <span className="mt-1 block font-mono text-xs opacity-70">Request id {requestId}</span>}
+      {requestId && (
+        <span className="mt-1 block text-xs opacity-70" title={`Request id ${requestId}`}>
+          Reference <span className="select-all font-mono">{requestId.slice(0, 8)}</span>. Quote it if you report
+          this problem.
+        </span>
+      )}
     </Alert>
   );
 }
