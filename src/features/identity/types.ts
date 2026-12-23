@@ -118,14 +118,14 @@ export interface GenderView {
   women_only_sharing: { available: boolean; eligible: boolean };
 }
 
-/** One of my suspensions (GET /users/me/suspensions). */
+/** What three strikes led to (GET /users/me/suspensions and GET /users/:id/suspensions). */
 export interface Suspension {
   id: number;
   userId: number;
   reason: string;
   strikeCount: number;
   startsAt: string;
-  endsAt: string | null;
+  endsAt: string;
   liftedAt: string | null;
   liftedReason: string | null;
   active: boolean;

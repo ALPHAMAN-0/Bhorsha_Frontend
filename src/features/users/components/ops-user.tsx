@@ -27,7 +27,7 @@ export function OpsUser({ id }: { id: number }) {
   return (
     <div className="space-y-6">
       <Account user={user} />
-      <UserSuspensions userId={id} endedByHand={userStatus(user) === 'ACTIVE'} />
+      <UserSuspensions userId={id} />
     </div>
   );
 }

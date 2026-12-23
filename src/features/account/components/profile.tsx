@@ -47,9 +47,10 @@ export function Suspensions() {
     <Alert
       key={suspension.id}
       tone="warning"
-      title={suspension.endsAt ? `Your account is suspended until ${formatDateTime(suspension.endsAt)}` : 'Your account is suspended'}
+      title={`Your account is suspended until ${formatDateTime(suspension.endsAt)}`}
     >
-      {suspension.reason}
+      You have {suspension.strikeCount} strikes that count. You can still finish a trip, cancel a booking and appeal a strike. An accepted appeal can end the
+      suspension early.
     </Alert>
   ));
 }

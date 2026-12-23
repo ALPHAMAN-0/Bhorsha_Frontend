@@ -9,6 +9,7 @@ import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { Field, Textarea } from '@/components/ui/field';
 import { Pagination } from '@/components/ui/table';
 import { useMySuspensions } from '@/features/identity/hooks';
+import { endedEarly } from '@/features/identity/suspensions';
 import { formatDateTime } from '@/lib/format';
 import { useAppealStrike, useMyStrikes } from '../hooks';
 import { type MyStrike, TEXT_MAX } from '../types';
@@ -128,16 +129,19 @@ function PastSuspensions() {
     <Card>
       <CardHeader title="Past suspensions" />
       <ul className="divide-y divide-slate-100">
-        {past.map((suspension) => (
-          <li key={suspension.id} className="px-5 py-4 text-sm">
-            <p className="text-slate-900">{suspension.reason}</p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {formatDateTime(suspension.startsAt)} to {formatDateTime(suspension.liftedAt ?? suspension.endsAt)}
-              {suspension.liftedAt && ', lifted early'}
-              {suspension.liftedReason && `: ${suspension.liftedReason}`}
-            </p>
-          </li>
-        ))}
+        {past.map((suspension) => {
+          const early = endedEarly(suspension);
+          return (
+            <li key={suspension.id} className="px-5 py-4 text-sm">
+              <p className="text-slate-900">
+                {formatDateTime(suspension.startsAt)} to {formatDateTime(suspension.liftedAt ?? suspension.endsAt)}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                For {suspension.strikeCount} strikes that counted{early && `. It ended early: ${early}`}.
+              </p>
+            </li>
+          );
+        })}
       </ul>
     </Card>
   );
