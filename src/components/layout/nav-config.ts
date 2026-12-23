@@ -14,6 +14,7 @@ import {
   type LucideIcon,
   MapPinned,
   Scale,
+  Siren,
   Tag,
   UserRound,
   Users,
@@ -44,6 +45,7 @@ export const NAV: Record<Area, NavItem[]> = {
   ],
   ops: [
     { href: '/ops', label: 'Overview', icon: LayoutDashboard },
+    { href: '/ops/sos', label: 'SOS', icon: Siren },
     { href: '/ops/live', label: 'Live map', icon: MapPinned },
     { href: '/ops/cases', label: 'Cases', icon: FileText },
     { href: '/ops/dispatch', label: 'Dispatch', icon: GitBranch },
