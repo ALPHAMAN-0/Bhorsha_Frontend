@@ -3,6 +3,7 @@ import { listDrivers } from '@/features/identity/api';
 import { identityKeys } from '@/features/identity/hooks';
 import type { DriverReview } from '@/features/identity/types';
 import { api } from '@/lib/api/client';
+import { VEHICLE_LABEL, type VehicleType } from './types';
 
 /** Mirrors the backend's fleet/driver-document.ts: snake_case. */
 export type DocumentType = 'DRIVING_LICENCE' | 'NATIONAL_ID' | 'VEHICLE_REGISTRATION' | 'FITNESS_CERTIFICATE' | 'TAX_TOKEN';
@@ -47,9 +48,17 @@ export interface DriverDocuments {
   driver_id: number;
   approved: number;
   required: number;
+  /** The vehicles they drive now. */
+  vehicles?: Array<{ id: number; type: VehicleType; reg_no: string }>;
   checklist: RequiredPaper[];
   /** Every upload, newest first, replaced ones too. */
   documents: DriverDocument[];
+}
+
+/** "Car DHAKA METRO-GA 11-2345", to compare with the paper. Of a removed vehicle only the number is left. */
+export function vehicleName(vehicles: DriverDocuments['vehicles'], id: number): string {
+  const vehicle = vehicles?.find((one) => one.id === id);
+  return vehicle ? `${VEHICLE_LABEL[vehicle.type]} ${vehicle.reg_no}` : `Vehicle #${id}`;
 }
 
 export type ReviewInput = { decision: 'APPROVED' | 'REJECTED'; note?: string };

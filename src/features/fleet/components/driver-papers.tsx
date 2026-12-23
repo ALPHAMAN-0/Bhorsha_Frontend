@@ -11,7 +11,16 @@ import { ListState } from '@/features/ops/list';
 import { ReasonDialog } from '@/features/ops/reason-dialog';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
-import { DOCUMENT_LABEL, documentFileUrl, type DriverDocument, groupPapers, type PaperCopies, useDriverDocuments, useReviewDocument } from '../documents';
+import {
+  DOCUMENT_LABEL,
+  documentFileUrl,
+  type DriverDocument,
+  groupPapers,
+  type PaperCopies,
+  useDriverDocuments,
+  useReviewDocument,
+  vehicleName,
+} from '../documents';
 
 /** Every paper a driver must have, with the copies to look at and decide on. */
 export function DriverPapers({ driverId }: { driverId: number }) {
@@ -26,7 +35,7 @@ export function DriverPapers({ driverId }: { driverId: number }) {
             <>
               <ul className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
                 {required.map((paper) => (
-                  <Paper key={`${paper.type}-${paper.vehicle_id}`} paper={paper} />
+                  <Paper key={`${paper.type}-${paper.vehicle_id}`} paper={paper} vehicle={paper.vehicle_id ? vehicleName(data.vehicles, paper.vehicle_id) : null} />
                 ))}
               </ul>
               {older.length > 0 && (
@@ -38,7 +47,7 @@ export function DriverPapers({ driverId }: { driverId: number }) {
                         <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span className="min-w-0">
                             {DOCUMENT_LABEL[document.type]}
-                            {document.vehicle_id && ` of vehicle #${document.vehicle_id}`} <DocumentStatusBadge status={document.status} />
+                            {document.vehicle_id && `, ${vehicleName(data.vehicles, document.vehicle_id)}`} <DocumentStatusBadge status={document.status} />
                             <span className="block text-xs text-slate-500">
                               uploaded {formatDateTime(document.uploaded_at)}
                               {document.review_note && `: ${document.review_note}`}
@@ -66,7 +75,7 @@ function DocumentStatusBadge({ status }: { status: PaperCopies['status'] }) {
   return <StatusBadge status={status} />;
 }
 
-function Paper({ paper }: { paper: PaperCopies }) {
+function Paper({ paper, vehicle }: { paper: PaperCopies; vehicle: string | null }) {
   const [large, setLarge] = useState(false);
   const toggle = () => setLarge((value) => !value);
   return (
@@ -74,7 +83,7 @@ function Paper({ paper }: { paper: PaperCopies }) {
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
         <h3 className="text-sm font-medium text-slate-900">
           {DOCUMENT_LABEL[paper.type]}
-          {paper.vehicle_id && <span className="block text-xs font-normal text-slate-500">Vehicle #{paper.vehicle_id}</span>}
+          {vehicle && <span className="block text-xs font-normal text-slate-500">{vehicle}</span>}
         </h3>
         <DocumentStatusBadge status={paper.status} />
       </div>

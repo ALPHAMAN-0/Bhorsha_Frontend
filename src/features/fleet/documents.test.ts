@@ -5,7 +5,7 @@ vi.mock('@/lib/api/client', () => ({ api: {} }));
 vi.mock('@/features/identity/api', () => ({ listDrivers }));
 vi.mock('@/features/identity/hooks', () => ({ identityKeys: { drivers: ['drivers'] } }));
 
-import { type DriverDocument, findDriver, groupByDriver, groupPapers, type RequiredPaper } from './documents';
+import { type DriverDocument, findDriver, groupByDriver, groupPapers, type RequiredPaper, vehicleName } from './documents';
 
 const doc = (id: number, over: Partial<DriverDocument> = {}): DriverDocument => ({
   id,
@@ -30,6 +30,15 @@ const paper = (over: Partial<RequiredPaper> = {}): RequiredPaper => ({
   document_id: null,
   review_note: null,
   ...over,
+});
+
+describe('vehicleName', () => {
+  it('is the plate to compare with the paper, or the number of a removed vehicle', () => {
+    const vehicles = [{ id: 3, type: 'CAR' as const, reg_no: 'DHAKA METRO-GA 11-2345' }];
+    expect(vehicleName(vehicles, 3)).toBe('Car DHAKA METRO-GA 11-2345');
+    expect(vehicleName(vehicles, 9)).toBe('Vehicle #9');
+    expect(vehicleName(undefined, 3)).toBe('Vehicle #3');
+  });
 });
 
 describe('groupPapers', () => {
