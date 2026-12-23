@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText, Paperclip } from 'lucide-react';
+import { Paperclip } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { DownloadButton } from '@/components/ui/download-button';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/field';
+import { FilePreview } from '@/components/ui/file-preview';
 import { useSession } from '@/features/identity/hooks';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
@@ -75,22 +76,7 @@ function EvidenceItem({ file }: { file: EvidenceFile }) {
 
   return (
     <li className={cn('flex flex-col overflow-hidden rounded-xl border border-slate-200', large && 'col-span-full')}>
-      {file.content_type === 'application/pdf' ? (
-        <div className="grid h-40 place-items-center bg-slate-50 text-slate-400">
-          <FileText className="size-10" aria-hidden />
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setLarge((value) => !value)}
-          aria-label={large ? `Make "${name}" small` : `See "${name}" large`}
-          className="bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700"
-        >
-          {/* A private file behind the login: it must not go through the image optimizer. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={name} className={large ? 'mx-auto max-h-[80vh] object-contain' : 'h-40 w-full object-cover'} />
-        </button>
-      )}
+      <FilePreview url={url} name={name} contentType={file.content_type} large={large} onToggle={() => setLarge((value) => !value)} />
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="min-w-0 flex-1 text-sm">
           <p className="break-words text-slate-900">{name}</p>
