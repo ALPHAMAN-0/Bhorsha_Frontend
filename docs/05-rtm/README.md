@@ -2,7 +2,7 @@
 
 The requirements below come from the README, the promises on the landing page, and behaviour that the code shows clearly. Rows taken from the code are marked `Inferred from code`. Where a requirement has an ID in the product design, the Source column names it (for example product FR-TR-5). These IDs are in the [README of Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/README.md), and they are not the IDs of this page.
 
-The matrix was traced against commit `e1ddeef` on 2026-12-24. FR-01 to FR-25 and NFR-01 to NFR-09 keep their IDs from the first matrix (commit `c643a60`). Some of them have a more exact text now. FR-26 to FR-59 and NFR-10 to NFR-21 were added on 2026-12-24. The API has its own [matrix](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/05-rtm/README.md). It says where each rule is enforced. This page says what the web app shows.
+The matrix was traced against commit `2551d0c` on 2026-12-24. FR-01 to FR-25 and NFR-01 to NFR-09 keep their IDs from the first matrix (commit `c643a60`). Some of them have a more exact text now. FR-26 to FR-59 and NFR-10 to NFR-21 were added on 2026-12-24. The API has its own [matrix](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/05-rtm/README.md). It says where each rule is enforced. This page says what the web app shows.
 
 **Status legend:** `Implemented` (code exists and does what the requirement says) · `Partial` (some of it exists) · `Not implemented` (stated but missing in code) · `Unverified` (code exists, but reading it cannot tell whether it works) · `Removed` (dropped, kept for history).
 
@@ -20,7 +20,7 @@ The matrix was traced against commit `e1ddeef` on 2026-12-24. FR-01 to FR-25 and
 | FR-06 | The client unwraps success envelopes, turns failures into an `ApiError`, and sends the user to the login page when a login has ended | README.md | [§8](../02-arc42/08-crosscutting-concepts.md#error-handling) | `src/lib/api/client.ts`, `src/lib/api/errors.ts` | `src/lib/api/keep-alive.test.ts` (the 401 only) | Implemented |
 | FR-07 | Identity features: login, logout, register, users, staff accounts and driver verification, as API calls and hooks | README.md | [§5](../02-arc42/05-building-block-view.md), [ADR-0005](../04-adr/0005-tanstack-query-for-server-state.md) | `src/features/identity/api.ts`, `src/features/identity/hooks.ts` | None (no automated test) | Implemented |
 | FR-08 | A visitor registers as a rider or a driver, with a texted code | README.md | [§5](../02-arc42/05-building-block-view.md) | `src/app/register/page.tsx`, `src/features/identity/components/register-form.tsx` | None (no automated test) | Implemented |
-| FR-09 | An SOS alert sends the device location, about a ride or without one. The page says who was told, and offers 999 and a tracking link. | README.md, product FR-TR-5 | [§6.7](../02-arc42/06-runtime-view.md#67-an-sos-reaches-the-officers), [§10](../02-arc42/10-quality-requirements.md#quality-scenarios) | `src/features/safety/components/sos-button.tsx`, `src/features/safety/components/rider-sos-button.tsx`, `src/features/safety/api.ts`, `src/lib/geo.ts` | `src/features/trips/__tests__/rider-flows.test.tsx`, `src/features/trips/__tests__/trips-api-and-types.test.ts` | Implemented |
+| FR-09 | An SOS alert sends the device location, about a ride or without one. The page says who was told, and offers 999 and a tracking link. | README.md, product FR-TR-5 | [§6.7](../02-arc42/06-runtime-view.md#67-an-sos-reaches-the-officers), [§10](../02-arc42/10-quality-requirements.md#quality-scenarios) | `src/features/safety/components/sos-button.tsx`, `src/features/safety/components/rider-sos-button.tsx`, `src/features/safety/api.ts`, `src/lib/geo.ts` | `src/features/safety/components/sos-button.test.tsx`, `src/features/trips/__tests__/rider-flows.test.tsx`, `src/features/trips/__tests__/trips-api-and-types.test.ts` | Implemented |
 | FR-10 | A rider picks a pickup and a drop-off with a Google place search limited to Bangladesh, when a key is set | README.md | [§6.5](../02-arc42/06-runtime-view.md#65-book-a-ride), [ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md) | `src/features/geo/components/place-search.tsx`, `src/features/geo/components/maps-provider.tsx`, `src/features/trips/components/location-picker.tsx` | None (no automated test) | Unverified |
 | FR-11 | The map shows the road, the distance and the driving time between pickup and drop-off | README.md | [§6.5](../02-arc42/06-runtime-view.md#65-book-a-ride), [ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md) | `src/features/trips/components/dhaka-map.tsx`, `src/features/geo/components/route-line.tsx`, `src/features/geo/components/ride-map.tsx` | None (no automated test) | Implemented |
 | FR-12 | A rider picks a known Dhaka place, or uses the device location, without Google | README.md | [§6.5](../02-arc42/06-runtime-view.md#65-book-a-ride), [ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md) | `src/lib/geo.ts`, `src/features/trips/geocoding.ts` | `src/features/trips/__tests__/trips-api-and-types.test.ts` | Implemented |
@@ -91,7 +91,7 @@ The matrix was traced against commit `e1ddeef` on 2026-12-24. FR-01 to FR-25 and
 | NFR-13 | Page scripts see only a one-time ticket for the live connection, never the access token | README.md | [§6.6](../02-arc42/06-runtime-view.md#66-follow-a-ride-live), [ADR-0010](../04-adr/0010-live-socket-with-one-time-tickets.md) | `src/app/api/realtime/ticket/route.ts`, `src/features/realtime/use-live-socket.ts` | `src/app/api/realtime/ticket/route.test.ts` | Implemented |
 | NFR-14 | An old or late event never changes the live map back | Inferred from code | [§8](../02-arc42/08-crosscutting-concepts.md#live-updates) | `src/features/realtime/live-state.ts` | `src/features/realtime/live-state.test.ts` | Implemented |
 | NFR-15 | No page, fare or personal data is stored for offline use | README.md | [§8](../02-arc42/08-crosscutting-concepts.md#the-installed-app), [ADR-0011](../04-adr/0011-offline-page-only-in-the-service-worker.md) | `public/sw.js` | None (no automated test) | Implemented |
-| NFR-16 | The pages also work while the live connection is down: they ask the API more often | README.md | [§8](../02-arc42/08-crosscutting-concepts.md#live-updates) | `src/features/trips/hooks.ts`, `src/features/trips/use-ride-live.ts`, `src/features/sos/hooks.ts`, `src/features/realtime/use-ops-live.ts` | `src/features/sos/sos.test.ts` (the SOS list only) | Partial |
+| NFR-16 | The pages also work while the live connection is down: they ask the API more often | README.md | [§8](../02-arc42/08-crosscutting-concepts.md#live-updates) | `src/features/trips/hooks.ts`, `src/features/trips/use-ride-live.ts`, `src/features/sos/hooks.ts`, `src/features/realtime/use-ops-live.ts` | `src/features/sos/sos.test.ts` (the SOS list), `src/features/realtime/use-ops-live.test.tsx` (the ops live map) | Implemented |
 | NFR-17 | An error shows a short reference that support can look up | Inferred from code | [§8](../02-arc42/08-crosscutting-concepts.md#error-handling) | `src/components/ui/alert.tsx`, `src/lib/api/errors.ts` | None (no automated test) | Implemented |
 | NFR-18 | The API learns the visitor's address only when both servers share a secret | README.md | [§7](../02-arc42/07-deployment-view.md) | `src/lib/api/backend.ts` | `src/app/api/session/session-routes.test.ts` | Implemented |
 | NFR-19 | All ops pages share one live connection | Inferred from code | [ADR-0010](../04-adr/0010-live-socket-with-one-time-tickets.md) | `src/features/realtime/ops-socket.tsx` | `src/features/realtime/ops-socket.test.tsx` | Implemented |
@@ -103,8 +103,8 @@ The matrix was traced against commit `e1ddeef` on 2026-12-24. FR-01 to FR-25 and
 - Requirements: 80 in total, 59 functional (FR) and 21 non-functional (NFR).
 - With an automated check of at least a part: 54 of 80.
 - Status:
-  - Implemented: 71
-  - Partial: 3 (FR-42, FR-46, NFR-16)
+  - Implemented: 72
+  - Partial: 2 (FR-42, FR-46)
   - Not implemented: 0
   - Unverified: 4 (FR-10, FR-17, NFR-07, NFR-08)
   - Removed: 2 (FR-23, NFR-03)
@@ -120,7 +120,6 @@ Partly there:
 
 - FR-42. Zones and deep water are not drawn on the Google map ([R-19](../02-arc42/11-risks-and-technical-debt.md)).
 - FR-46. The map needs a Google key. Without one the page shows tables ([R-20](../02-arc42/11-risks-and-technical-debt.md)).
-- NFR-16. The ride and the SOS list do this. The ops live map stands still until the connection is back or somebody presses Reload ([R-34](../02-arc42/11-risks-and-technical-debt.md)).
 
 Unverified, because reading the code cannot show it:
 
@@ -131,9 +130,9 @@ Unverified, because reading the code cannot show it:
 
 Implemented, with a limit that a reader should know:
 
-- FR-01. The legal ceiling in the example on the landing page is wrong ([R-32](../02-arc42/11-risks-and-technical-debt.md)).
+- FR-01. The fare example on the landing page is typed in the page ([R-14](../02-arc42/11-risks-and-technical-debt.md)).
 - FR-08, FR-27. The texted code reaches no phone yet, because the API has no SMS gateway ([backend R21](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/11-risks-and-technical-debt.md)).
-- FR-09. The alert waits for the position of the device, 11.5 seconds at most ([R-28](../02-arc42/11-risks-and-technical-debt.md)).
+- FR-09. The alert waits for the position of the device for 3 seconds at most. Then it goes out without one.
 - FR-28. A booking is for one seat ([R-23](../02-arc42/11-risks-and-technical-debt.md)).
 - FR-40. The option is hidden until the API switches it on after a policy review.
 - FR-47, FR-49. The lists show the 100 newest entries at most ([R-30](../02-arc42/11-risks-and-technical-debt.md)).

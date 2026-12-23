@@ -178,7 +178,7 @@ sequenceDiagram
     participant A as "Bhorsha API"
     participant O as "Ops Pages"
 
-    R->>R: wait for the position of the device, 11.5 seconds at most
+    R->>R: read the position when the dialog opens, wait 3 seconds at most
     R->>G: POST rides/{id}/sos, or POST sos without a ride
     G->>A: same call with the token
     A->>A: store the alert, send the email, hand over the text message

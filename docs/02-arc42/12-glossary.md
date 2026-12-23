@@ -42,7 +42,7 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Mutation | A write call, such as a create or an update, in TanStack Query. |
 | Namespace | One of the separate channels of the API's Socket.IO server. This app uses `/rider` and `/ops`. |
 | Nightly check | Each night the API compares the payments of the day before with bKash and with its own ledger. |
-| Nominatim, Photon | Free public servers that find places by name. Nominatim also names a point on the map. |
+| Nominatim, Photon | Free public servers. Photon finds places by name. Nominatim names a point on the map. |
 | Ops console | The area for Support Officers and Admins, under `/ops`. |
 | OSRM | A free public server that finds the road between two points. |
 | Page guard | `src/proxy.ts`. Next.js 16 runs it before the pages in its matcher. It replaces middleware here. |

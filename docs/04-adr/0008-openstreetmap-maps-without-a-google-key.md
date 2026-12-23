@@ -29,7 +29,7 @@ Chosen option: "Google Maps with a key, and Leaflet with free public map servers
 `LocationPicker` checks `GOOGLE_MAPS_API_KEY`:
 
 * **With a key:** Google place search (Bangladesh only), Google map and Google Routes, as in ADR-0006.
-* **Without a key:** a Leaflet map with tiles from OpenStreetMap, CARTO or Esri, place search with Photon and Nominatim, place names for a pin from Nominatim, and the road from OSRM. The list of known Dhaka places is mixed into the search results and is what stays when the search servers do not answer. When OSRM does not answer, the app uses the straight line and calls the distance an estimate.
+* **Without a key:** a Leaflet map with tiles from OpenStreetMap, CARTO or Esri, place search with Photon, the name of a pin from Nominatim, and the road from OSRM. The list of known Dhaka places is mixed into the search results and is what stays when the search servers do not answer. When OSRM does not answer, the app uses the straight line and calls the distance an estimate.
 
 The maps for zones (`/ops/zones`) always use Leaflet. The ops live map uses Google only, and shows tables without a key.
 

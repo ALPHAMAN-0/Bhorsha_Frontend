@@ -29,7 +29,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 
 - Cookies go along with a call from any site. So each write to the app's own routes must come from this app: a foreign `Origin` header or `Sec-Fetch-Site: cross-site` gets a 403 (`src/lib/security/same-origin.ts`).
 - The check covers the login, the renewal, the logout, the ticket route and all writes through the gateway. A call without these two headers passes, for example from a script on a server. Such a call brings no cookies of a user.
-- The app sends no security headers of its own. See [R-29](11-risks-and-technical-debt.md).
+- `next.config.ts` forbids other sites to show the app in a frame. The app has no content security policy. See [R-29](11-risks-and-technical-debt.md).
 
 ## Error handling
 
@@ -76,7 +76,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 | SOS list for officers | every 60 seconds | every 15 seconds |
 
 - While the email or the text message of an SOS is on its way, the SOS list asks every 3 seconds, with or without the connection (`src/features/sos/sos.ts`).
-- The ops live map does not ask by itself without the connection. It warns that the positions are the last known ones, and it has a Reload button ([R-34](11-risks-and-technical-debt.md)).
+- The ops live map reads everything again every 30 seconds, and every 10 seconds without the connection. It says so then, and it has a Reload button (`src/features/realtime/use-ops-live.ts`).
 - Other lists always ask on a timer: requests to join every 4 seconds, the rider's own rides every 6 seconds, nearby offers and all rides every 10 seconds, zones and deep water every 60 seconds.
 
 ## The installed app
@@ -126,7 +126,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 ## Testing
 
 - Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
-- On 2026-12-24 there were 34 test files with 228 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- On 2026-12-24 there were 35 test files with 232 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
 - CI runs types, lint, tests and the build on every push and pull request (`.github/workflows/ci.yml`).
 - There are no end-to-end browser tests, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 

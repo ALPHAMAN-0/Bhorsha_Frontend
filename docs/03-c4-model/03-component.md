@@ -120,7 +120,7 @@ The Layout Shell and UI Kit has no arrows, because every page uses it.
 | Ops Pages | `src/features/ops/`, `src/features/sos/`, `src/features/cases/`, `src/features/dispatch/`, `src/features/zones/`, `src/features/audit/`, `src/features/users/`, `src/features/fleet/`, `src/features/fares/` | The ops console: overview, SOS alerts, cases, strikes, appeals, dispatch, zones, audit log, users, drivers and fare rules |
 | Live Connection | `src/features/realtime/`, `src/features/trips/use-ride-live.ts` | One Socket.IO connection for each namespace, the state of the live map, and the reading after a new connection |
 | Google Map Components | `src/features/geo/` | `MapsProvider`, `PlaceSearch`, `RideMap`, `RouteLine`. `TripPlanner` is only for the map check page. |
-| Leaflet Map Components | `src/features/trips/components/dhaka-map.tsx`, `src/features/trips/geocoding.ts`, `src/features/zones/components/zone-map.tsx`, `src/lib/geo.ts` | Map and road without a Google key, place search with Photon and Nominatim, the list of 24 known places, and the device position |
+| Leaflet Map Components | `src/features/trips/components/dhaka-map.tsx`, `src/features/trips/geocoding.ts`, `src/features/zones/components/zone-map.tsx`, `src/lib/geo.ts` | Map and road without a Google key, place search with Photon, the name of a pin from Nominatim, the list of 24 known places, and the device position |
 | API Client | `src/lib/api/client.ts`, `src/lib/api/errors.ts`, `src/lib/api/idempotency.ts` | Fetch wrapper with `cache: 'no-store'`, `ApiError`, idempotency keys, and the way to the login page when a login has ended |
 | Login Renewal | `src/lib/api/keep-alive.ts` | Renews 30 seconds before the end and once after a 401, behind a Web Lock |
 

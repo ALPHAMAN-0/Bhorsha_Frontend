@@ -29,16 +29,16 @@ Chosen option: "A direct socket to the API, opened with a one-time ticket", beca
 * `POST /api/realtime/ticket` is a route of this app. It asks the API for a ticket with the token from the cookie, and gives the page only the ticket and its lifetime.
 * `src/features/realtime/use-live-socket.ts` gets a new ticket for each attempt to connect to `/rider` or `/ops` at `NEXT_PUBLIC_API_ORIGIN`.
 * Most events mean "read this again". The page then asks the API through the gateway. After each new connection it reads everything again.
-* While the socket is down, the rider's ride and the SOS list ask every few seconds. While it is up, they ask much less often. The ops live map does not ask by itself while the socket is down. It has a button for that.
+* While the socket is down, the rider's ride, the SOS list and the ops live map ask every few seconds. While it is up, they ask much less often.
 * All ops pages share one connection (`src/features/realtime/ops-socket.tsx`), because the API gives a login only 5 tickets a minute.
 
 ### Consequences
 
 * Good, because a stolen ticket is of little use: it works once and ends after 60 seconds.
 * Good, because a lost event is repaired by the next read.
-* Bad, because officers can look at an old live map while the socket is down. See [R-34 in section 11](../02-arc42/11-risks-and-technical-debt.md).
+* Bad, because positions on the ops live map can be 10 seconds old while the socket is down.
 * Bad, because the browser now talks to the API's host directly. The API must list this app in `CORS_ORIGINS`, and the app must know the public address of the API when it is built.
-* Bad, because without `NEXT_PUBLIC_API_ORIGIN` a production build has no live connection. The ride and the SOS list then only ask every few seconds, and the ops live map stands still.
+* Bad, because without `NEXT_PUBLIC_API_ORIGIN` a production build has no live connection. The pages then only ask every few seconds.
 
 ### Confirmation
 

@@ -29,7 +29,7 @@ The README gives these commands. The `package.json` scripts match them. `pnpm te
 | Develop | `pnpm dev` | Development server at port 3001 |
 | Build | `pnpm build` | Production build (`next build`) |
 | Serve | `pnpm start` | Serves the production build at port 3001 |
-| Test | `pnpm test` | Vitest: 228 tests in 34 files on 2026-12-24. No API and no database are needed. |
+| Test | `pnpm test` | Vitest: 232 tests in 35 files on 2026-12-24. No API and no database are needed. |
 | Lint | `pnpm lint` | ESLint |
 | Type check | `pnpm typecheck` | Generates the route types (`next typegen`), then runs `tsc --noEmit` |
 
@@ -42,7 +42,7 @@ Only the names are listed here. Values are set by each environment and are never
 | Environment variable | Purpose | Required |
 |----------------------|---------|----------|
 | `BACKEND_URL` | Base URL of the API, without the `/api/v1` part. Read on the server only (`src/lib/env.ts`). The code default is `http://localhost:3002`. | Yes for API calls. It has a default. |
-| `NEXT_PUBLIC_API_ORIGIN` | Public address of the API for the live connection, without `/api/v1` (`src/features/realtime/config.ts`). In development the default is `http://localhost:3002`. | Yes in a production build. Without it there is no live connection: the ride and the SOS list ask every few seconds, and the ops live map stands still. |
+| `NEXT_PUBLIC_API_ORIGIN` | Public address of the API for the live connection, without `/api/v1` (`src/features/realtime/config.ts`). In development the default is `http://localhost:3002`. | Yes in a production build. Without it there is no live connection: the pages ask every few seconds instead. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google Maps browser key (`src/features/geo/config.ts`). Empty by default. Without it, the rider gets the Leaflet map and the ops live map shows tables. | No |
 | `NEXT_PUBLIC_GOOGLE_MAP_ID` | Map ID for the pins. The code default is `DEMO_MAP_ID`. | No |
 | `NEXT_PUBLIC_DEMO_ACCOUNTS` | `true` shows the demo accounts as one-tap logins in a production build. Only for a demo site ([R-16](11-risks-and-technical-debt.md)). | No |

@@ -33,6 +33,6 @@ These files are the project's own. They are not part of this docs set, and they 
 
 | Generated | Commit | Scope |
 |-----------|--------|-------|
-| 2026-12-24 | `e1ddeef` | Whole repository, after the rider app, the account pages, the ops console, renewed logins, live updates, maps without a Google key, the installable app, tests and CI. Added ADR-0008 to ADR-0013, 46 requirements and risks R-18 to R-34. Closed nine risks. |
+| 2026-12-24 | `2551d0c` | Whole repository, after the rider app, the account pages, the ops console, renewed logins, live updates, maps without a Google key, the installable app, tests and CI. Added ADR-0008 to ADR-0013, 46 requirements and risks R-18 to R-34. Closed 13 risks. |
 | 2026-12-06 | `c643a60` | Whole repository. Migrated from the older layout (docs/architecture, docs/adr, docs/requirements) to the five pillars. Added the C4 model and ADR-0007. Code as at `c643a60`. |
 | 2026-12-05 | `c643a60` | Whole repository. First docs set in the older layout: arc42, ADRs and the traceability matrix. |
