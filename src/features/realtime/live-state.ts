@@ -213,6 +213,28 @@ export function liveReducer(state: LiveState, action: LiveAction): LiveState {
   }
 }
 
+/** Nobody drives the ride yet, or nobody any more. */
+const WITHOUT_DRIVER = ['REQUESTED', 'OFFERING'];
+
+/**
+ * Whether to read the snapshot again after this event. Events carry no driver or vehicle, so these are
+ * missing for a ride that is first seen now, and wrong for one whose driver has just changed.
+ */
+export function needsSnapshot(state: LiveState, event: RideUpdatedEvent): boolean {
+  if (!validRideEvent(event) || isTerminal(event.status)) return false;
+  const held = state.rides[event.rideId];
+  if (!held) return true;
+  if (event.version <= held.version) return false;
+  const hasDriver = !WITHOUT_DRIVER.includes(event.status);
+  return held.vehicleType === null || held.status === 'AWAITING_HANDOVER' || hasDriver !== (held.driverId !== null);
+}
+
+/** Who drives the ride. "—" while that is not known: only the snapshot says it. */
+export function driverText(ride: Pick<LiveRide, 'status' | 'driverId' | 'vehicleType'>): string {
+  if (WITHOUT_DRIVER.includes(ride.status)) return ride.vehicleType === null ? '—' : 'Not assigned';
+  return ride.driverId === null ? '—' : `#${ride.driverId}`;
+}
+
 /** Active rides, newest first. Finished rides stay in the state only so their late events stay dropped (see FINISHED_RIDE_TTL_MS). */
 export function activeRides(state: LiveState): LiveRide[] {
   return Object.values(state.rides)

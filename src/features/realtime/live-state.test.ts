@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeRides,
+  driverText,
+  needsSnapshot,
   initialLiveState,
   liveReducer,
   type LiveState,
@@ -222,5 +224,41 @@ describe('snapshot merge of drivers', () => {
     const next = liveReducer(state, { type: 'snapshot', snapshot: { ...snapshot, drivers: [snapshot.drivers[0]] } });
     expect(Object.keys(next.drivers)).toEqual(['5']);
     expect(next.drivers[5].lat).toBe(23.9);
+  });
+});
+
+describe('details that only the snapshot has', () => {
+  const at = '2026-12-08T10:00:05.000Z';
+  const needs = (state: LiveState, rideId: number, status: string, version = 9) => needsSnapshot(state, { rideId, status, version, at });
+
+  it('are read for a ride that is first seen in an event, until they are known', () => {
+    expect(needs(loaded(), 99, 'ACCEPTED', 1)).toBe(true);
+    const seen = liveReducer(loaded(), { type: 'ride:updated', event: { rideId: 99, status: 'REQUESTED', version: 1, at } });
+    expect(needs(seen, 99, 'OFFERING', 2)).toBe(true);
+    expect(needs(seen, 99, 'REQUESTED', 1)).toBe(false);
+    expect(needs(loaded(), 99, 'CANCELLED', 1)).toBe(false);
+  });
+
+  it('are read when a ride gets, loses or changes its driver', () => {
+    expect(needs(loaded(), 12, 'ACCEPTED')).toBe(true);
+    expect(needs(loaded(), 11, 'REQUESTED')).toBe(true);
+    const broken = liveReducer(loaded(), { type: 'ride:updated', event: { rideId: 11, status: 'AWAITING_HANDOVER', version: 4, at } });
+    expect(needs(broken, 11, 'IN_PROGRESS')).toBe(true);
+  });
+
+  it('are not read again when nothing about them changed', () => {
+    expect(needs(loaded(), 11, 'ARRIVED')).toBe(false);
+    expect(needs(loaded(), 12, 'OFFERING')).toBe(false);
+    expect(needs(loaded(), 11, 'COMPLETED')).toBe(false);
+    expect(needsSnapshot(loaded(), { rideId: 'x' } as never)).toBe(false);
+  });
+
+  it('are shown as "—", not as "Not assigned", while they are missing', () => {
+    expect(driverText({ status: 'ACCEPTED', driverId: null, vehicleType: null })).toBe('—');
+    expect(driverText({ status: 'REQUESTED', driverId: null, vehicleType: null })).toBe('—');
+    expect(driverText({ status: 'ACCEPTED', driverId: null, vehicleType: 'car' })).toBe('—');
+    expect(driverText({ status: 'REQUESTED', driverId: null, vehicleType: 'car' })).toBe('Not assigned');
+    expect(driverText({ status: 'REQUESTED', driverId: 5, vehicleType: 'car' })).toBe('Not assigned');
+    expect(driverText({ status: 'ARRIVED', driverId: 5, vehicleType: 'car' })).toBe('#5');
   });
 });

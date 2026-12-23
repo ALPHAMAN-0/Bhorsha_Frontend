@@ -29,7 +29,7 @@ export function OpsStrikes() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title="Strikes" description="A strike counts for up to 90 days. Three that count suspend the user for 7 days. New ones are issued from an upheld case." />
+        <CardHeader title="All strikes" description="A strike counts for up to 90 days. Three that count suspend the user for 7 days. New ones are issued from an upheld case." />
         <FilterBar>
           <FilterNumber label="User number" value={filters.userId} onChange={(userId) => change({ userId })} />
           <FilterSelect label="Status" any="Any status" value={filters.status} options={STRIKE_STATUSES} onChange={(status) => change({ status })} />

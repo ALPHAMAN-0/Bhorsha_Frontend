@@ -9,6 +9,7 @@ export type VehicleType = 'BIKE' | 'CAR' | 'CNG';
 /** Seats a passenger can use, per type (fleet/vehicles.service.ts, SEAT_CAPACITY). */
 export const VEHICLE_SEATS: Record<VehicleType, number> = { BIKE: 1, CAR: 3, CNG: 2 };
 
+export const VEHICLE_TYPES = ['BIKE', 'CNG', 'CAR'] as const satisfies readonly VehicleType[];
 export const VEHICLE_LABEL: Record<VehicleType, string> = { BIKE: 'Bike', CAR: 'Car', CNG: 'CNG' };
 
 export type Verification = 'PENDING' | 'VERIFIED' | 'REJECTED';

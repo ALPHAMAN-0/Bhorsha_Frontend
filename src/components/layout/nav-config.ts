@@ -14,7 +14,9 @@ import {
   type LucideIcon,
   MapPinned,
   Scale,
+  Siren,
   Tag,
+  TrafficCone,
   UserRound,
   Users,
 } from 'lucide-react';
@@ -44,6 +46,7 @@ export const NAV: Record<Area, NavItem[]> = {
   ],
   ops: [
     { href: '/ops', label: 'Overview', icon: LayoutDashboard },
+    { href: '/ops/sos', label: 'SOS', icon: Siren },
     { href: '/ops/live', label: 'Live map', icon: MapPinned },
     { href: '/ops/cases', label: 'Cases', icon: FileText },
     { href: '/ops/dispatch', label: 'Dispatch', icon: GitBranch },
@@ -51,6 +54,7 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/ops/appeals', label: 'Appeals', icon: Scale },
     { href: '/ops/rides', label: 'Rides', icon: CarFront },
     { href: '/ops/payments', label: 'Payments', icon: Banknote },
+    { href: '/ops/zones', label: 'Zones & floods', icon: TrafficCone },
     { href: '/ops/audit-logs', label: 'Audit log', icon: History },
     { href: '/ops/users', label: 'Users', icon: Users, adminOnly: true },
     { href: '/ops/drivers', label: 'Drivers', icon: BadgeCheck, adminOnly: true },
