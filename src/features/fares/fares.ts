@@ -1,8 +1,7 @@
-import type { VehicleType } from '@/features/fleet/types';
+import { VEHICLE_TYPES, type VehicleType } from '@/features/fleet/types';
 import { oneOf, type ParamSource, positiveInt, toSearch } from '@/lib/query-params';
 import { FARE_FIELDS, type FareChange, type FareField, type FareRule } from './types';
 
-export const VEHICLE_TYPES = ['BIKE', 'CNG', 'CAR'] as const satisfies readonly VehicleType[];
 export const FARE_HISTORY_PAGE_SIZE = 10;
 
 /** Of the earlier prices; the prices in use now are always all shown. */

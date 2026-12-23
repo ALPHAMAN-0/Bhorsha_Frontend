@@ -9,12 +9,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/field';
 import { Pagination, Table, TBody, TD, TH, THead } from '@/components/ui/table';
-import { VEHICLE_LABEL } from '@/features/fleet/types';
+import { VEHICLE_LABEL, VEHICLE_TYPES } from '@/features/fleet/types';
 import { FilterBar, FilterSelect, ListState } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { UserRef } from '@/features/ops/user-ref';
 import { formatDateTime, formatTk } from '@/lib/format';
-import { fareChanges, fareFiltersToSearch, parseFareFilters, VEHICLE_TYPES } from '../fares';
+import { fareChanges, fareFiltersToSearch, parseFareFilters } from '../fares';
 import { useChangeFareRule, useFareHistory, useFareRules } from '../hooks';
 import { FARE_FIELDS, type FareField, type FareRule } from '../types';
 

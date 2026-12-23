@@ -21,3 +21,7 @@ export function validDay(value: string | null | undefined): string | undefined {
   const at = Date.parse(`${value}T00:00:00Z`);
   return !Number.isNaN(at) && new Date(at).toISOString().startsWith(value) ? value : undefined;
 }
+
+/** A moment as <input type="datetime-local"> shows it in Dhaka, and back. Bangladesh has no summer time. */
+export const toTimeInput = (iso: string): string => new Date(Date.parse(iso) + DAY_MS / 4).toISOString().slice(0, 16);
+export const fromTimeInput = (value: string): string => `${value}:00+06:00`;

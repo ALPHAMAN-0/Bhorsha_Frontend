@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { VEHICLE_TYPES } from '@/features/fleet/types';
 import { api } from '@/lib/api/client';
-import { FARE_HISTORY_PAGE_SIZE, type FareHistoryFilters, VEHICLE_TYPES } from './fares';
+import { FARE_HISTORY_PAGE_SIZE, type FareHistoryFilters } from './fares';
 import type { FareChange, FareRule } from './types';
 
 /** The prices in use now, one rule for each vehicle type (Admin). */
