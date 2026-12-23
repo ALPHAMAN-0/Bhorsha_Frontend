@@ -39,7 +39,7 @@ function withQuery(path: string, query?: Query): string {
 }
 
 /** An expired or missing token: back to the login page, then back here. */
-function sendToLogin(): void {
+export function sendToLogin(): void {
   if (window.location.pathname === '/login') return;
   const next = window.location.pathname + window.location.search;
   window.location.assign(`/login?reason=expired&next=${encodeURIComponent(next)}`);

@@ -19,6 +19,52 @@ This repository is one of three:
 
 > **Status:** early. The app shell, login session, API gateway, UI kit and the API helpers for identity and SOS are in place. The landing page is done, and the payment pages are placeholders for the ledger work. The rider, driver, ops and account pages listed in the menus are still to be built, and the Google Maps work in `src/features/geo/` is in progress.
 
+## Branch owner: Siam Hossain (Admin)
+
+This is the **`siam`** branch. Siam Hossain builds the admin module here and opens a pull request into `main` when a piece is ready. `main` is protected: only the repository owner can merge into it.
+
+| Field | Value |
+|---|---|
+| SL | 1 |
+| Student ID | 24-56637-1 |
+| Name | Siam Hossain |
+| GitHub | [@ALPHAMAN-0](https://github.com/ALPHAMAN-0) |
+| Section | TBD |
+| Role | Admin |
+| Branch | `siam` |
+
+### Module ownership
+
+- Register and login (JWT, bcrypt)
+- Roles guard
+- Users
+- Driver verification
+- Fare rules
+- Global exception filter
+- Custom decorators
+- Swagger and migrations
+
+### Pages and code in this repo
+
+| Page or folder | What it covers |
+|---|---|
+| `/login`, `/register` | Login and register pages (the session API and identity hooks already exist) |
+| `/ops/users` | Users list for Admins |
+| `/ops/drivers` | Driver verification (driver checks) |
+| `/ops/fare-rules` | Fare rules |
+| `src/features/identity/`, `src/lib/auth/`, `src/proxy.ts` | Auth, session, users and the role guard on page routes |
+
+### Team branches
+
+| SL | Name | Role | Branch |
+|---|---|---|---|
+| 1 | **Siam Hossain** | Admin | `siam` |
+| 2 | Sumaiya Akter Roshni | Driver | `roshni` |
+| 3 | Numman | Rider | `numman` |
+| 4 | Anyka | Support | `anyka` |
+
+Work on your own branch, push it, and open a pull request into `main`. The repository owner reviews and merges it.
+
 ## Features
 
 - **Landing page** (`src/app/page.tsx`) for visitors, with the Bhorsha promises: legal fare cap, shared rides, pickup PIN, one-tap SOS and fair strikes.
@@ -30,6 +76,10 @@ This repository is one of three:
 - **SOS button** (`src/features/safety/components/sos-button.tsx`): asks for the device location and calls `POST /sos` or `POST /rides/{id}/sos`, which the backend emails to the safety inbox.
 - **UI kit** in `src/components/ui/`: buttons, cards, badges, alerts, dialog, form fields, table with pagination, spinners and empty states, styled with Tailwind CSS 4.
 - **Payments skeleton** (`src/features/ledger/`): placeholder pages and components for rider payments, driver earnings and dues, ops refunds and the bKash return page. They follow the build steps in the backend's `ledger.module.ts`.
+- **Ops console (S14)** for Support Officers and Admins, in `src/app/ops/` (frame in `ops/layout.tsx`):
+  - **Live map** (`/ops/live`, `src/features/realtime/`): the first paint is `GET /ops/live` through the gateway, then the Socket.IO `/ops` namespace of the API moves the markers (`driver:location`) and updates ride statuses (`ride:updated`). An event whose ride version is not newer than the one held is dropped, and a reconnect reloads the snapshot. Without a Google Maps key the page shows the drivers and rides as tables.
+  - **Case queue** (`/ops/cases`, `/ops/cases/[id]`, `src/features/cases/`): filters by status (sent to the API), category and assignee (applied to the loaded cases, because `GET /cases` only takes `status` and `limit`), "load 20 more" up to the API's 100, a case detail with the request log of the case, "Assign to me" and status changes (the API's own refusal, for example about separation of duties, is shown as it is), the case's strikes with issuing a strike from an upheld case, and deciding an appeal by id (the API has no list of appeals).
+  - **Dispatch inspector** (`/ops/dispatch`, `src/features/dispatch/`): recent offers (`GET /dispatch/attempts`, filters ride, driver and status, cursor paging) and, with `?rideId=`, the ride's timeline by round (`GET /dispatch/rides/:rideId`). A 404 from a backend that does not have these endpoints yet shows an explanation instead of an error.
 - **Maps (in progress)**: `src/features/geo/` uses `@vis.gl/react-google-maps` for the map, place search and route line. Until it lands, `src/lib/geo.ts` offers a list of known Dhaka places and the device location.
 
 ## Tech Stack
@@ -73,6 +123,8 @@ flowchart LR
 ```
 
 The browser never calls NestJS directly. It calls this app's route handlers on its own origin. `app/api/session/route.ts` exchanges the phone and password for a JWT and keeps it in the `bhorsha_token` httpOnly cookie, plus a `bhorsha_user` cookie with the name and role for the header. `app/api/v1/[...path]/route.ts` is a fixed-origin gateway: only the path and query come from the request, the upstream host is always `BACKEND_URL`, and `auth/login` is blocked there so the token can't leak through it.
+
+**Live connection.** The browser may not hold the JWT, so the socket does not use it. `POST /api/realtime/ticket` (`src/app/api/realtime/ticket/route.ts`) reads the cookie on the server, calls the backend's `POST /realtime/ticket` and returns only `{ ticket, expiresInSeconds }`. The browser then connects straight to the backend (`NEXT_PUBLIC_API_ORIGIN` + `/ops`, path `/socket.io`) with `auth: { ticket }`, and joins `ops:dhaka` on the server. A ticket works once for 60 seconds, so every connection attempt, including a reconnect, fetches a new one. This is the one place the browser calls the API directly, so the API's `CORS_ORIGINS` must list this app's origin.
 
 `src/proxy.ts` reads the token's claims (without checking the signature, which only the backend can do) to route pages. It doesn't replace the backend's checks: the API verifies the token and the role on every request.
 
@@ -167,6 +219,9 @@ BACKEND_URL=http://localhost:3000
 # Google Maps (Maps JavaScript API, Places API (New), Routes API)
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_BROWSER_KEY
 NEXT_PUBLIC_GOOGLE_MAP_ID=DEMO_MAP_ID
+
+# The API's public origin for the ops live map's socket (no /api/v1)
+NEXT_PUBLIC_API_ORIGIN=http://localhost:3000
 ```
 
 | Variable | Purpose |
@@ -174,6 +229,7 @@ NEXT_PUBLIC_GOOGLE_MAP_ID=DEMO_MAP_ID
 | `BACKEND_URL` | Base URL of the NestJS API, without `/api/v1`. Read on the server only (`src/lib/env.ts`). `.env.example` and the code default to `http://localhost:3002`, but the backend listens on `PORT=3000` by default, so set this to match the port your API uses |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google Maps browser key. Restrict it to `http://localhost:3001/*` and to the three APIs above |
 | `NEXT_PUBLIC_GOOGLE_MAP_ID` | Map ID for the map pins; `DEMO_MAP_ID` works while developing |
+| `NEXT_PUBLIC_API_ORIGIN` | The backend's public origin, without `/api/v1` and without a trailing slash, for the live map's Socket.IO connection (the browser connects to it directly with a ticket). Use the same port as `BACKEND_URL`. Defaults to `http://localhost:3002` in development; required in a production build. The API's `CORS_ORIGINS` must include this app's origin |
 
 Restart `pnpm dev` after changing `.env`. `NEXT_PUBLIC_` values are built into the browser code, so a production build has to be rebuilt after a change.
 
@@ -186,6 +242,7 @@ Restart `pnpm dev` after changing `.env`. `NEXT_PUBLIC_` values are built into t
 | `pnpm start` | Serve the production build on port 3001 |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | Generate the route types (`next typegen`), then `tsc --noEmit` |
+| `pnpm test` | Unit tests (Vitest): the live-map reducer, filter and query builders, the ticket route |
 
 ### Logging in
 
@@ -198,7 +255,7 @@ Use the demo accounts that come with the database image. Every password is `Bhor
 | Visitor | `/`, `/login`, `/register` | Landing page done; login and register pages to do (the session API and hooks exist) |
 | Rider | `/rider`, `/rider/share`, `/rider/rides`, `/rider/payments` | To do; payments is a placeholder |
 | Driver | `/driver`, `/driver/rides`, `/driver/offers`, `/driver/vehicles`, `/driver/earnings` | To do; earnings is a placeholder |
-| Ops console | `/ops` plus cases, strikes, appeals, rides, audit log, users, driver checks, fare rules, payments | To do; payments is a placeholder |
+| Ops console | `/ops` plus live map, cases, dispatch, strikes, appeals, rides, audit log, users, driver checks, fare rules, payments | Live map, case queue and dispatch inspector done (S14); the rest to do, payments is a placeholder |
 | Account | `/account`, `/account/cases`, `/account/strikes` | To do |
 
 ## Author

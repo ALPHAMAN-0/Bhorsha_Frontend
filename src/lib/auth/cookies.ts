@@ -14,3 +14,9 @@ export interface SessionUser {
   email: string | null;
   role: Role;
 }
+
+/** Drops the session cookies. Shared by every route that learns the token was rejected. */
+export function clearSessionCookies(store: { delete(name: string): unknown }): void {
+  store.delete(TOKEN_COOKIE);
+  store.delete(USER_COOKIE);
+}
