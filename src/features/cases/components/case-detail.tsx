@@ -5,12 +5,14 @@ import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
+import { DownloadButton } from '@/components/ui/download-button';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { useSession } from '@/features/identity/hooks';
 import { ApiError } from '@/lib/api/errors';
 import { formatDateTime, formatTk, humanize } from '@/lib/format';
+import { evidencePackUrl } from '../evidence';
 import {
   useCase,
   useCaseLogs,
@@ -20,6 +22,7 @@ import {
   useUpdateCase,
 } from '../hooks';
 import { CLOSED_CASE_STATUSES, type CaseLogEntry, type CaseStatus, type SupportCase } from '../types';
+import { CaseEvidence } from './case-evidence';
 
 /**
  * A success message that takes focus when it appears. After an action the button
@@ -66,6 +69,7 @@ export function CaseDetail({ id }: { id: number }) {
   return (
     <div className="space-y-6">
       <CaseFacts item={item} />
+      <CaseEvidence caseId={item.id} canAdd={!CLOSED_CASE_STATUSES.includes(item.status)} />
       <CaseActions item={item} />
       <CaseStrikes item={item} />
       <CaseLog id={item.id} />
@@ -84,11 +88,16 @@ function CaseFacts({ item }: { item: SupportCase }) {
           </span>
         }
         actions={
-          item.ride_id ? (
-            <ButtonLink href={`/ops/dispatch?rideId=${item.ride_id}`} variant="secondary" size="sm">
-              Dispatch for ride #{item.ride_id}
-            </ButtonLink>
-          ) : undefined
+          <>
+            {item.ride_id && (
+              <ButtonLink href={`/ops/dispatch?rideId=${item.ride_id}`} variant="secondary" size="sm">
+                Dispatch for ride #{item.ride_id}
+              </ButtonLink>
+            )}
+            <DownloadButton url={evidencePackUrl(item.id)} fileName={`case-${item.id}-evidence-pack.pdf`}>
+              Evidence pack
+            </DownloadButton>
+          </>
         }
       />
       <CardBody className="space-y-4">
