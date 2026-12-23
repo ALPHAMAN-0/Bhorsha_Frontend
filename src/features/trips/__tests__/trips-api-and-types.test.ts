@@ -49,6 +49,8 @@ function makeRide(overrides: Partial<RideView> = {}): RideView {
     status: 'ACCEPTED',
     vehicle_type: 'CAR',
     is_shared: true,
+    women_only: false,
+    dispatch_status: 'ASSIGNED',
     seats_total: 3,
     seats_free: 1,
     driver_id: 5,

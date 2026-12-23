@@ -8,10 +8,12 @@ import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { Field, Textarea } from '@/components/ui/field';
+import { VEHICLE_LABEL } from '@/features/fleet/types';
+import { useMyPayments } from '@/features/ledger/hooks';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatKm, formatPoint, formatTk } from '@/lib/format';
 import { useRateRide } from '../hooks';
-import { type RideView, mySeat } from '../types';
+import { driverName, mySeat, riderName, type RideView } from '../types';
 
 function RatePersonForm({
   rideId,
@@ -111,6 +113,16 @@ function RatePersonForm({
   );
 }
 
+/** "bKash" or "Cash", or null when the payment list does not reach back to this ride. */
+function usePaidWith(seatId: number | undefined): string | null {
+  const payments = useMyPayments(1, 20).data;
+  if (!payments || seatId === undefined) return null;
+  const mine = payments.items.filter((payment) => payment.ridePassengerId === seatId);
+  if (mine.some((payment) => payment.status === 'SUCCEEDED')) return 'bKash';
+  if (mine.some((payment) => payment.status === 'REFUNDED')) return 'bKash, refunded';
+  return payments.meta.total <= payments.items.length ? 'Cash to the driver' : null;
+}
+
 /**
  * R8 · Receipt. Shows locked fare vs BRTA ceiling, trip metadata, rating
  * forms for the driver and any co-riders, and a link to report an issue.
@@ -125,6 +137,7 @@ export function TripReceiptCard({
   onBookAnother?: () => void;
 }) {
   const seat = mySeat(ride, viewerId);
+  const paidWith = usePaidWith(seat?.id);
   const coRiders = ride.passengers.filter(
     (p) =>
       p.rider_id !== (viewerId ?? seat?.rider_id) &&
@@ -176,7 +189,7 @@ export function TripReceiptCard({
                 {formatTk(seat?.fare_bdt)}
               </p>
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
                 BRTA legal ceiling
               </p>
@@ -196,13 +209,14 @@ export function TripReceiptCard({
                 { label: 'Route', value: `${originText} → ${destText}` },
                 {
                   label: 'Vehicle & Distance',
-                  value: `${ride.vehicle_type} · ${formatKm(seat?.distance_km)}`,
+                  value: `${VEHICLE_LABEL[ride.vehicle_type]} · ${formatKm(seat?.distance_km)}`,
                 },
                 {
                   label: 'Driver',
-                  value: ride.driver_id ? `Driver #${ride.driver_id}` : '—',
+                  value: ride.driver_id ? [driverName(ride), ride.vehicle_reg_no].filter(Boolean).join(' · ') : '—',
                 },
                 { label: 'Started', value: formatDateTime(ride.started_at ?? ride.created_at) },
+                ...(paidWith ? [{ label: 'Paid with', value: paidWith }] : []),
               ]}
             />
           </div>
@@ -221,8 +235,8 @@ export function TripReceiptCard({
             <RatePersonForm
               rideId={ride.id}
               rateeId={ride.driver_id}
-              label={`Driver #${ride.driver_id}`}
-              subtitle={`${ride.vehicle_type} trip`}
+              label={driverName(ride)}
+              subtitle={`Your driver · ${VEHICLE_LABEL[ride.vehicle_type]}`}
             />
           )}
 
@@ -231,7 +245,7 @@ export function TripReceiptCard({
               key={coRider.id}
               rideId={ride.id}
               rateeId={coRider.rider_id}
-              label={`Co-rider #${coRider.rider_id}`}
+              label={riderName(coRider)}
               subtitle={`${coRider.seats} ${coRider.seats === 1 ? 'seat' : 'seats'} · Shared ride`}
             />
           ))}
@@ -244,7 +258,7 @@ export function TripReceiptCard({
             <span>Overcharge, safety concern or conduct issue? A person reviews every case.</span>
           </div>
           <Link
-            href="/account/cases"
+            href={`/account/cases?ride=${ride.id}`}
             className="font-medium text-teal-800 underline-offset-2 hover:underline"
           >
             Report a problem

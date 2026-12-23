@@ -7,12 +7,15 @@ import type {
   DriverReview,
   EmergencyContact,
   EmergencyContactInput,
+  Gender,
+  GenderView,
   LoginInput,
   OtpPurpose,
   OtpSent,
   RegisteredUser,
   RegisterInput,
   ResetPasswordInput,
+  Suspension,
   SessionUser,
   UpdateUserInput,
   User,
@@ -71,6 +74,9 @@ export const resetPassword = (input: ResetPasswordInput) => api.post<{ message: 
 export const getEmergencyContact = () => api.get<EmergencyContact | null>('/users/me/emergency-contact');
 export const saveEmergencyContact = (input: EmergencyContactInput) =>
   api.put<EmergencyContact>('/users/me/emergency-contact', input);
+export const getGender = () => api.get<GenderView>('/users/me/gender');
+export const saveGender = (gender: Gender | null) => api.put<GenderView>('/users/me/gender', { gender });
+export const listMySuspensions = () => api.get<Suspension[]>('/users/me/suspensions');
 export const removeEmergencyContact = () => api.delete<{ removed: boolean }>('/users/me/emergency-contact');
 
 export const listUsers = (filters: UserFilters) => api.page<User>('/users', filters);

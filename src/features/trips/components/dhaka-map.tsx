@@ -28,6 +28,21 @@ const TILE_LAYERS: Record<MapLayer, { url: string; attr: string; label: string }
 
 const DEFAULT_CENTER: [number, number] = [23.7806, 90.407];
 
+/** An area over the roads: a zone some vehicles may not enter, or reported deep water. */
+export interface MapArea {
+  key: string;
+  label: string;
+  tone: 'ban' | 'water';
+  /** Drawn with a dashed edge: one report, nobody else has confirmed it. */
+  unconfirmed?: boolean;
+  center?: LatLngPoint;
+  radiusM?: number;
+  points?: LatLngPoint[];
+}
+
+const NO_AREAS: MapArea[] = [];
+const AREA_COLOR: Record<MapArea['tone'], string> = { ban: '#b45309', water: '#0369a1' };
+
 export interface MapFocusRequest {
   target: 'pickup' | 'dropoff' | 'route';
   nonce: number;
@@ -45,6 +60,8 @@ function round6(n: number): number {
 export function DhakaMap({
   pickup,
   dropoff,
+  driver,
+  areas = NO_AREAS,
   interactive = false,
   focusRequest = null,
   onFocusRequest,
@@ -55,6 +72,9 @@ export function DhakaMap({
 }: {
   pickup?: LatLngPoint | null;
   dropoff?: LatLngPoint | null;
+  /** The driver's live position. */
+  driver?: LatLngPoint | null;
+  areas?: MapArea[];
   interactive?: boolean;
   focusRequest?: MapFocusRequest | null;
   onFocusRequest?: (target: 'pickup' | 'dropoff' | 'route') => void;
@@ -67,6 +87,7 @@ export function DhakaMap({
   const mapRef = useRef<Leaflet.Map | null>(null);
   const leafletRef = useRef<typeof Leaflet | null>(null);
   const layerGroupRef = useRef<Leaflet.LayerGroup | null>(null);
+  const driverRef = useRef<Leaflet.Marker | null>(null);
   const tileLayerRef = useRef<Leaflet.TileLayer | null>(null);
   const routeBoundsRef = useRef<Leaflet.LatLngBounds | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -119,8 +140,10 @@ export function DhakaMap({
       mapInstance = L.map(containerRef.current, {
         center: initialCenterRef.current,
         zoom: 13,
-        zoomControl: true,
+        zoomControl: false,
       });
+      // The layer and view buttons are at the top.
+      L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
 
       const initialTile = TILE_LAYERS.osm;
       tileLayerRef.current = L.tileLayer(initialTile.url, {
@@ -322,6 +345,55 @@ export function DhakaMap({
     return () => controller.abort();
   }, [mapReady, interactive, fromLat, fromLng, toLat, toLng]);
 
+  // The driver moves every few seconds: move the one marker, and leave the route alone.
+  const driverLat = driver?.lat;
+  const driverLng = driver?.lng;
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!mapReady || !map || !L) return;
+    if (driverLat === undefined || driverLng === undefined) {
+      driverRef.current?.remove();
+      driverRef.current = null;
+      return;
+    }
+    if (driverRef.current && map.hasLayer(driverRef.current)) {
+      driverRef.current.setLatLng([driverLat, driverLng]);
+      return;
+    }
+    driverRef.current = L.marker([driverLat, driverLng], {
+      icon: L.divIcon({
+        className: 'bhorsha-map-driver',
+        html: '<div style="width:20px;height:20px;border-radius:9999px;background:#0f172a;border:4px solid #fbbf24;box-shadow:0 2px 8px rgba(15,23,42,0.45)"></div>',
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+      }),
+      title: 'Your driver',
+      zIndexOffset: 1000,
+    })
+      .bindTooltip('Your driver', { direction: 'top', offset: [0, -8] })
+      .addTo(map);
+  }, [mapReady, driverLat, driverLng]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!mapReady || !map || !L || areas.length === 0) return;
+    const group = L.layerGroup().addTo(map);
+    for (const area of areas) {
+      const style = { color: AREA_COLOR[area.tone], weight: 2, fillOpacity: 0.18, dashArray: area.unconfirmed ? '4 5' : undefined };
+      const shape = area.points
+        ? L.polygon(area.points.map((point) => [point.lat, point.lng] as [number, number]), style)
+        : area.center && L.circle([area.center.lat, area.center.lng], { ...style, radius: area.radiusM ?? 50 });
+      if (!shape) continue;
+      // The label holds words people typed. Leaflet reads a string as HTML, so it gets a text node.
+      const label = document.createElement('span');
+      label.textContent = area.label;
+      shape.bindTooltip(label, { sticky: true }).addTo(group);
+    }
+    return () => void group.remove();
+  }, [mapReady, areas]);
+
   // Camera navigation: flies smoothly only when focusRequest changes or map initializes.
   useEffect(() => {
     const map = mapRef.current;
@@ -430,7 +502,7 @@ export function DhakaMap({
         )}
       </div>
 
-      <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] flex items-center gap-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs ring-1 ring-slate-200">
+      <div className="pointer-events-none absolute bottom-7 left-2.5 z-[400] flex items-center gap-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs ring-1 ring-slate-200">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-full bg-teal-700" aria-hidden />
           Pickup (A)
@@ -439,7 +511,13 @@ export function DhakaMap({
           <span className="inline-block size-2.5 rounded-full bg-rose-600" aria-hidden />
           Drop-off (B)
         </span>
-        {interactive && <span className="text-slate-400">· Click or drag pins</span>}
+        {driver && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block size-2.5 rounded-full bg-slate-900 ring-2 ring-amber-400" aria-hidden />
+            Your driver
+          </span>
+        )}
+        {interactive && <span className="text-slate-400 max-sm:hidden">· Click or drag pins</span>}
       </div>
     </div>
   );

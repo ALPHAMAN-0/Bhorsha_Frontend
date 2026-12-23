@@ -5,16 +5,19 @@ import {
   deactivateUser,
   fetchSession,
   getEmergencyContact,
+  getGender,
   getUser,
   listDrivers,
   listUsers,
   login,
   logout,
   register,
+  listMySuspensions,
   removeEmergencyContact,
   requestOtp,
   resetPassword,
   saveEmergencyContact,
+  saveGender,
   updateUser,
   verifyDriver,
 } from './api';
@@ -23,6 +26,8 @@ import type { DriverFilters, EmergencyContactInput, OtpPurpose, UpdateUserInput,
 export const identityKeys = {
   session: ['session'] as const,
   emergencyContact: ['emergency-contact'] as const,
+  gender: ['gender'] as const,
+  suspensions: ['suspensions'] as const,
   users: ['users'] as const,
   userList: (filters: UserFilters) => ['users', 'list', filters] as const,
   user: (id: number) => ['users', id] as const,
@@ -75,6 +80,22 @@ export function useResetPassword() {
 
 export function useEmergencyContact() {
   return useQuery({ queryKey: identityKeys.emergencyContact, queryFn: getEmergencyContact });
+}
+
+export function useGender(enabled = true) {
+  return useQuery({ queryKey: identityKeys.gender, queryFn: getGender, enabled, staleTime: 5 * 60_000 });
+}
+
+export function useSaveGender() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: saveGender,
+    onSuccess: (view) => queryClient.setQueryData(identityKeys.gender, view),
+  });
+}
+
+export function useMySuspensions() {
+  return useQuery({ queryKey: identityKeys.suspensions, queryFn: listMySuspensions });
 }
 
 /** Saves the contact, or removes it when called with null. */
