@@ -16,7 +16,8 @@ export function AppShell({ area, actions, children }: { area: Area; actions?: Re
     <div className="flex min-h-dvh flex-col bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
-          <Link href="/" className="shrink-0" aria-label="Bhorsha home">
+          {/* "/" sends each role to its home, so there is nothing to prefetch. */}
+          <Link href="/" prefetch={false} className="shrink-0" aria-label="Bhorsha home">
             <Logo />
           </Link>
           {!sidebar && (
