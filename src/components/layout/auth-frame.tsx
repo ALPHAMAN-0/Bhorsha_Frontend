@@ -19,10 +19,10 @@ export function AuthFrame({
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
-        <Link href="/" aria-label="Bhorsha home">
+        <Link href="/" prefetch={false} aria-label="Bhorsha home">
           <Logo />
         </Link>
-        <Link href="/" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+        <Link href="/" prefetch={false} className="text-sm font-medium text-slate-600 hover:text-slate-900">
           Back home
         </Link>
       </header>
@@ -49,7 +49,7 @@ export function AuthSwitch({ question, href, action }: { question: string; href:
   return (
     <p className="border-t border-slate-100 pt-3 text-center text-sm text-slate-600">
       {question}{' '}
-      <Link href={href} className="font-medium text-teal-800 underline-offset-2 hover:underline">
+      <Link href={href} prefetch={false} className="font-medium text-teal-800 underline-offset-2 hover:underline">
         {action}
       </Link>
     </p>
