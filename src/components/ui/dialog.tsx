@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 
 /** A modal built on the native <dialog>: focus trapping and Esc come from the browser. */
 export function Dialog({
@@ -18,17 +18,22 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!dialog || !open) return;
+    dialog.showModal();
+    // This also runs when Next leaves the page: it only hides visited pages, and a modal left open
+    // in a hidden page would block every click on the next one.
+    return () => dialog.close();
   }, [open]);
 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // Closed and opened again before this event came (React does so in development): still open.
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
       className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/40"
     >
       <div className="space-y-3 px-5 pt-5 pb-4">

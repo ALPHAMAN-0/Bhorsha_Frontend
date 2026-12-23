@@ -4,6 +4,7 @@ import type {
   DriverEarnings,
   Payment,
   PaymentFilters,
+  Reconciliation,
   Refund,
   RefundInput,
   ResolveRefundInput,
@@ -26,3 +27,7 @@ export const refundPayment = (id: number, input: RefundInput) => api.post<Refund
 /** Admin: records what the bKash merchant portal shows for a refund that was left unclear. */
 export const resolveRefund = (refundId: number, input: ResolveRefundInput) =>
   api.post<Refund>(`/payments/refunds/${refundId}/resolve`, input);
+
+export const listReconciliations = () => api.get<Reconciliation[]>('/payments/reconciliations');
+/** Admin: checks one Dhaka day (YYYY-MM-DD) again now. */
+export const runReconciliation = (date: string) => api.post<Reconciliation>('/payments/reconciliations', { date });

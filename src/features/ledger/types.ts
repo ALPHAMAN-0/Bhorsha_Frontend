@@ -97,3 +97,25 @@ export interface DriverEarnings {
   };
   entries: LedgerEntry[];
 }
+
+/** What the nightly check found wrong (ledger/payment-reconciliation.service.ts). */
+export interface PaymentMismatch {
+  type: string;
+  paymentId: number | null;
+  refundId?: number;
+  detail: string;
+}
+
+/** The check of one Dhaka day's payments against bKash and the ledger. */
+export interface Reconciliation {
+  id: number;
+  /** YYYY-MM-DD */
+  date: string;
+  status: 'RUNNING' | 'DONE' | 'FAILED';
+  paymentsChecked: number;
+  mismatchCount: number;
+  mismatches: PaymentMismatch[];
+  error: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}

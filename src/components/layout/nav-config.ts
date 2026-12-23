@@ -14,6 +14,7 @@ import {
   type LucideIcon,
   MapPinned,
   Scale,
+  Tag,
   UserRound,
   Users,
 } from 'lucide-react';
@@ -49,10 +50,11 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/ops/strikes', label: 'Strikes', icon: Gavel },
     { href: '/ops/appeals', label: 'Appeals', icon: Scale },
     { href: '/ops/rides', label: 'Rides', icon: CarFront },
+    { href: '/ops/payments', label: 'Payments', icon: Banknote },
     { href: '/ops/audit-logs', label: 'Audit log', icon: History },
     { href: '/ops/users', label: 'Users', icon: Users, adminOnly: true },
-    { href: '/ops/drivers', label: 'Driver checks', icon: BadgeCheck, adminOnly: true },
-    { href: '/ops/fare-rules', label: 'Fare rules', icon: Banknote, adminOnly: true },
+    { href: '/ops/drivers', label: 'Drivers', icon: BadgeCheck, adminOnly: true },
+    { href: '/ops/fare-rules', label: 'Fare rules', icon: Tag, adminOnly: true },
   ],
   account: [
     { href: '/', label: 'Back', icon: ArrowLeft },
