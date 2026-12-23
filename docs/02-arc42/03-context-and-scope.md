@@ -6,29 +6,35 @@ This section shows who uses the app, which systems it talks to, and where its sc
 
 | Actor or system | What it sends to the app | What it gets back |
 |-----------------|--------------------------|-------------------|
-| Visitor | Page requests for the landing page, and login details | The landing page. The login and register pages are not built yet. |
-| Rider | Page requests, ride requests and payment choices (the rider pages are not built yet; the payments page is a placeholder) | Rider pages. The SOS alert sends a location to the safety team. |
-| Driver | Page requests, vehicle and offer changes (not built yet), and a request for earnings (placeholder) | The driver pages and the earnings view, once built |
-| Support Officer | Requests in the ops console (cases, strikes, appeals, rides, payments) | The ops console pages, once built |
-| Admin | The same requests as a Support Officer, plus user, driver-check and fare-rule changes | The same pages, plus the Admin-only pages |
-| Safety team | Receives the SOS email. The backend sends it, not this app. | Not applicable: the app never talks to the safety team directly. |
-| bKash | The payment provider, planned. It sends the payer back to the payments return page. | Not applicable for now: no code calls bKash yet. The return page is a placeholder. |
+| Visitor | Page requests, login details, sign-up details, the one-time code | The landing page, and a login |
+| Rider | Trips, bookings, requests to join a driver, chat messages, ratings, payments, SOS alerts, problem reports, flood reports | Quotes, the ride as it happens, the pickup PIN, receipts, strikes and answers to reports |
+| Driver | The wish to settle dues | Earnings, dues and a link to the driver app |
+| Support Officer | Decisions on cases, strikes, appeals, refunds, zones and flood reports | SOS alerts, the live map, and lists of cases, rides, payments and changes |
+| Admin | The same as a Support Officer, plus changes of users, driver checks and fare rules | The same pages, plus the pages for Admins |
+| bKash | Sends the payer back to `/payments/return` with a payment number | Nothing. The app opens the address of the bKash page that the API gives. The API talks to bKash. |
+| Safety team, emergency contact | Nothing | Nothing from this app. The API sends the SOS email. A rider can share the tracking link of the SOS by hand. |
 
 ## Technical context
 
 | Interface | Protocol / format | Channel |
 |-----------|-------------------|---------|
-| Browser to Next.js Server | HTTPS in production, HTTP locally. Page requests, the login post and the `/api/v1` calls on the same origin. | Same origin, so no CORS |
-| Next.js Server to Bhorsha API | REST over HTTP with JSON. Login with phone and password, then API calls with a Bearer token. The JSON envelope is `{ success, data, meta }`. | Address in the `BACKEND_URL` variable, under `/api/v1` |
-| Browser to Google Maps Platform | JavaScript API over HTTPS, with the public browser key | Google's script loaded in the browser, with the key from `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` |
-| Backend_DB_Bhorsha (PostgreSQL, through the Bhorsha API) | Not used directly. The app never connects to PostgreSQL. The backend does. | Not applicable |
+| Browser to Next.js Server | HTTPS in production, HTTP locally. Pages, the login routes, the ticket route and the `/api/v1` calls. | Same origin, so no CORS |
+| Next.js Server to Bhorsha API | REST over HTTP with JSON and a Bearer token. The JSON envelope is `{ success, data, meta }`. With `WEB_GATEWAY_SECRET` it also sends the address of the visitor. | Address in the `BACKEND_URL` variable, under `/api/v1` |
+| Browser to Bhorsha API | Socket.IO over WebSocket, or long polling when WebSocket fails. Namespaces `/rider` and `/ops`. Opened with a one-time ticket. | Address in `NEXT_PUBLIC_API_ORIGIN`. The only direct way from the browser to the API ([ADR-0010](../04-adr/0010-live-socket-with-one-time-tickets.md)). |
+| Browser to Google Maps Platform, when a key is set | JavaScript API over HTTPS, with the public browser key | Google's script, with the key from `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` |
+| Browser to OpenStreetMap, CARTO and Esri | HTTPS, map tiles as pictures | Leaflet map of the rider without a Google key. The zone maps always use OpenStreetMap. |
+| Browser to Photon and Nominatim | HTTPS with JSON: place search and the name of a point | `src/features/trips/geocoding.ts`. Nominatim is also asked for the name of the pickup when a Google key is set. |
+| Browser to OSRM | HTTPS with JSON: the road between two points | `src/features/trips/components/dhaka-map.tsx` |
+| Backend_DB_Bhorsha (PostgreSQL) | Not used directly. Only the API connects to it. | Not applicable |
 
-**Diagram:** [C4 Level 1: System Context](../03-c4-model/01-system-context.md) shows this section as a diagram. [C4 Level 2: Container](../03-c4-model/02-container.md) shows the two running parts.
+The public map servers see the places that a rider looks up. See [R-18](11-risks-and-technical-debt.md).
+
+**Diagram:** [C4 Level 1: System Context](../03-c4-model/01-system-context.md) shows this section as a diagram. [C4 Level 2: Container](../03-c4-model/02-container.md) shows the running parts.
 
 ## Scope
 
-In scope: the web app, its route handlers, its page guard, its feature modules and its UI kit.
+In scope: the web app, its route handlers, its page guard, its feature folders, its UI kit and its service worker.
 
-Out of scope: the API rules and data (Bhorsha_Backend), the database image (Backend_DB_Bhorsha), the Google Cloud settings for the key (restrictions are set in Google Cloud), and the native mobile apps (none exist in these repositories).
+Out of scope: the API with its rules and data, and the driver app (both in [Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/README.md)), the database image (Backend_DB_Bhorsha), and the Google Cloud settings for the key.
 
-**Evidence:** `src/app/api/session/route.ts`, `src/app/api/v1/[...path]/route.ts`, `src/lib/env.ts`, `src/features/geo/config.ts`, `src/features/safety/api.ts`, `src/features/ledger/api.ts`, `src/app/payments/return/page.tsx`, `README.md`
+**Evidence:** `src/app/api/`, `src/lib/api/backend.ts`, `src/lib/env.ts`, `src/features/realtime/`, `src/features/geo/config.ts`, `src/features/trips/geocoding.ts`, `src/features/trips/components/dhaka-map.tsx`, `src/features/zones/components/zone-map.tsx`, `src/features/ledger/`, `src/app/payments/return/page.tsx`, `README.md`

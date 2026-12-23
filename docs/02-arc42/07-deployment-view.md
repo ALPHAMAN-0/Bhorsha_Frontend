@@ -4,7 +4,9 @@ This section describes how the app runs. The repository does not define a produc
 
 ## Infrastructure
 
-The repository has no Dockerfile, no compose file, no hosting configuration (for example `vercel.json` or `netlify.toml`), no `Procfile` and no CI workflow. The hosting target is not defined here. Any host that runs a Node.js 20.9 or newer server can run `pnpm start`, as long as the Bhorsha API is reachable from that server at `BACKEND_URL`.
+The app is not hosted yet. The repository has no Dockerfile and no hosting configuration. Any host that runs a Node.js 20.9 or newer server can run `pnpm start`. The API must be reachable from that server at `BACKEND_URL`, and from the browser at `NEXT_PUBLIC_API_ORIGIN`.
+
+CI runs on GitHub Actions for every push and pull request: install, types, lint, tests and build, with Node.js 22 (`.github/workflows/ci.yml`). It does not deploy anything.
 
 The database runs in the Docker image that the README names, built from the Backend_DB_Bhorsha repository. The app does not depend on the image directly.
 
@@ -13,11 +15,12 @@ The database runs in the Docker image that the README names, built from the Back
 | Environment | Where it runs | How it is reached |
 |-------------|---------------|-------------------|
 | Local development | The developer's machine, with the API started from Bhorsha_Backend | `http://localhost:3001` |
-| Production | Not defined in the repository | Not defined. The README and the code do not name a host. |
+| CI | GitHub Actions | Not reachable. It only checks the code. |
+| Production | Not hosted yet. The README section "Hosting" lists the steps. | Not defined |
 
 ## Build and run
 
-The README gives these commands. The `package.json` scripts match them. They were not run for these docs.
+The README gives these commands. The `package.json` scripts match them. `pnpm test` was run for these docs on 2026-12-24. CI runs the install, the type check, the lint, the tests and the build. Nobody ran `pnpm dev` or `pnpm start` for these docs.
 
 | Step | Command | Result |
 |------|---------|--------|
@@ -26,10 +29,11 @@ The README gives these commands. The `package.json` scripts match them. They wer
 | Develop | `pnpm dev` | Development server at port 3001 |
 | Build | `pnpm build` | Production build (`next build`) |
 | Serve | `pnpm start` | Serves the production build at port 3001 |
+| Test | `pnpm test` | Vitest: 228 tests in 34 files on 2026-12-24. No API and no database are needed. |
 | Lint | `pnpm lint` | ESLint |
 | Type check | `pnpm typecheck` | Generates the route types (`next typegen`), then runs `tsc --noEmit` |
 
-The API must run first. The README says to start it on port 3000 with the database image. The code default for `BACKEND_URL` is port 3002. See [R-06 in section 11](11-risks-and-technical-debt.md).
+The API must run first. It listens on port 3000 by default, and the code default for `BACKEND_URL` is port 3002. See [R-06 in section 11](11-risks-and-technical-debt.md).
 
 ## Configuration
 
@@ -38,15 +42,22 @@ Only the names are listed here. Values are set by each environment and are never
 | Environment variable | Purpose | Required |
 |----------------------|---------|----------|
 | `BACKEND_URL` | Base URL of the API, without the `/api/v1` part. Read on the server only (`src/lib/env.ts`). The code default is `http://localhost:3002`. | Yes for API calls. It has a default. |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google Maps browser key (`src/features/geo/config.ts`). Built into the browser code at build time. Empty by default. Without it, the map shows a warning. | Only for the map features |
+| `NEXT_PUBLIC_API_ORIGIN` | Public address of the API for the live connection, without `/api/v1` (`src/features/realtime/config.ts`). In development the default is `http://localhost:3002`. | Yes in a production build. Without it there is no live connection: the ride and the SOS list ask every few seconds, and the ops live map stands still. |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google Maps browser key (`src/features/geo/config.ts`). Empty by default. Without it, the rider gets the Leaflet map and the ops live map shows tables. | No |
 | `NEXT_PUBLIC_GOOGLE_MAP_ID` | Map ID for the pins. The code default is `DEMO_MAP_ID`. | No |
-| `NODE_ENV` | Set by Next.js. In production the session cookies get the `secure` flag, and the map check page answers 404. | Set by the runtime |
+| `NEXT_PUBLIC_DEMO_ACCOUNTS` | `true` shows the demo accounts as one-tap logins in a production build. Only for a demo site ([R-16](11-risks-and-technical-debt.md)). | No |
+| `NEXT_PUBLIC_DRIVER_APP_URL` | Address of the driver app, for the button on `/driver`. Without it the page only explains. | No |
+| `WEB_GATEWAY_SECRET` | The same value as on the API. With it, the API trusts the visitor's address that this server sends, so its limits count visitors and not this server (`src/lib/api/backend.ts`). | No |
+| `NODE_ENV` | Set by Next.js. In production the cookies get the `secure` flag, the service worker is registered, and the map check page answers 404. | Set by the runtime |
 
 ## Notes for production
 
 - Session cookies have the `secure` flag only when `NODE_ENV` is `production`. Serve the app over HTTPS.
 - A change to any `NEXT_PUBLIC_` variable needs a new build.
-- The Google key is public in the browser. Restrict it by website and by API, as `.env.example` and `doc/MapAPI.md` describe. See [R-08](11-risks-and-technical-debt.md).
+- The API needs two settings for this app: its address in `CORS_ORIGINS` for the live connection, and `PAYMENT_RETURN_URL` with the path `/payments/return` for bKash. The backend's own settings are in its [deployment view](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/07-deployment-view.md).
+- Set `WEB_GATEWAY_SECRET` only on a host that writes the header `X-Forwarded-For` itself. Otherwise a visitor can choose the address that the API sees.
+- Real riders need a Google key or own map servers ([R-18](11-risks-and-technical-debt.md)).
+- The Google key is public in the browser. Restrict it by website and by API, as `.env.example` and the README describe. See [R-08](11-risks-and-technical-debt.md).
 - The build fetches the Geist fonts from Google through `next/font/google` (inferred). The build machine needs network access.
 
-**Evidence:** `package.json`, `.env.example`, `.gitignore`, `README.md`, `src/lib/env.ts`, `src/features/geo/config.ts`, `src/lib/auth/session.ts`, `src/app/map-check/page.tsx`, `src/app/layout.tsx`, `doc/MapAPI.md`
+**Evidence:** `package.json`, `.env.example`, `.gitignore`, `README.md`, `src/lib/env.ts`, `src/features/geo/config.ts`, `src/features/realtime/config.ts`, `src/lib/api/backend.ts`, `.github/workflows/ci.yml`, `src/lib/auth/session.ts`, `src/app/map-check/page.tsx`, `src/app/layout.tsx`

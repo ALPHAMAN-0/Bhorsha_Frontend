@@ -4,98 +4,127 @@ This section shows the parts of the app and what each one is responsible for. Th
 
 ## Level 1: the whole app
 
-The app has two running parts, the browser code and the Next.js server, and a set of shared folders. See [C4 Level 2: Container](../03-c4-model/02-container.md) for the diagram.
+The app has two running parts, the browser code and the Next.js server, and a small service worker for the installed app. See [C4 Level 2: Container](../03-c4-model/02-container.md) for the diagram.
 
 | Building block | Responsibility | Source path |
 |----------------|----------------|-------------|
-| Routes (pages and route handlers) | Pages for each area, the login and session route, and the API gateway | `src/app/` |
+| Routes (pages and route handlers) | 35 pages, the login routes, the ticket route and the API gateway | `src/app/` |
 | Page guard | Sends visitors to login and each role to its own area | `src/proxy.ts` |
-| Feature modules | API calls, hooks and components for one backend module | `src/features/` |
-| Layout components | App shell, area menus, user menu, page header and logo | `src/components/layout/` |
-| UI kit | Buttons, cards, badges, alerts, dialog, form fields, table and feedback | `src/components/ui/` |
-| Shared library | API client, auth helpers, environment, formatting, places and distance | `src/lib/` |
+| Feature folders | API calls, hooks and components of one subject | `src/features/` |
+| Layout components | App shell, area menus, user menu, page header, login frame, logo | `src/components/layout/` |
+| UI kit | Buttons, cards, badges, alerts, dialog, form fields, table, file preview and download | `src/components/ui/` |
+| Shared library | API client, login renewal, auth helpers, environment, formatting, places and distance | `src/lib/` |
+| Service worker | The offline page of the installed app | `public/sw.js` |
 
 ## Level 2: the Next.js Server
 
-The server has the page guard, the session route and the gateway. The component diagram and the full table are in [C4 Level 3, Next.js Server](../03-c4-model/03-component.md#nextjs-server).
+The component diagram and the full table are in [C4 Level 3, Next.js Server](../03-c4-model/03-component.md#nextjs-server).
 
-| Route file | URL | Responsibility | State |
-|------------|-----|----------------|-------|
-| `src/proxy.ts` | Runs before `/`, `/login`, `/register`, `/rider/*`, `/driver/*`, `/ops/*` and `/account/*` | Page guard: who is logged in and which area their role may open | Done |
-| `src/app/api/session/route.ts` | `/api/session` (GET, POST, DELETE) | Who is logged in, login through the API, logout | Done |
-| `src/app/api/v1/[...path]/route.ts` | `/api/v1/*` (GET, POST, PUT, PATCH, DELETE) | Gateway to the API, with the token added on the server | Done |
+| Route file | URL | Responsibility |
+|------------|-----|----------------|
+| `src/proxy.ts` | Runs before `/`, `/login`, `/register`, `/rider/*`, `/driver/*`, `/ops/*` and `/account/*` | Page guard: who is logged in and which area their role may open |
+| `src/app/api/session/route.ts` | `/api/session` (GET, POST, DELETE) | Who is logged in, login, logout |
+| `src/app/api/session/refresh/route.ts` | `/api/session/refresh` (POST) | Changes the refresh token for a new pair |
+| `src/app/api/realtime/ticket/route.ts` | `/api/realtime/ticket` (POST) | A one-time ticket for the live connection |
+| `src/app/api/v1/[...path]/route.ts` | `/api/v1/*` (GET, POST, PUT, PATCH, DELETE) | Gateway to the API, with the token added on the server |
 
 ## Level 2: the Browser App
 
-The browser code has the pages, the layout, the UI kit, the API client and the feature modules. The component diagram and the full table are in [C4 Level 3, Browser App](../03-c4-model/03-component.md#browser-app).
+The component diagram and the full table are in [C4 Level 3, Browser App](../03-c4-model/03-component.md#browser-app).
 
-### Routes (pages)
+### Pages
 
-The Route column gives the URL that each file serves. The URLs are not repository paths.
+A page file in `src/app/` has only a few lines. It names a component from a feature folder. The URL column gives the address in the app, not a repository path.
 
-| Route file | URL | Responsibility | State |
-|------------|-----|----------------|-------|
-| `src/app/layout.tsx` | (root layout) | Fonts, HTML language `en`, the query provider | Done |
-| `src/app/providers.tsx` | (provider) | TanStack Query client with a 15-second stale time | Done |
-| `src/app/page.tsx` | `/` | Public landing page. Signed-in users are sent to their area by the page guard. | Done |
-| `src/app/map-check/page.tsx` | `/map-check` | Development check of the Google Maps trip planner. Answers 404 in production. | Development only |
-| `src/app/rider/payments/page.tsx` | `/rider/payments` | Rider payments and refunds | Placeholder |
-| `src/app/driver/earnings/page.tsx` | `/driver/earnings` | Driver earnings and dues | Placeholder |
-| `src/app/ops/payments/page.tsx` | `/ops/payments` | All payments, filtered by status | Placeholder |
-| `src/app/ops/payments/[id]/page.tsx` | `/ops/payments/{id}` | One payment | Placeholder |
-| `src/app/payments/return/page.tsx` | `/payments/return` | bKash return page | Placeholder |
+| Area | Page file | URL | What it shows |
+|------|-----------|-----|---------------|
+| Visitor | `src/app/page.tsx` | `/` | Landing page. A signed-in user is sent to their area. |
+| | `src/app/login/page.tsx` | `/login` | Login, and the reason when the API ended the last one |
+| | `src/app/register/page.tsx` | `/register` | Sign-up as a rider or a driver, with a texted code |
+| | `src/app/reset-password/page.tsx` | `/reset-password` | A new password with a texted code |
+| Rider | `src/app/rider/page.tsx` | `/rider` | Booking, then the ride as it happens |
+| | `src/app/rider/share/page.tsx` | `/rider/share` | Seats with drivers who go the same way |
+| | `src/app/rider/rides/page.tsx` | `/rider/rides` | Past rides, with receipt and rating |
+| | `src/app/rider/payments/page.tsx` | `/rider/payments` | Payments, ride credit and unpaid fees |
+| Driver | `src/app/driver/page.tsx` | `/driver` | A link to the driver app |
+| | `src/app/driver/earnings/page.tsx` | `/driver/earnings` | Earnings and dues |
+| Payment | `src/app/payments/return/page.tsx` | `/payments/return` | The result of a bKash payment. Outside the page guard on purpose. |
+| Account | `src/app/account/page.tsx` | `/account` | Own details and emergency contact, and a note while the account is suspended |
+| | `src/app/account/cases/page.tsx`, `src/app/account/cases/[id]/page.tsx` | `/account/cases`, `/account/cases/{id}` | Own problem reports |
+| | `src/app/account/strikes/page.tsx` | `/account/strikes` | Own strikes and appeals |
+| Ops | `src/app/ops/page.tsx` | `/ops` | Overview with numbers for each page |
+| | `src/app/ops/sos/page.tsx` | `/ops/sos` | All SOS alerts |
+| | `src/app/ops/live/page.tsx` | `/ops/live` | Drivers and rides, live |
+| | `src/app/ops/cases/page.tsx`, `src/app/ops/cases/[id]/page.tsx` | `/ops/cases`, `/ops/cases/{id}` | Case queue, and one case with its evidence |
+| | `src/app/ops/dispatch/page.tsx` | `/ops/dispatch` | Which drivers were asked for a ride, and what they answered |
+| | `src/app/ops/strikes/page.tsx`, `src/app/ops/appeals/page.tsx` | `/ops/strikes`, `/ops/appeals` | Strikes and appeals of all users |
+| | `src/app/ops/rides/page.tsx` | `/ops/rides` | All rides |
+| | `src/app/ops/payments/page.tsx`, `src/app/ops/payments/[id]/page.tsx` | `/ops/payments`, `/ops/payments/{id}` | Payments, nightly checks and refunds |
+| | `src/app/ops/zones/page.tsx`, `src/app/ops/zones/new/page.tsx` | `/ops/zones`, `/ops/zones/new` | No-entry zones and flood reports |
+| | `src/app/ops/audit-logs/page.tsx` | `/ops/audit-logs` | Who changed what |
+| Ops, Admin only | `src/app/ops/users/page.tsx`, `src/app/ops/users/[id]/page.tsx` | `/ops/users`, `/ops/users/{id}` | Accounts, staff accounts and suspensions |
+| | `src/app/ops/drivers/page.tsx`, `src/app/ops/drivers/[id]/page.tsx` | `/ops/drivers`, `/ops/drivers/{id}` | Papers to review, and the verification of a driver |
+| | `src/app/ops/fare-rules/page.tsx` | `/ops/fare-rules` | Prices and their history |
+| Development | `src/app/map-check/page.tsx` | `/map-check` | Check of the Google key. Answers 404 in production ([R-09](11-risks-and-technical-debt.md)). |
 
-The menus in `src/components/layout/nav-config.ts` link to more pages (for example `/rider/rides`, `/driver/vehicles` and `/ops/users`). None of these exists yet, so the links lead to 404 pages. See [R-01](11-risks-and-technical-debt.md).
+Every link in `src/components/layout/nav-config.ts` has a page. The root layout `src/app/layout.tsx` sets the fonts and the language, and `src/app/providers.tsx` sets up TanStack Query. The rider layout adds the SOS button, and the ops layout adds the SOS alerts.
 
-### Feature modules
+### Feature folders
 
-| Feature | Files | Responsibility | State |
-|---------|-------|----------------|-------|
-| identity | `src/features/identity/api.ts`, `hooks.ts`, `types.ts` | Login, logout, session, register, users, staff accounts and driver checks | API and hooks written. The app uses only the session and logout hooks today (`UserMenu`, `AreaNav`). |
-| safety | `src/features/safety/api.ts`, `src/features/safety/components/sos-button.tsx` | SOS alert with the device location, about a ride or without one | Written. Not placed on a page yet. |
-| fleet | `src/features/fleet/types.ts` | Vehicle types, seats and the driver profile types | Types only |
-| ledger | `src/features/ledger/api.ts`, `src/features/ledger/hooks.ts`, `src/features/ledger/types.ts`, `src/features/ledger/components/` | Payments, earnings, dues and refunds | Empty stubs (`export {}`) with to-do notes, and placeholder components. |
-| geo | `src/features/geo/config.ts`, `src/features/geo/types.ts`, `src/features/geo/components/` | Google Maps provider, place search, map, route line and trip planner | In progress. Used only on the map check page. |
+The last column names the module of the backend that answers the calls. The names differ in several places, see [ADR-0013](../04-adr/0013-feature-folders-by-subject.md).
 
-Geo components, in the order they nest:
+| Folder in `src/features/` | Responsibility | Backend module |
+|---------------------------|----------------|----------------|
+| `account` | Profile, emergency contact, own reports, own strikes and appeals | identity, trust, trips |
+| `audit` | The list of changes | audit |
+| `cases` | Case queue, one case with its evidence, strikes and appeals for officers | trust |
+| `dispatch` | Offers of rides to drivers, and the timeline of one ride | dispatch |
+| `fares` | Prices of each vehicle type and their versions | pricing |
+| `fleet` | Driver list, papers and verification; the vehicle types | fleet, identity |
+| `flood` | Deep water near the rider: report, confirm, deny | flood |
+| `geo` | Google Maps: provider, place search, map, route line | None |
+| `identity` | Login, sign-up, password reset, the session, users as API calls | identity, trust |
+| `ledger` | Payments, refunds, earnings, dues and the nightly checks | ledger |
+| `ops` | Shared parts of the ops pages: lists, filters, dialogs and the overview | None |
+| `realtime` | The live connection, the live state and the live map | realtime |
+| `safety` | The SOS button of a rider | safety |
+| `sos` | SOS alerts and the SOS list for officers | safety |
+| `trips` | Quote, booking, the ride, sharing, chat, rating, and the map without Google | trips, sharing, dispatch |
+| `users` | User list, one user, staff accounts and suspensions | identity, trust |
+| `zones` | No-entry zones and flood reports for officers | flood |
 
-| Component | Path | Responsibility |
-|-----------|------|----------------|
-| MapsProvider | `src/features/geo/components/maps-provider.tsx` | Loads the Google Maps script once. Shows a warning when the key is missing. |
-| PlaceSearch | `src/features/geo/components/place-search.tsx` | Google place search, limited to Bangladesh (`bd`) |
-| TripPlanner | `src/features/geo/components/trip-planner.tsx` | Pickup and drop-off pickers, and the trip card |
-| RideMap | `src/features/geo/components/ride-map.tsx` | The map, two pins, and the camera |
-| RouteLine | `src/features/geo/components/route-line.tsx` | Driving route from Google, drawn on the map |
+The biggest folder is `trips`. Its main parts are:
+
+| Part | Path | Responsibility |
+|------|------|----------------|
+| BookRideWorkspace | `src/features/trips/components/book-ride-workspace.tsx` | Shows the booking form, or the ride when one is running |
+| BookConfirmFlow | `src/features/trips/components/book-confirm-flow.tsx` | Route, vehicle, quote, sharing and the booking |
+| LocationPicker | `src/features/trips/components/location-picker.tsx` | Pickup and drop-off, with Google or with Leaflet |
+| DhakaMap | `src/features/trips/components/dhaka-map.tsx` | Leaflet map: pins, road, zones, deep water and the driver |
+| ActiveRidePanel | `src/features/trips/components/active-ride-panel.tsx` | The ride as it happens: PIN, driver, chat, cancel, SOS |
+| ShareRideHub | `src/features/trips/components/share-ride-hub.tsx` | Nearby offers and requests to join |
+| `useRideLive` | `src/features/trips/use-ride-live.ts` | Live events of one ride |
 
 ### Shared library
 
 | Module | Path | Responsibility |
 |--------|------|----------------|
-| API client | `src/lib/api/client.ts` | Fetch wrapper for the gateway, envelope unwrapping, 401 handling |
+| API client | `src/lib/api/client.ts` | Calls the gateway, opens the envelope, sends the idempotency key |
+| Login renewal | `src/lib/api/keep-alive.ts` | Renews the login before a call and after a 401, one tab at a time |
+| Idempotency keys | `src/lib/api/idempotency.ts` | The key of an action until it has a clear answer |
 | API errors | `src/lib/api/errors.ts` | `ApiError` class and readable messages |
-| Cookies | `src/lib/auth/cookies.ts` | Cookie names and the session user type |
-| Roles | `src/lib/auth/roles.ts` | Role list, home page per role, area rules |
-| Session | `src/lib/auth/session.ts` | Start, refresh and end the session cookies |
-| Token | `src/lib/auth/token.ts` | Reads the token claims without checking the signature |
+| Backend calls | `src/lib/api/backend.ts` | Calls from the server to the API |
+| Cookies, session | `src/lib/auth/cookies.ts`, `src/lib/auth/session.ts` | Names, lifetimes and options of the three cookies |
+| Roles, token | `src/lib/auth/roles.ts`, `src/lib/auth/token.ts` | Home page and area of each role; the claims of the token, without a check of the signature |
+| Same-origin check | `src/lib/security/same-origin.ts` | Refuses writes from other sites |
 | Environment | `src/lib/env.ts` | `BACKEND_URL` on the server |
-| Format | `src/lib/format.ts` | Tk, km, date and time, and humanized labels |
-| Geo | `src/lib/geo.ts` | Known Dhaka places, straight-line distance, device location |
-| Class names | `src/lib/cn.ts` | Joins class names |
-
-### Layout
-
-| Component | Path | Responsibility |
-|-----------|------|----------------|
-| AppShell | `src/components/layout/app-shell.tsx` | Frame of signed-in pages. The ops console gets a sidebar. |
-| AreaNav | `src/components/layout/area-nav.tsx` | Menu links for one area. Hides admin-only items for other roles. |
-| Nav config | `src/components/layout/nav-config.ts` | Links for the rider, driver, ops and account areas |
-| UserMenu | `src/components/layout/user-menu.tsx` | Name, role and log out |
-| PageHeader | `src/components/layout/page-header.tsx` | Page title, description, actions and back link |
-| Logo | `src/components/layout/logo.tsx` | The app logo |
+| Format, phone, query params | `src/lib/format.ts`, `src/lib/phone.ts`, `src/lib/query-params.ts` | Tk, km and Dhaka time; phone numbers; filters in the address of a page |
+| Geo | `src/lib/geo.ts` | 24 known Dhaka places, straight-line distance, device location |
 
 ## Important interfaces
 
-- **Session and gateway:** the browser posts the login to `/api/session`, and calls `/api/v1/*` for the data. The gateway forwards the method, the path, the query, the body and the `content-type` header. No other request header is passed on, so a header such as `Idempotency-Key` is dropped (see [R-04](11-risks-and-technical-debt.md)).
-- **Map SDK:** the browser loads Google's script through `MapsProvider`. Place search and routes use the same provider.
+- **Gateway:** the browser calls `/api/v1/*` for the data. The gateway passes on the method, the path, the query, the body, and the headers `content-type` and `idempotency-key`. No other header of the page reaches the API.
+- **Live connection:** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` opens one namespace of the API with a fresh ticket.
+- **Maps:** `LocationPicker` gives the same result with both map paths: two places, a distance, a driving time, and the source of the distance.
 
-**Evidence:** `src/app/`, `src/proxy.ts`, `src/features/`, `src/lib/`, `src/components/layout/`, `src/components/ui/`, `src/components/layout/nav-config.ts`
+**Evidence:** `src/app/`, `src/proxy.ts`, `src/features/`, `src/lib/`, `src/components/layout/`, `src/components/ui/`, `public/sw.js`

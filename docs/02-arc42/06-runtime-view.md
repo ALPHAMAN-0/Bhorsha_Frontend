@@ -1,31 +1,30 @@
 # 6. Runtime view
 
-This section shows four scenarios that matter most: logging in, calling the API through the gateway, opening a protected page, and planning a trip on the map. The participants are the parts in [C4 Level 3](../03-c4-model/03-component.md).
+This section shows the scenarios that matter most. The participants are the parts in [C4 Level 3](../03-c4-model/03-component.md).
 
 ## 6.1 Log in
-
-The login page is not built yet. The `useLogin` hook in `src/features/identity/hooks.ts` calls the same route, so the flow stays the same when the page exists.
 
 ```mermaid
 sequenceDiagram
     participant B as "Browser App"
-    participant S as "Session Route"
+    participant S as "Login Routes"
     participant A as "Bhorsha API"
 
     B->>S: POST /api/session with phone and password as JSON
+    S->>S: refuse the call if it comes from another site
     S->>A: POST auth/login with phone and password only
-    A-->>S: accessToken and user
-    S->>S: check the returned user, set the two cookies
-    S-->>B: user and home path for the role
-    Note over B,S: cookies last as long as the token
+    A-->>S: access token, refresh token and user
+    S->>S: check the returned user, set the three cookies
+    S-->>B: user, home path of the role, seconds until the token ends
+    B->>B: remember the end time of the token
 ```
 
 Notable points:
 
 - The route sends only `phone` and `password` to the API. Other fields are dropped (`src/app/api/session/route.ts`).
-- If the API cannot be reached, the route answers 502 with the code `BACKEND_UNREACHABLE`.
-- If the API refuses the login, its status and error envelope are passed on.
-- The cookie `bhorsha_token` is httpOnly. The cookie `bhorsha_user` holds the name, phone, email and role for the header. It is not signed and is used for display only (`src/lib/auth/session.ts`).
+- No token is in the answer to the browser. `bhorsha_token` and `bhorsha_refresh` are httpOnly cookies. `bhorsha_user` holds the name, phone, email and role. It is httpOnly too, but not signed (`src/lib/auth/session.ts`).
+- If the API cannot be reached, the route answers 502 with the code `BACKEND_UNREACHABLE`. If the API refuses the login, its status and its message are passed on.
+- A logout (`DELETE /api/session`) ends the session at the API, then deletes the cookies. The cookies are deleted even if the API does not answer.
 
 ## 6.2 Call the API through the gateway
 
@@ -36,79 +35,182 @@ sequenceDiagram
     participant G as "API Gateway"
     participant A as "Bhorsha API"
 
-    P->>C: request a list
-    C->>G: GET /api/v1/users with the query, no store cache
-    G->>G: read the token from the cookie and check its expiry
+    P->>C: book a ride
+    C->>C: renew the login if the token ends within 30 seconds
+    C->>G: POST /api/v1/rides with an Idempotency-Key
+    G->>G: check that the call comes from this app, read the token from the cookie
     G->>A: same path with an Authorization Bearer header
-    alt API answers 401
-        A-->>G: 401 error envelope
-        G->>G: delete both cookies
-        G-->>C: 401 error envelope
-        C-->>P: throw ApiError
-        C->>C: send the browser to the login page with reason expired
-    else API answers 2xx
+    alt API answers 2xx
         A-->>G: success envelope
-        G-->>C: same response
+        G-->>C: same answer
         C-->>P: data
+    else API answers 401
+        A-->>G: 401 error envelope
+        G->>G: delete the access token only
+        G-->>C: 401 error envelope
+        C->>C: renew the login once and send the call again
+    else API refuses with another 4xx
+        A-->>G: error envelope
+        G-->>C: same answer
+        C-->>P: ApiError with the message and the request reference
     end
 ```
 
 Notable points:
 
-- The gateway forwards the path and the query only, and the upstream host is always `BACKEND_URL` (`src/app/api/v1/[...path]/route.ts`).
-- The gateway blocks the path `auth/login` with a 404 and the message to log in through `/api/session`.
-- A path segment that is empty, `.` or `..` is refused with a 400.
-- A 204 response has no body. The client returns `null` for it.
-- A PATCH to the signed-in user's own profile also refreshes the `bhorsha_user` cookie, so the header shows the new name.
+- The upstream host is always `BACKEND_URL`. Only the path and the query come from the request (`src/app/api/v1/[...path]/route.ts`).
+- The gateway blocks `auth/login`, `auth/refresh` and `auth/logout` with a 404, because these go through `/api/session`.
+- A path segment that is empty, `.` or `..` gets a 400. A write from another site gets a 403.
+- A 204 answer has no body. The client returns `null` for it.
+- A PATCH of the user's own profile also refreshes the `bhorsha_user` cookie, so the header shows the new name.
 
-## 6.3 Visitor opens a protected page
+## 6.3 Renew the login
+
+The access token lasts 15 minutes. A refresh token works once, so two tabs must not send the same one.
+
+```mermaid
+sequenceDiagram
+    participant T1 as "Browser App, tab 1"
+    participant T2 as "Browser App, tab 2"
+    participant R as "Login Routes"
+    participant A as "Bhorsha API"
+
+    Note over T1,T2: both tabs see that the token ends soon
+    T1->>T1: take the Web Lock
+    T2->>T2: wait for the Web Lock
+    T1->>R: POST /api/session/refresh
+    R->>A: POST auth/refresh with the refresh token from the cookie
+    alt API gives a new pair
+        A-->>R: new access token and refresh token
+        R-->>T1: new cookies, seconds until the token ends
+        T1->>T1: save the new end time, release the lock
+        T2->>T2: see the new end time, ask nothing
+    else API answers 401
+        A-->>R: 401 with a reason
+        R-->>T1: 401, all cookies deleted
+        T1->>T1: open the login page and show the reason
+    else any other failure
+        R-->>T1: 502, cookies kept
+        T1->>T1: show an error, the user stays logged in
+    end
+```
+
+The end time is in `localStorage`, so all tabs see it. It is a time, not a token (`src/lib/api/keep-alive.ts`). See [ADR-0009](../04-adr/0009-refresh-token-cookies-renewed-by-the-browser.md).
+
+## 6.4 Open a protected page
 
 ```mermaid
 sequenceDiagram
     participant B as "Browser App"
     participant G as "Page Guard"
-    participant L as "Login Page"
 
     B->>G: GET /ops/payments
-    alt no valid token
-        G-->>B: redirect to the login page with next set to the path
-        opt a token existed but expired
-            G-->>B: also set reason to expired and delete both cookies
-        end
-        B->>L: open the login page
-    else token valid but role not allowed for the area
+    G->>G: role from the access token, or from the user cookie when the token has ended
+    alt no role
+        G-->>B: redirect to /login with next set to the path and the query
+    else role not allowed for the area
         G-->>B: redirect to the home page of the role
     else role allowed
         G-->>B: the page
+        B->>B: renew the login if needed, then load the data
     end
 ```
 
-Today the login page does not exist, so the redirect ends in a 404 (see [R-01](11-risks-and-technical-debt.md)). The guard checks the token expiry, but not its signature. The backend checks the signature on each API call (`src/lib/auth/token.ts`).
+The guard does not renew the login itself, because it could use a refresh token twice. It does not check the signature of the token. The API checks it on each call (`src/lib/auth/token.ts`).
 
-## 6.4 Plan a trip on the map check page
+## 6.5 Book a ride
 
 ```mermaid
 sequenceDiagram
-    participant U as "Browser App"
-    participant M as "Maps Components"
-    participant G as "Google Maps Platform"
+    participant R as "Rider Pages"
+    participant M as "Map services"
+    participant G as "API Gateway"
 
-    U->>M: choose a pickup suggestion in place search
-    M->>G: place suggestion and details (name, address, location)
-    G-->>M: the place
-    U->>M: choose a drop-off suggestion in place search
-    M->>G: place suggestion and details
-    G-->>M: the place
-    M->>G: compute the driving route from pickup to drop-off
-    G-->>M: path, distance and duration
-    M-->>U: route line, distance in km and minutes on the trip card
-    Note over M,G: asks again only when a coordinate changes
+    R->>M: search a pickup and a drop-off
+    M-->>R: places with coordinates
+    R->>M: ask for the road between them
+    alt road found
+        M-->>R: line, distance and driving time
+    else no answer
+        R->>R: use the straight line and call it an estimate
+    end
+    R->>G: GET rides/quote for each vehicle type
+    G-->>R: fare, legal ceiling, and vehicles that may not take this route
+    R->>R: choose a vehicle, sharing yes or no
+    R->>G: POST rides with both ends and the distance
+    G-->>R: the ride with its locked fare
 ```
 
-Notable points:
+The map services are Google with a key, and Photon, Nominatim and OSRM without one ([ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md)). The API raises a distance that is shorter than the straight line, but it does not measure the road ([R-26](11-risks-and-technical-debt.md)).
 
-- Place search is limited to Bangladesh (`includedRegionCodes: ['bd']`). It fetches only the name and the location of the chosen place (`src/features/geo/components/place-search.tsx`).
-- If Google refuses the route, the card shows "No route found" and the error goes to the browser console (`src/features/geo/components/route-line.tsx`).
-- The straight-line distance is shown as well, from `distanceKm` in `src/lib/geo.ts`.
+## 6.6 Follow a ride live
 
-**Evidence:** `src/app/api/session/route.ts`, `src/app/api/v1/[...path]/route.ts`, `src/lib/api/client.ts`, `src/proxy.ts`, `src/lib/auth/session.ts`, `src/lib/auth/token.ts`, `src/features/identity/hooks.ts`, `src/features/geo/components/place-search.tsx`, `src/features/geo/components/route-line.tsx`, `src/features/geo/components/trip-planner.tsx`, `src/lib/geo.ts`
+```mermaid
+sequenceDiagram
+    participant R as "Rider Pages"
+    participant T as "Ticket Route"
+    participant A as "Bhorsha API"
+
+    R->>T: POST /api/realtime/ticket
+    T->>A: POST realtime/ticket with the access token
+    A-->>T: ticket for 60 seconds
+    T-->>R: ticket and its lifetime
+    R->>A: open the socket /rider with the ticket
+    R->>A: ride:join with the ride number
+    R->>R: read the ride again
+    loop while the ride runs
+        A-->>R: ride:updated
+        R->>R: read the ride again through the gateway
+        A-->>R: driver:location or chat:message
+        R->>R: show it at once
+    end
+    Note over R,A: when the socket is down, the page asks every 4 seconds and connects again with a new ticket
+```
+
+The page uses `ride:updated` only as a sign. It always reads the ride itself from the API, so a lost event cannot leave a wrong price (`src/features/trips/use-ride-live.ts`). The first try to connect again comes after 1 second, and the wait doubles up to 30 seconds (`src/features/realtime/live-state.ts`).
+
+## 6.7 An SOS reaches the officers
+
+```mermaid
+sequenceDiagram
+    participant R as "Rider Pages"
+    participant G as "API Gateway"
+    participant A as "Bhorsha API"
+    participant O as "Ops Pages"
+
+    R->>R: wait for the position of the device, 11.5 seconds at most
+    R->>G: POST rides/{id}/sos, or POST sos without a ride
+    G->>A: same call with the token
+    A->>A: store the alert, send the email, hand over the text message
+    A-->>R: result of each message, and a tracking link
+    A-->>O: sos:alert on the socket /ops
+    O->>G: GET sos
+    G-->>O: the newest alerts
+    O->>O: show the alert on every ops page
+```
+
+The page says when nobody was texted, and offers a call to 999 and the tracking link to share. No text message reaches a phone yet, because the API has no SMS gateway ([backend R21](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/11-risks-and-technical-debt.md)). The answer 429 means that the limit for repeats is reached. The page then says that help has already been told, not that the SOS failed (`src/features/safety/components/sos-button.tsx`).
+
+## 6.8 Pay a ride with bKash
+
+```mermaid
+sequenceDiagram
+    participant R as "Rider Pages"
+    participant G as "API Gateway"
+    participant K as "bKash"
+
+    R->>G: start a payment for the ride, with an Idempotency-Key
+    G-->>R: address of the bKash page
+    R->>K: open that address
+    K-->>R: back to /payments/return with the payment number and a status
+    R->>G: GET payments/my, find the payment by its number
+    loop while it is pending, every 4 seconds
+        R->>G: ask the API to confirm the payment
+        G-->>R: pending, paid, failed or expired
+    end
+    R->>R: show the result
+```
+
+The status in the address is only a hint. The API asks bKash for the real one. A payer who is not logged in sees what to do and a login link that keeps the address (`src/features/ledger/components/payment-result.tsx`).
+
+**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/keep-alive.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`

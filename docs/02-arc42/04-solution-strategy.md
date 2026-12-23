@@ -5,13 +5,18 @@ This section gives the main choices that answer the quality goals in section 1. 
 | Goal or problem | Approach | Where it lives | Decision |
 |-----------------|----------|----------------|----------|
 | One app for four kinds of user, with server-side pages and cookies | Next.js 16 App Router with React 19 and TypeScript 5 | `src/app/`, `next.config.ts` | [ADR-0002](../04-adr/0002-use-nextjs-app-router.md) |
-| The token never reaches page scripts (security goal) | The browser calls only its own origin. The server keeps the token in an httpOnly cookie and adds it to each API call. | `src/app/api/session/route.ts`, `src/app/api/v1/[...path]/route.ts`, `src/lib/auth/` | [ADR-0003](../04-adr/0003-backend-for-frontend-session-cookie.md) |
+| The tokens never reach page scripts (security goal) | REST calls go to the app's own origin. The server keeps both tokens in httpOnly cookies and adds the access token to each API call. | `src/app/api/session/route.ts`, `src/app/api/v1/[...path]/route.ts`, `src/lib/auth/` | [ADR-0009](../04-adr/0009-refresh-token-cookies-renewed-by-the-browser.md) |
+| A login outlives the 15-minute token (reliability goal) | The browser renews the login, one tab at a time | `src/lib/api/keep-alive.ts`, `src/app/api/session/refresh/route.ts` | [ADR-0009](../04-adr/0009-refresh-token-cookies-renewed-by-the-browser.md) |
+| A ride changes while the rider looks at it | A Socket.IO connection to the API, opened with a one-time ticket. An event mostly means "read again". Without the connection the ride and the SOS list ask every few seconds. | `src/features/realtime/`, `src/features/trips/use-ride-live.ts` | [ADR-0010](../04-adr/0010-live-socket-with-one-time-tickets.md) |
+| A retry never books or pays twice (reliability goal) | The API client sends an idempotency key with every write | `src/lib/api/client.ts`, `src/lib/api/idempotency.ts` | [ADR-0012](../04-adr/0012-idempotency-key-with-every-write.md) |
 | Rules are enforced once, by the backend (maintainability goal) | The frontend shows data and checks roles only to choose pages and menus | `src/proxy.ts`, `src/lib/auth/roles.ts` | [ADR-0004](../04-adr/0004-frontend-holds-no-business-rules.md) |
 | Server data is cached and refreshed predictably (performance goal) | TanStack Query hooks per feature, 15-second stale time | `src/app/providers.tsx`, the hooks files in `src/features/` | [ADR-0005](../04-adr/0005-tanstack-query-for-server-state.md) |
-| Real places and road routes, with a fallback that needs no billing | Google Maps with the Places API (New) and the Routes API. Known Dhaka places and the device location as the fallback. | `src/features/geo/`, `src/lib/geo.ts` | [ADR-0006](../04-adr/0006-google-maps-with-known-places-fallback.md) |
-| Code follows the backend (maintainability goal) | One feature folder per backend module | `src/features/` | [ADR-0007](../04-adr/0007-feature-folders-per-backend-module.md) |
+| Real places and road routes, also without a bill | Google Maps when a key is set. Without one, Leaflet with OpenStreetMap, Photon, Nominatim and OSRM. | `src/features/geo/`, `src/features/trips/components/location-picker.tsx`, `src/features/trips/geocoding.ts` | [ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md) |
+| An app on the phone's home screen that never shows an old fare | A web app manifest, and a service worker that stores only an offline page | `src/app/manifest.ts`, `public/sw.js` | [ADR-0011](../04-adr/0011-offline-page-only-in-the-service-worker.md) |
+| Several people work on the app at the same time (maintainability goal) | One feature folder per subject | `src/features/` | [ADR-0013](../04-adr/0013-feature-folders-by-subject.md) |
+| Changes do not break what works (maintainability goal) | Vitest with two projects: logic in plain Node, components in jsdom. CI runs them with types, lint and the build. | `vitest.config.mts`, `.github/workflows/ci.yml` | Not an ADR: described in [section 8](08-crosscutting-concepts.md#testing) |
 | Consistent screens | A small UI kit (buttons, cards, alerts, dialog, table) on Tailwind CSS 4 and `lucide-react` icons | `src/components/ui/` | Not an ADR: a styling choice visible in the code |
-| Errors the user can act on (reliability goal) | The API's message and request ID are shown. A 401 sends the user to the login page. 4xx errors are not retried. | `src/lib/api/`, `src/components/ui/alert.tsx`, `src/app/providers.tsx` | Not an ADR: a handling pattern, described in [section 8](08-crosscutting-concepts.md) |
+| Errors the user can act on (reliability goal) | The API's message and request ID are shown. A 401 that a renewal cannot fix sends the user to the login page. 4xx errors are not retried. | `src/lib/api/`, `src/components/ui/alert.tsx`, `src/app/providers.tsx` | Not an ADR: a handling pattern, described in [section 8](08-crosscutting-concepts.md) |
 
 ## Structure choices
 
@@ -21,7 +26,7 @@ This section gives the main choices that answer the quality goals in section 1. 
 
 ## Open strategy questions
 
-- Payments need the gateway to forward the `Idempotency-Key` header. The code comments name this as a step before the payments work. See [R-04 in section 11](11-risks-and-technical-debt.md).
-- The map check page is a development page. Its own comment says to remove it when the rider's booking page shows the map. See [R-09](11-risks-and-technical-debt.md).
+- Which map serves real riders: Google with a bill, or own map servers? The public servers are not made for that. See [R-18 and R-20](11-risks-and-technical-debt.md).
+- Where will the app be hosted? The README describes the steps, but no host is chosen. See [R-24](11-risks-and-technical-debt.md).
 
-**Evidence:** `next.config.ts`, `src/proxy.ts`, `src/app/api/session/route.ts`, `src/app/api/v1/[...path]/route.ts`, `src/lib/auth/roles.ts`, `src/app/providers.tsx`, `src/features/geo/`, `src/lib/geo.ts`, `src/components/ui/`, `src/app/map-check/page.tsx`
+**Evidence:** `next.config.ts`, `src/proxy.ts`, `src/app/api/`, `src/lib/api/`, `src/lib/auth/`, `src/app/providers.tsx`, `src/features/`, `src/components/ui/`, `public/sw.js`, `vitest.config.mts`
