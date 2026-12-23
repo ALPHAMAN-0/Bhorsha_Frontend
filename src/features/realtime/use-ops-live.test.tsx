@@ -3,16 +3,17 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeRides } from './live-state';
+import { OpsSocketProvider } from './ops-socket';
 import type { OpsLiveSnapshot } from './types';
-import { DETAILS_GAP_MS, useOpsLive } from './use-ops-live';
+import { SNAPSHOT_GAP_MS, useOpsLive } from './use-ops-live';
 
 const { socket, getOpsLive } = vi.hoisted(() => ({
-  socket: { onEvent: (() => {}) as (event: string, payload: unknown) => void },
+  socket: { onConnect: () => {}, onEvent: (() => {}) as (event: string, payload: unknown) => void },
   getOpsLive: vi.fn(),
 }));
 vi.mock('./use-live-socket', () => ({
   useLiveSocket: (_namespace: string, options: typeof socket) => {
-    socket.onEvent = options.onEvent;
+    Object.assign(socket, options);
     return { status: 'live', error: null };
   },
 }));
@@ -42,7 +43,11 @@ describe('useOpsLive', () => {
     getOpsLive.mockResolvedValue(snapshot());
     const client = new QueryClient();
     const { result } = renderHook(() => useOpsLive(), {
-      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>
+          <OpsSocketProvider>{children}</OpsSocketProvider>
+        </QueryClientProvider>
+      ),
     });
     await wait(10);
     expect(getOpsLive).toHaveBeenCalledTimes(1);
@@ -57,10 +62,16 @@ describe('useOpsLive', () => {
     getOpsLive.mockResolvedValue(snapshot(21, 22, 23));
     accepted(22);
     accepted(23);
-    await wait(DETAILS_GAP_MS - 100);
+    await wait(SNAPSHOT_GAP_MS - 100);
     expect(getOpsLive).toHaveBeenCalledTimes(2);
     await wait(200);
     expect(getOpsLive).toHaveBeenCalledTimes(3);
     expect(activeRides(result.current.state).map(({ driverId }) => driverId)).toEqual([5, 5, 5]);
+
+    // What happened before a connection is in the snapshot only.
+    await wait(SNAPSHOT_GAP_MS);
+    act(() => socket.onConnect());
+    await wait(10);
+    expect(getOpsLive).toHaveBeenCalledTimes(4);
   });
 });

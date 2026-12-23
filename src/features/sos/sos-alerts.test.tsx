@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OpsSocketProvider } from '@/features/realtime/ops-socket';
 import { ApiError } from '@/lib/api/errors';
 import { SosAlerts } from './components/sos-alerts';
 import type { Sos } from './types';
@@ -34,7 +35,9 @@ const answer = (...items: Sos[]) => page.mockResolvedValue({ items, meta: { page
 const open = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <SosAlerts />
+      <OpsSocketProvider>
+        <SosAlerts />
+      </OpsSocketProvider>
     </QueryClientProvider>,
   );
 

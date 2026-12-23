@@ -4,35 +4,33 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { getOpsLive } from './api';
 import { initialLiveState, liveReducer, needsSnapshot } from './live-state';
+import { useOpsSocket } from './ops-socket';
 import type { DriverLocationEvent, RideUpdatedEvent } from './types';
-import { useLiveSocket } from './use-live-socket';
 
 export type { ConnectionStatus } from './use-live-socket';
 
 /** How often the snapshot is re-read while the socket is live. */
 export const SNAPSHOT_REFRESH_MS = 30_000;
-/** The details of new rides are read together, at most this often. */
-export const DETAILS_GAP_MS = 2_000;
+/** New connections and new rides read it sooner, but at most this often. */
+export const SNAPSHOT_GAP_MS = 2_000;
 
 export const opsLiveKey = ['ops', 'live'] as const;
 
 /**
  * The ops map's data: the snapshot (GET /ops/live) for the first paint, then the
- * /ops socket for changes. Every reconnection reloads the snapshot, because
- * events sent while the socket was down are lost.
+ * /ops socket for changes. Every connection reloads the snapshot, because
+ * events sent before it are lost.
  */
 export function useOpsLive() {
   const [state, dispatch] = useReducer(liveReducer, initialLiveState);
   const refetchRef = useRef<() => unknown>(() => undefined);
-  const readDetails = useThrottled(refetchRef, DETAILS_GAP_MS);
-  const { status, error: socketError } = useLiveSocket('ops', {
-    onConnect: (_socket, isReconnect) => {
-      if (isReconnect) void refetchRef.current();
-    },
+  const readSnapshot = useThrottled(refetchRef, SNAPSHOT_GAP_MS);
+  const { status, error: socketError } = useOpsSocket({
+    onConnect: readSnapshot,
     onEvent: (event, payload) => {
       if (event === 'driver:location') dispatch({ type: event, event: payload as DriverLocationEvent });
       else if (event === 'ride:updated') {
-        if (needsSnapshot(state, payload as RideUpdatedEvent)) readDetails();
+        if (needsSnapshot(state, payload as RideUpdatedEvent)) readSnapshot();
         dispatch({ type: event, event: payload as RideUpdatedEvent });
       }
     },
@@ -40,7 +38,8 @@ export function useOpsLive() {
   const snapshot = useQuery({
     queryKey: opsLiveKey,
     queryFn: getOpsLive,
-    staleTime: Infinity,
+    // Coming back to the page reads it again: the page heard no events while it was hidden.
+    staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     // A driver going offline sends no event: while the socket is live, re-read

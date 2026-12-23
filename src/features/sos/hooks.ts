@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLiveSocket } from '@/features/realtime/use-live-socket';
+import { useOpsSocket } from '@/features/realtime/ops-socket';
 import { api } from '@/lib/api/client';
 import { pollMs } from './sos';
 import type { Sos } from './types';
@@ -25,7 +25,7 @@ export function useSosList(page: number, poll?: (items: Sos[]) => number) {
 export function useSosWatch() {
   const queryClient = useQueryClient();
   const readAgain = () => void queryClient.invalidateQueries({ queryKey: ['sos'] });
-  const { status } = useLiveSocket('ops', {
+  const { status } = useOpsSocket({
     onConnect: readAgain,
     onEvent: (event) => {
       if (event === 'sos:alert') readAgain();
