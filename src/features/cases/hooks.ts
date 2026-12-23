@@ -4,13 +4,18 @@ import {
   decideAppeal,
   getCase,
   getCaseLogs,
+  listAppeals,
   listCases,
+  listStrikes,
   listStrikesOfUser,
+  revokeStrike,
   updateCase,
+  updateStrike,
 } from './api';
 import { caseListQuery } from './filters';
 import type { CaseFilters } from './filters';
-import type { UpdateCaseInput } from './types';
+import type { StrikeFilters } from './strikes';
+import type { AppealStatus, UpdateCaseInput } from './types';
 
 export const caseKeys = {
   all: ['cases'] as const,
@@ -60,13 +65,39 @@ export function useCreateStrike(userId: number) {
   });
 }
 
-export function useDecideAppeal(userId: number | null) {
+/** What a strike or an appeal changes: strikes, appeals, and the suspensions and status of the user. */
+function useRefreshStrikes() {
   const queryClient = useQueryClient();
+  return () => {
+    for (const queryKey of [['strikes'], ['appeals'], ['users']]) void queryClient.invalidateQueries({ queryKey });
+  };
+}
+
+export function useStrikes(filters: StrikeFilters) {
+  return useQuery({ queryKey: ['strikes', 'list', filters], queryFn: () => listStrikes(filters) });
+}
+
+export function useUpdateStrike() {
+  const refresh = useRefreshStrikes();
   return useMutation({
-    mutationFn: ({ id, status, decisionReason }: { id: number; status: 'ACCEPTED' | 'REJECTED'; decisionReason: string }) =>
-      decideAppeal(id, { status, decisionReason }),
-    onSuccess: () => {
-      if (userId !== null) void queryClient.invalidateQueries({ queryKey: caseKeys.strikes(userId) });
-    },
+    mutationFn: ({ id, ...input }: { id: number; reason?: string; expiresAt?: string }) => updateStrike(id, input),
+    onSettled: refresh,
+  });
+}
+
+export function useRevokeStrike() {
+  const refresh = useRefreshStrikes();
+  return useMutation({ mutationFn: revokeStrike, onSettled: refresh });
+}
+
+export function useAppeals(status: AppealStatus | undefined) {
+  return useQuery({ queryKey: ['appeals', 'list', status ?? 'all'], queryFn: () => listAppeals(status) });
+}
+
+export function useDecideAppeal() {
+  const refresh = useRefreshStrikes();
+  return useMutation({
+    mutationFn: ({ id, ...input }: { id: number; status: 'ACCEPTED' | 'REJECTED'; decisionReason: string }) => decideAppeal(id, input),
+    onSettled: refresh,
   });
 }
