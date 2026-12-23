@@ -9,8 +9,10 @@ import {
   getRiderBalance,
   listMyPayments,
   listPayments,
+  listReconciliations,
   refundPayment,
   resolveRefund,
+  runReconciliation,
   settleDues,
   startRidePayment,
 } from './api';
@@ -22,6 +24,7 @@ export const ledgerKeys = {
   returned: (providerRef: string) => ['ledger', 'payments', 'returned', providerRef] as const,
   list: (filters: PaymentFilters) => ['ledger', 'payments', 'list', filters] as const,
   payment: (id: number) => ['ledger', 'payments', 'one', id] as const,
+  reconciliations: ['ledger', 'reconciliations'] as const,
   balance: ['ledger', 'balance'] as const,
   earnings: ['ledger', 'earnings'] as const,
 };
@@ -115,5 +118,17 @@ export function useResolveRefund() {
   return useMutation({
     mutationFn: ({ refundId, ...input }: ResolveRefundInput & { refundId: number }) => resolveRefund(refundId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ledgerKeys.all }),
+  });
+}
+
+export function useReconciliations() {
+  return useQuery({ queryKey: ledgerKeys.reconciliations, queryFn: listReconciliations });
+}
+
+export function useRunReconciliation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: runReconciliation,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ledgerKeys.reconciliations }),
   });
 }
