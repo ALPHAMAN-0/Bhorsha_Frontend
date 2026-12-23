@@ -2,22 +2,40 @@
 
 import { Ban, Car, CheckCircle2, Compass, KeyRound, MapPin, ShieldAlert, Users } from 'lucide-react';
 import { useState } from 'react';
-import { ErrorAlert } from '@/components/ui/alert';
+import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { Dialog } from '@/components/ui/dialog';
 import { PageSkeleton } from '@/components/ui/feedback';
+import { VEHICLE_LABEL } from '@/features/fleet/types';
+import { FloodWatch } from '@/features/flood/components/flood-watch';
+import { useMapAreas } from '@/features/flood/hooks';
+import { SeatPayment } from '@/features/ledger/components/pay-button';
 import { SosButton } from '@/features/safety/components/sos-button';
 import { GOOGLE_MAPS_API_KEY } from '@/features/geo/config';
 import { MapsProvider } from '@/features/geo/components/maps-provider';
 import { RideMap } from '@/features/geo/components/ride-map';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatKm, formatPoint, formatTk } from '@/lib/format';
-import { useCancelRide, useRide } from '../hooks';
-import { isTripOverForRider, mySeat, type RideView } from '../types';
+import { useRide } from '../hooks';
+import {
+  CANCEL_TEXT,
+  type Cancellation,
+  DRIVEN_RIDE_STATUSES,
+  driverName,
+  isRideLiveForRider,
+  isTripOverForRider,
+  mySeat,
+  riderName,
+  type RideView,
+} from '../types';
+import { useDriverLocation, useRideLive } from '../use-ride-live';
+import { CancelRideDialog } from './cancel-ride-dialog';
 import { DhakaMap } from './dhaka-map';
+import { DriverCard } from './driver-card';
 import { LivePollIndicator } from './live-poll-indicator';
+import { RideChat } from './ride-chat';
+import { ArrivedNotice, HandoverNotice, SearchNotice, ShareQuestion } from './ride-notices';
 import { TripReceiptCard } from './trip-receipt-card';
 
 const STEPS = [
@@ -37,7 +55,8 @@ function stepIndexFor(status: RideView['status']): number {
 
 /**
  * R4 · Driver arriving & R5 · On the trip (transitioning automatically to R8
- * · Receipt once completed or dropped off). Polls GET /rides/:id while active.
+ * · Receipt once completed or dropped off). The socket says when something
+ * changed; without it the ride is polled.
  */
 export function ActiveRidePanel({
   rideId,
@@ -50,11 +69,20 @@ export function ActiveRidePanel({
   viewerId?: number;
   onClear?: () => void;
 }) {
-  const rideQuery = useRide(rideId);
-  const cancelMutation = useCancelRide();
+  // Watch while the ride is on; a finished one has nothing more to say.
+  const [isOver, setIsOver] = useState(initialRide ? !isRideLiveForRider(initialRide, viewerId) : false);
+  const { isLive } = useRideLive(isOver ? null : rideId);
+  const rideQuery = useRide(rideId, isLive);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancellation, setCancellation] = useState<Cancellation | null>(null);
 
   const ride = rideQuery.data ?? initialRide;
+  const over = ride ? !isRideLiveForRider(ride, viewerId) : false;
+  if (over !== isOver) setIsOver(over);
+  const isDriven = Boolean(ride && DRIVEN_RIDE_STATUSES.includes(ride.status) && !over);
+  const driver = useDriverLocation(rideId, isDriven, isLive).data;
+  const mapSeat = ride && mySeat(ride, viewerId);
+  const areas = useMapAreas(over ? null : mapSeat?.pickup);
   if (rideQuery.isLoading && !ride) {
     return <PageSkeleton />;
   }
@@ -94,27 +122,39 @@ export function ActiveRidePanel({
             )
           }
         />
+        <CardBody>
+          <Alert tone={cancellation?.fee_charged ? 'warning' : 'info'}>
+            {cancellation
+              ? cancellation.message
+              : seat?.status === 'NO_SHOW'
+                ? 'The driver waited at the pickup and marked you as not coming.'
+                : ride.cancel_reason
+                  ? CANCEL_TEXT[ride.cancel_reason]
+                  : 'Your seat on this ride was cancelled.'}
+          </Alert>
+        </CardBody>
       </Card>
     );
   }
 
   const currentIdx = stepIndexFor(ride.status);
   const canCancel = seat?.status === 'CONFIRMED';
-  const showPin = Boolean(seat?.pickup_pin && seat?.status === 'CONFIRMED');
+  const showPin = Boolean(isDriven && seat?.pickup_pin && seat?.status === 'CONFIRMED');
   const originText = seat?.origin ?? (seat?.pickup ? formatPoint(seat.pickup) : 'Pickup point');
   const destText = seat?.destination ?? (seat?.drop ? formatPoint(seat.drop) : 'Drop-off point');
   const coRiders = ride.passengers.filter((p) => p.id !== seat?.id && p.status !== 'CANCELLED');
 
-  const headline =
-    ride.status === 'REQUESTED'
-      ? 'Finding a driver near you…'
-      : ride.status === 'ACCEPTED'
-        ? `Driver #${ride.driver_id} is on the way`
-        : ride.status === 'ARRIVED'
-          ? `Driver #${ride.driver_id} has arrived at pickup`
-          : ride.status === 'AWAITING_HANDOVER'
-            ? 'Arranging a handover driver…'
-            : 'On the trip · Heading to destination';
+  const isSearching = ride.status === 'REQUESTED' || ride.status === 'OFFERING';
+
+  const headline = isSearching
+    ? 'Finding a driver near you…'
+    : ride.status === 'ACCEPTED'
+      ? `${driverName(ride)} is on the way`
+      : ride.status === 'ARRIVED'
+        ? `${driverName(ride)} has arrived at pickup`
+        : ride.status === 'AWAITING_HANDOVER'
+          ? 'Arranging a handover driver…'
+          : 'On the trip · Heading to destination';
 
   return (
     <>
@@ -130,6 +170,7 @@ export function ActiveRidePanel({
                   Shared · {ride.seats_total - ride.seats_free}/{ride.seats_total} seats
                 </Badge>
               )}
+              {ride.women_only && <Badge tone="violet">Women only</Badge>}
             </span>
           }
           description={
@@ -195,15 +236,11 @@ export function ActiveRidePanel({
             </div>
           </div>
 
-          {/* Live Route Map (R4 / R5) */}
-          {(seat?.pickup || seat?.drop) &&
-            (GOOGLE_MAPS_API_KEY ? (
-              <MapsProvider>
-                <RideMap pickup={seat?.pickup} dropoff={seat?.drop} className="h-56" />
-              </MapsProvider>
-            ) : (
-              <DhakaMap pickup={seat?.pickup} dropoff={seat?.drop} className="h-56" />
-            ))}
+          {isSearching && <SearchNotice ride={ride} />}
+          {ride.status === 'ARRIVED' && seat?.status === 'CONFIRMED' && <ArrivedNotice seat={seat} />}
+          {ride.status === 'AWAITING_HANDOVER' && <HandoverNotice rideId={ride.id} />}
+          {isDriven && ride.vehicle_type !== 'BIKE' && <ShareQuestion ride={ride} />}
+          {isDriven && <DriverCard ride={ride} driver={driver} pickup={seat?.pickup} />}
 
           {/* Pickup PIN card (R4) — strictly from backend's seat.pickup_pin */}
           {showPin && seat?.pickup_pin && (
@@ -224,6 +261,19 @@ export function ActiveRidePanel({
               </span>
             </div>
           )}
+
+          {/* Live Route Map (R4 / R5) */}
+          {(seat?.pickup || seat?.drop) &&
+            (GOOGLE_MAPS_API_KEY ? (
+              <MapsProvider>
+                <RideMap pickup={seat?.pickup} dropoff={seat?.drop} driver={driver} className="h-64" />
+              </MapsProvider>
+            ) : (
+              <DhakaMap pickup={seat?.pickup} dropoff={seat?.drop} driver={driver} areas={areas} className="h-64" />
+            ))}
+
+          {isDriven && <RideChat rideId={ride.id} driver={driverName(ride)} isLive={isLive} />}
+          {seat && <SeatPayment rideId={ride.id} seatId={seat.id} fareTk={seat.fare_bdt} />}
 
           {/* Route + Fare lock summary */}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -249,17 +299,11 @@ export function ActiveRidePanel({
                 <span className="block text-xs font-medium text-slate-500 uppercase">Vehicle</span>
                 <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                   <Car className="size-4 text-teal-700" aria-hidden />
-                  {ride.vehicle_type}
+                  {VEHICLE_LABEL[ride.vehicle_type]}
                 </span>
                 <span className="mt-0.5 block text-xs text-slate-500">
                   {formatKm(seat?.distance_km)}
                 </span>
-                {ride.driver_id !== null && (
-                  <span className="mt-1 block text-xs text-slate-600">
-                    Driver #{ride.driver_id}
-                    {ride.vehicle_id ? ` · Vehicle #${ride.vehicle_id}` : ''}
-                  </span>
-                )}
               </div>
 
               <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5">
@@ -293,7 +337,10 @@ export function ActiveRidePanel({
                       key={p.id}
                       className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
                     >
-                      <span className="font-medium text-slate-900">Rider #{p.rider_id}</span>
+                      <span className="font-medium text-slate-900">
+                        {riderName(p)}
+                        {p.rider_rating != null && ` · ${p.rider_rating.toFixed(1)} ★`}
+                      </span>
                       <StatusBadge status={p.status} />
                     </div>
                   ))}
@@ -304,60 +351,37 @@ export function ActiveRidePanel({
                 </p>
               )}
               <p className="mt-2 text-[11px] text-slate-400">
-                Co-riders see only seat status and rider ID, never phone numbers or drop-off addresses.
+                Co-riders see your first name and rating, never your phone number or drop-off address.
               </p>
             </div>
           )}
+
+          <FloodWatch near={driver ?? seat?.pickup} />
 
           {/* Safety strip (R5) */}
           <div className="flex items-center gap-2 rounded-lg border border-rose-200/70 bg-rose-50/40 px-3.5 py-2.5 text-xs text-slate-700">
             <ShieldAlert className="size-4 shrink-0 text-rose-600" aria-hidden />
             <span>
-              Tap <strong>SOS</strong> at any time to email your live location to Bhorsha safety. In immediate danger,
-              also call <strong>999</strong>.
+              <strong>SOS</strong> tells Bhorsha&apos;s safety team and your emergency contact where you are. In immediate
+              danger, call{' '}
+              <a href="tel:999" className="font-semibold text-rose-700 underline underline-offset-2">
+                999
+              </a>
+              .
             </span>
           </div>
         </CardBody>
       </Card>
 
-      {/* Cancel Confirmation Dialog */}
-      <Dialog
+      <CancelRideDialog
+        rideId={ride.id}
         open={cancelOpen}
-        onClose={() => {
+        onClose={() => setCancelOpen(false)}
+        onCancelled={(cancelled) => {
+          setCancellation(cancelled.cancellation ?? null);
           setCancelOpen(false);
-          cancelMutation.reset();
         }}
-        title={`Cancel your seat on Ride #${ride.id}?`}
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setCancelOpen(false)}
-              disabled={cancelMutation.isPending}
-            >
-              Keep ride
-            </Button>
-            <Button
-              variant="danger"
-              loading={cancelMutation.isPending}
-              onClick={() =>
-                cancelMutation.mutate(ride.id, {
-                  onSuccess: () => setCancelOpen(false),
-                })
-              }
-            >
-              Confirm cancellation
-            </Button>
-          </>
-        }
-      >
-        {cancelMutation.isError && <ErrorAlert error={cancelMutation.error} title="Could not cancel" />}
-        <p className="text-sm text-slate-600">
-          {ride.is_shared
-            ? 'Your seat will be released back so another rider can take it. Co-riders are unaffected.'
-            : 'If no driver has accepted yet, your request ends cleanly. Otherwise your seat is cancelled before pickup.'}
-        </p>
-      </Dialog>
+      />
     </>
   );
 }

@@ -109,3 +109,25 @@ export function userStatus(user: Pick<User, 'isActive' | 'suspendedUntil'>, now 
   if (user.suspendedUntil && new Date(user.suspendedUntil).getTime() > now) return 'SUSPENDED';
   return 'ACTIVE';
 }
+
+export type Gender = 'FEMALE' | 'MALE' | 'OTHER';
+
+/** GET /users/me/gender. Only used for women-only sharing, never shown to anyone. */
+export interface GenderView {
+  gender: Gender | null;
+  women_only_sharing: { available: boolean; eligible: boolean };
+}
+
+/** One of my suspensions (GET /users/me/suspensions). */
+export interface Suspension {
+  id: number;
+  userId: number;
+  reason: string;
+  strikeCount: number;
+  startsAt: string;
+  endsAt: string | null;
+  liftedAt: string | null;
+  liftedReason: string | null;
+  active: boolean;
+  strikeIds: number[];
+}

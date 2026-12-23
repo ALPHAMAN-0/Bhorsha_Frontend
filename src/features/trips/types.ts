@@ -44,14 +44,34 @@ export interface QuoteResult {
   base_fare_bdt: number;
   base_distance_km: number;
   per_km_bdt: number;
+  per_min_bdt: number;
+  /** Trip time the fare is based on, traffic at this hour included. */
+  predicted_minutes: number;
+  time_fare_bdt: number;
   subtotal_bdt: number;
   shared_fare_bdt: number;
   share_discount_percent: number;
   surge_multiplier: number;
+  /** Why the fare is higher now, in words; null at the normal price. */
+  surge_label: string | null;
   total_fare_bdt: number;
   fare_share_bdt: number;
   brta_ceiling_bdt: number;
   currency: string;
+  vehicle_types_offered: VehicleType[];
+  /** Vehicle types this route does not allow now (deep water, a police directive), with the reason. */
+  blocked: Partial<Record<VehicleType, string>>;
+}
+
+/** GET /rides/quote query. Both ends are sent so the API can check the route. */
+export interface QuoteInput {
+  vehicle_type: VehicleType;
+  distance_km: number;
+  is_shared: boolean;
+  origin_lat?: number;
+  origin_lng?: number;
+  dest_lat?: number;
+  dest_lng?: number;
 }
 
 /** POST /rides body (modules/trips/dto/create-ride.dto.ts). */
@@ -61,6 +81,8 @@ export interface CreateRideInput {
   distance_km?: number;
   vehicle_type?: VehicleType;
   is_shared?: boolean;
+  /** Shared rides only: no man can join. */
+  women_only?: boolean;
   origin_lat: number;
   origin_lng: number;
   dest_lat: number;
@@ -73,6 +95,8 @@ export interface PassengerView {
   rider_id: number;
   status: PassengerStatus;
   seats: number;
+  rider_first_name?: string;
+  rider_rating?: number | null;
   join_request_id?: number | null;
   origin?: string | null;
   destination?: string | null;
@@ -81,6 +105,8 @@ export interface PassengerView {
   distance_km?: number;
   fare_bdt?: number;
   ceiling_bdt?: number;
+  /** When the driver reached this pickup. */
+  arrived_at?: string | null;
   /** 4-digit pickup PIN; sent only to the rider who owns this seat. */
   pickup_pin?: string;
 }
@@ -91,18 +117,75 @@ export interface RideView {
   status: RideStatus;
   vehicle_type: VehicleType;
   is_shared: boolean;
+  women_only: boolean;
   seats_total: number;
   seats_free: number;
   driver_id: number | null;
   vehicle_id: number | null;
+  /** Who is coming and in what: how the rider finds the right vehicle. */
+  driver_first_name?: string | null;
+  driver_rating?: number | null;
+  vehicle_reg_no?: string | null;
   cancel_reason: RideCancelReason | null;
   created_at: string;
   accepted_at: string | null;
   started_at: string | null;
   completed_at: string | null;
   cancelled_at: string | null;
+  /** Where the search for a driver stands. NONE: drivers pick from the open list themselves. */
+  dispatch_status: 'NONE' | 'SEARCHING' | 'ASSIGNED' | 'NO_DRIVERS' | 'CANCELLED';
   passengers: PassengerView[];
 }
+
+/** GET /rides/{id}/cancel-fee, and `cancellation` in the answer to a cancel. */
+export interface Cancellation {
+  fee_charged: boolean;
+  fee_bdt: number;
+  reason: string;
+  /** The reason in words, for the rider. */
+  message: string;
+  free_until: string | null;
+}
+
+export type CancelledRide = RideView & { cancellation?: Cancellation | null };
+
+/** GET /rides/{id}/driver-location, and the `driver:location` socket event. */
+export interface DriverLocation extends LatLngPoint {
+  driverId: number;
+  at: string;
+}
+
+/** GET /rides/{id}/handover: another driver takes over after a breakdown. */
+export interface Handover {
+  ride_id: number;
+  handover_status: 'NONE' | 'WAITING' | 'TAKEN' | 'FAILED';
+  deadline: string | null;
+}
+
+/** The driver of a solo ride asks its rider to open it for sharing; one question, 60 seconds. */
+export interface SharePrompt {
+  id: number;
+  ride_id: number;
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+  solo_fare_tk: number;
+  shared_fare_tk: number;
+  saving_tk: number;
+  expires_at: string;
+}
+
+/** One message between the rider and the driver. Phone numbers in it are hidden. */
+export interface ChatMessage {
+  id: number;
+  ride_id: number;
+  rider_id: number;
+  from: 'RIDER' | 'DRIVER';
+  sender_first_name: string;
+  text: string;
+  masked: boolean;
+  sent_at: string;
+}
+
+export const CHAT_MAX_LENGTH = 500;
 
 export type RideFilters = {
   page: number;
@@ -179,6 +262,17 @@ export interface RatingResult {
 
 export const TERMINAL_RIDE_STATUSES: readonly RideStatus[] = ['COMPLETED', 'CANCELLED'];
 export const LIVE_SEAT_STATUSES: readonly PassengerStatus[] = ['CONFIRMED', 'PICKED_UP'];
+/** A ride with a driver that is not over. */
+export const DRIVEN_RIDE_STATUSES: readonly RideStatus[] = ['ACCEPTED', 'ARRIVED', 'IN_PROGRESS'];
+
+/** "Karim", or "Driver #5" from an API that does not send the name. */
+export function driverName(ride: Pick<RideView, 'driver_id' | 'driver_first_name'>): string {
+  return ride.driver_first_name || `Driver #${ride.driver_id}`;
+}
+
+export function riderName(seat: Pick<PassengerView, 'rider_id' | 'rider_first_name'>): string {
+  return seat.rider_first_name || `Rider #${seat.rider_id}`;
+}
 
 /** Finds the viewer's own seat on a ride (falling back to pickup_pin ownership when id is omitted). */
 export function mySeat(ride: RideView, viewerId?: number): PassengerView | undefined {
@@ -207,3 +301,12 @@ export function remainingSeconds(iso: string, now = Date.now()): number {
   const diff = Math.ceil((new Date(iso).getTime() - now) / 1000);
   return Math.max(0, Number.isFinite(diff) ? diff : 0);
 }
+
+/** Why a ride ended early, for its rider. */
+export const CANCEL_TEXT: Record<RideCancelReason, string> = {
+  RIDER_CANCELLED: 'You cancelled this ride.',
+  DRIVER_CANCELLED: 'The driver cancelled this ride. It costs you nothing.',
+  NO_DRIVER_FOUND: 'No driver was free for this ride. It costs you nothing.',
+  HANDOVER_FAILED: 'The vehicle broke down and no other driver was free. It costs you nothing.',
+  JOINED_ANOTHER_RIDE: 'You joined another ride instead.',
+};

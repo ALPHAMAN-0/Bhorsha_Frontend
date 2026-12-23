@@ -27,7 +27,8 @@ export function NavLinks({ area, layout, pathname }: { area: Area; layout: Layou
                 href === current ? 'bg-teal-50 text-teal-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
               )}
             >
-              <Icon className="size-4" aria-hidden />
+              {/* A phone has room for the words of a row, not for the icons as well. */}
+              <Icon className={cn('size-4', layout === 'row' && 'max-sm:hidden')} aria-hidden />
               {label}
             </Link>
           </li>

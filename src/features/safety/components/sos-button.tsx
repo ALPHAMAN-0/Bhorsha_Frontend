@@ -1,18 +1,19 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { Siren } from 'lucide-react';
+import { Phone, Share2, Siren } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDateTime } from '@/lib/format';
 import { currentPosition } from '@/lib/geo';
-import { sendRideSos, sendSos } from '../api';
+import { sendRideSos, sendSos, type SosAlert } from '../api';
 
 /**
- * Emergency button. Sends the device location (when the browser allows it) to
- * the safety team, about a ride when `rideId` is given.
+ * Emergency button. Tells the safety team and texts the sender's emergency contact a live-tracking
+ * link, with the device location when the browser allows it; about a ride when `rideId` is given.
  */
 export function SosButton({ rideId, size = 'sm' }: { rideId?: number; size?: 'sm' | 'md' }) {
   const [open, setOpen] = useState(false);
@@ -53,22 +54,74 @@ export function SosButton({ rideId, size = 'sm' }: { rideId?: number; size?: 'sm
           )
         }
       >
+        {/* First, before and after sending: nothing here is faster than a call. */}
+        <a href="tel:999" className={buttonClass('danger', 'md', 'w-full')}>
+          <Phone className="size-4" aria-hidden />
+          In danger now? Call 999
+        </a>
         {sos.isSuccess ? (
-          <Alert tone="success" title={`Sent to ${sos.data.sent_to}`}>
-            The safety team got your alert at {formatDateTime(sos.data.sent_at)}
-            {sos.data.lat !== null ? ' with your location.' : ' (your location was not available).'} If you are in
-            danger right now, also call <strong>999</strong>.
-          </Alert>
+          <SosResult alert={sos.data} />
         ) : (
           <>
             <p className="text-sm text-slate-600">
-              Bhorsha&apos;s safety team is emailed at once with your current location
-              {rideId ? ' and this ride' : ''}. Your browser may ask for permission to share the location.
+              Bhorsha&apos;s safety team gets your location{rideId ? ' and this ride' : ''} at once, and your emergency
+              contact gets a text message with a link to follow you. Your browser may ask to share the location.
             </p>
-            <ErrorAlert error={sos.error} />
+            <ErrorAlert error={sos.error} title="Your SOS was not sent" />
           </>
         )}
       </Dialog>
+    </>
+  );
+}
+
+function SosResult({ alert }: { alert: SosAlert }) {
+  const [copied, setCopied] = useState(false);
+
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: 'Follow me on Bhorsha', url: alert.tracking_url });
+      else {
+        await navigator.clipboard.writeText(alert.tracking_url);
+        setCopied(true);
+      }
+    } catch {
+      // The person closed the share sheet.
+    }
+  }
+
+  return (
+    <>
+      <Alert tone="success" title="The safety team has your alert">
+        Sent at {formatDateTime(alert.sent_at)}
+        {alert.lat !== null ? ' with your location.' : '. Your location was not available, so tell them where you are if they call.'}
+      </Alert>
+      {alert.sms.status === 'SENT' ? (
+        <Alert tone="success" title="Your emergency contact was texted">
+          {alert.sms.to} got a link that shows where you are.
+        </Alert>
+      ) : (
+        <Alert tone="warning" title="No text message went out">
+          {alert.sms.status === 'NO_CONTACT' ? (
+            <>
+              You have no emergency contact yet.{' '}
+              <Link href="/account" className="font-medium underline underline-offset-2">
+                Add one
+              </Link>{' '}
+              for next time, and share the link below yourself now.
+            </>
+          ) : (
+            `The message to ${alert.sms.to} failed. Share the link below yourself now.`
+          )}
+        </Alert>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" onClick={() => void share()}>
+          <Share2 className="size-4" aria-hidden />
+          {copied ? 'Link copied' : 'Share my live location'}
+        </Button>
+        <span className="text-xs text-slate-500">Works until {formatDateTime(alert.tracking_expires_at)}</span>
+      </div>
     </>
   );
 }

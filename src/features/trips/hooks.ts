@@ -3,53 +3,52 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   acceptJoinRequest,
+  answerSharePrompt,
   cancelRide,
   createJoinRequest,
   createRide,
   declineJoinRequest,
+  getCancelFee,
+  getHandover,
   getQuote,
   getRide,
+  getSharePrompt,
   listAllRides,
+  listChat,
   listMyJoinRequests,
   listMyRides,
   listNearbyOffers,
   rateRide,
+  retryDispatch,
+  sendChat,
 } from './api';
-import {
-  type RideFilters,
-  type VehicleType,
-  TERMINAL_RIDE_STATUSES,
-} from './types';
+import { type ChatMessage, type QuoteInput, type RideFilters, TERMINAL_RIDE_STATUSES } from './types';
 
 export const tripKeys = {
   all: ['trips'] as const,
-  quote: (vehicleType: VehicleType, distanceKm: number, isShared: boolean) =>
-    ['trips', 'quote', vehicleType, distanceKm, isShared] as const,
+  quote: (input: QuoteInput) => ['trips', 'quote', input] as const,
   myRidesRoot: ['trips', 'my'] as const,
   myRides: (page: number, limit: number) => ['trips', 'my', page, limit] as const,
   allRidesRoot: ['trips', 'all'] as const,
   allRides: (filters: RideFilters) => ['trips', 'all', filters] as const,
   ride: (id: number) => ['trips', 'ride', id] as const,
+  cancelFee: (id: number) => ['trips', 'ride', id, 'cancel-fee'] as const,
+  driverLocation: (id: number) => ['trips', 'ride', id, 'driver-location'] as const,
+  handover: (id: number) => ['trips', 'ride', id, 'handover'] as const,
+  sharePrompt: (id: number) => ['trips', 'ride', id, 'share-prompt'] as const,
+  chat: (id: number) => ['trips', 'ride', id, 'chat'] as const,
   nearbyOffersRoot: ['sharing', 'nearby'] as const,
   nearbyOffers: (lat: number, lng: number, radiusKm: number) =>
     ['sharing', 'nearby', lat, lng, radiusKm] as const,
   joinRequests: ['sharing', 'join-requests'] as const,
 };
 
-export function useQuote(
-  params: { vehicle_type: VehicleType; distance_km: number; is_shared: boolean },
-  enabled = true,
-) {
+export function useQuote(params: QuoteInput, enabled = true) {
   const validDistance = Number.isFinite(params.distance_km) && params.distance_km > 0;
-  const safeShared = params.vehicle_type === 'BIKE' ? false : params.is_shared;
+  const input = { ...params, is_shared: params.vehicle_type === 'BIKE' ? false : params.is_shared };
   return useQuery({
-    queryKey: tripKeys.quote(params.vehicle_type, params.distance_km, safeShared),
-    queryFn: () =>
-      getQuote({
-        vehicle_type: params.vehicle_type,
-        distance_km: params.distance_km,
-        is_shared: safeShared,
-      }),
+    queryKey: tripKeys.quote(input),
+    queryFn: () => getQuote(input),
     enabled: enabled && validDistance,
     staleTime: 30_000,
     placeholderData: keepPreviousData,
@@ -76,19 +75,79 @@ export function useAllRides(filters: RideFilters, enabled = true) {
 }
 
 /**
- * Polls GET /rides/:id while the ride is still open (course release has no
- * sockets), and stops polling once the ride reaches COMPLETED or CANCELLED.
+ * GET /rides/:id, read again until the ride is over. With a live socket the events
+ * say when to read, so polling is only the safety net behind them.
  */
-export function useRide(rideId: number | null, enabled = true) {
+export function useRide(rideId: number | null, isLive = false) {
   return useQuery({
     queryKey: tripKeys.ride(rideId ?? 0),
     queryFn: () => getRide(rideId!),
-    enabled: enabled && rideId !== null && rideId > 0,
+    enabled: rideId !== null && rideId > 0,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       if (status && TERMINAL_RIDE_STATUSES.includes(status)) return false;
-      return 4_000;
+      return isLive ? 20_000 : 4_000;
     },
+  });
+}
+
+/** Asked fresh every time the cancel dialog opens: the free window closes while the rider waits. */
+export function useCancelFee(rideId: number, enabled: boolean) {
+  return useQuery({ queryKey: tripKeys.cancelFee(rideId), queryFn: () => getCancelFee(rideId), enabled, staleTime: 0, gcTime: 0, retry: false });
+}
+
+export function useRetryDispatch(rideId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => retryDispatch(rideId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: tripKeys.ride(rideId), exact: true }),
+  });
+}
+
+export function useHandover(rideId: number) {
+  return useQuery({ queryKey: tripKeys.handover(rideId), queryFn: () => getHandover(rideId), refetchInterval: 10_000 });
+}
+
+/** Polled even with a live socket: the question lives 60 seconds, and not every API version sends `share:prompt`. */
+export function useSharePrompt(rideId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: tripKeys.sharePrompt(rideId),
+    queryFn: () => getSharePrompt(rideId),
+    enabled,
+    refetchInterval: (query) => (query.state.data ? false : 10_000),
+  });
+}
+
+export function useAnswerSharePrompt(rideId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, accept }: { id: number; accept: boolean }) => answerSharePrompt(id, accept),
+    onSuccess: (prompt) => queryClient.setQueryData(tripKeys.sharePrompt(rideId), prompt),
+    // Accepting changes the fare and opens the ride.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: tripKeys.ride(rideId) }),
+  });
+}
+
+/** Adds a message once: the sender gets it from the answer and from the socket. */
+export function addMessage(messages: ChatMessage[] | undefined, message: ChatMessage): ChatMessage[] {
+  if (messages?.some((known) => known.id === message.id)) return messages;
+  return [...(messages ?? []), message].sort((a, b) => a.id - b.id);
+}
+
+export function useRideChat(rideId: number, isLive: boolean) {
+  return useQuery({
+    queryKey: tripKeys.chat(rideId),
+    queryFn: () => listChat(rideId),
+    refetchInterval: isLive ? false : 8_000,
+  });
+}
+
+export function useSendChat(rideId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => sendChat(rideId, text),
+    onSuccess: (message) =>
+      queryClient.setQueryData<ChatMessage[]>(tripKeys.chat(rideId), (known) => addMessage(known, message)),
   });
 }
 

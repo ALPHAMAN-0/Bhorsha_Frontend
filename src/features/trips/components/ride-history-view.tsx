@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Car, ReceiptText, RefreshCw, Users } from 'lucide-react';
+import { ArrowRight, Car, ReceiptText, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
@@ -9,11 +9,12 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, PageSkeleton } from '@/components/ui/feedback';
-import { Pagination, Table, TBody, TD, TH, THead } from '@/components/ui/table';
+import { Pagination } from '@/components/ui/table';
+import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { useSession } from '@/features/identity/hooks';
 import { formatDateTime, formatKm, formatPoint, formatTk } from '@/lib/format';
 import { useMyRides } from '../hooks';
-import { isRideLiveForRider, isTripOverForRider, mySeat, type RideView } from '../types';
+import { CANCEL_TEXT, driverName, isRideLiveForRider, isTripOverForRider, mySeat, type RideView } from '../types';
 import { TripReceiptCard } from './trip-receipt-card';
 
 /**
@@ -72,84 +73,48 @@ export function RideHistoryView() {
             />
           ) : (
             <>
-              <Table>
-                <THead>
-                  <tr>
-                    <TH>Ride</TH>
-                    <TH>Route</TH>
-                    <TH>Vehicle</TH>
-                    <TH>Fare</TH>
-                    <TH>Status</TH>
-                    <TH className="text-right">Action</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {items.map((ride) => {
-                    const seat = mySeat(ride, user?.id);
-                    const live = isRideLiveForRider(ride, user?.id);
-                    const over = isTripOverForRider(ride, user?.id);
-                    const originLabel =
-                      seat?.origin ?? (seat?.pickup ? formatPoint(seat.pickup) : 'Pickup');
-                    const destLabel =
-                      seat?.destination ?? (seat?.drop ? formatPoint(seat.drop) : 'Drop-off');
+              <ul className="divide-y divide-slate-100">
+                {items.map((ride) => {
+                  const seat = mySeat(ride, user?.id);
+                  const live = isRideLiveForRider(ride, user?.id);
+                  const over = isTripOverForRider(ride, user?.id);
+                  const originLabel = seat?.origin ?? (seat?.pickup ? formatPoint(seat.pickup) : 'Pickup');
+                  const destLabel = seat?.destination ?? (seat?.drop ? formatPoint(seat.drop) : 'Drop-off');
 
-                    return (
-                      <tr key={ride.id} className="hover:bg-slate-50/70">
-                        <TD className="whitespace-nowrap">
-                          <span className="font-semibold text-slate-900">#{ride.id}</span>
-                          <span className="block text-xs text-slate-500">
-                            {formatDateTime(ride.created_at)}
-                          </span>
-                        </TD>
-                        <TD>
-                          <span className="block font-medium text-slate-900">{originLabel}</span>
-                          <span className="block text-xs text-slate-500">→ {destLabel}</span>
-                        </TD>
-                        <TD className="whitespace-nowrap">
-                          <span className="font-medium text-slate-900">{ride.vehicle_type}</span>
-                          {ride.is_shared && (
-                            <span className="mt-0.5 flex items-center gap-1 text-xs text-teal-800">
-                              <Users className="size-3" aria-hidden /> Shared
-                            </span>
+                  return (
+                    <li key={ride.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+                      <div className="min-w-0 flex-1 basis-64">
+                        <p className="text-sm font-medium break-words text-slate-900">
+                          {originLabel} <span className="text-slate-400">to</span> {destLabel}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {formatDateTime(ride.created_at)} · {VEHICLE_LABEL[ride.vehicle_type]}
+                          {ride.is_shared && ', shared'} · {formatKm(seat?.distance_km)} · #{ride.id}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          <StatusBadge status={ride.status} />
+                          {seat && seat.status !== 'CONFIRMED' && seat.status !== 'DROPPED' && seat.status !== ride.status && (
+                            <StatusBadge status={seat.status} />
                           )}
-                        </TD>
-                        <TD className="whitespace-nowrap">
-                          <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                            {formatTk(seat?.fare_bdt)}
-                          </span>
-                          <span className="block text-xs text-slate-500">
-                            {formatKm(seat?.distance_km)}
-                          </span>
-                        </TD>
-                        <TD className="whitespace-nowrap">
-                          <div className="flex flex-wrap gap-1.5">
-                            <StatusBadge status={ride.status} />
-                            {seat && seat.status !== 'CONFIRMED' && seat.status !== 'DROPPED' && (
-                              <StatusBadge status={seat.status} />
-                            )}
-                          </div>
-                        </TD>
-                        <TD className="text-right whitespace-nowrap">
-                          {live ? (
-                            <Link href="/rider" className={buttonClass('primary', 'sm')}>
-                              Track live
-                            </Link>
-                          ) : (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => setSelectedRide(ride)}
-                            >
-                              <ReceiptText className="size-3.5" aria-hidden />
-                              {over ? 'Receipt & rate' : 'Details'}
-                            </Button>
-                          )}
-                        </TD>
-                      </tr>
-                    );
-                  })}
-                </TBody>
-              </Table>
+                        </div>
+                      </div>
+                      <div className="flex w-full items-center justify-between gap-4 sm:w-auto">
+                        <span className="text-base font-semibold text-slate-900 tabular-nums">{formatTk(seat?.fare_bdt)}</span>
+                        {live ? (
+                          <Link href="/rider" className={buttonClass('primary', 'sm')}>
+                            Track live
+                          </Link>
+                        ) : (
+                          <Button variant="secondary" size="sm" onClick={() => setSelectedRide(ride)}>
+                            <ReceiptText className="size-3.5" aria-hidden />
+                            {over ? 'Receipt & rate' : 'Details'}
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
 
               <Pagination
                 page={meta.page}
@@ -180,14 +145,14 @@ export function RideHistoryView() {
             <DetailList
               items={[
                 { label: 'Status', value: <StatusBadge status={selectedRide.status} /> },
-                { label: 'Vehicle', value: selectedRide.vehicle_type },
+                { label: 'Vehicle', value: VEHICLE_LABEL[selectedRide.vehicle_type] },
                 {
                   label: 'Driver',
-                  value: selectedRide.driver_id ? `Driver #${selectedRide.driver_id}` : 'Not assigned',
+                  value: selectedRide.driver_id ? driverName(selectedRide) : 'None yet',
                 },
                 {
-                  label: 'Cancel reason',
-                  value: selectedRide.cancel_reason ?? '—',
+                  label: 'Why it ended',
+                  value: selectedRide.cancel_reason ? CANCEL_TEXT[selectedRide.cancel_reason] : 'Your seat was cancelled.',
                 },
                 {
                   label: 'Created',

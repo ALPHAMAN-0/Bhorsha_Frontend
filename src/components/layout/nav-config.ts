@@ -31,8 +31,8 @@ export interface NavItem {
 
 export const NAV: Record<Area, NavItem[]> = {
   rider: [
-    { href: '/rider', label: 'Book a ride', icon: CarTaxiFront },
-    { href: '/rider/share', label: 'Share a ride', icon: Users },
+    { href: '/rider', label: 'Book', icon: CarTaxiFront },
+    { href: '/rider/share', label: 'Share', icon: Users },
     { href: '/rider/rides', label: 'My rides', icon: History },
     { href: '/rider/payments', label: 'Payments', icon: Banknote },
   ],
@@ -55,10 +55,10 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/ops/fare-rules', label: 'Fare rules', icon: Banknote, adminOnly: true },
   ],
   account: [
-    { href: '/', label: 'Back to the app', icon: ArrowLeft },
+    { href: '/', label: 'Back', icon: ArrowLeft },
     { href: '/account', label: 'Profile', icon: UserRound },
-    { href: '/account/cases', label: 'Report a problem', icon: Flag },
-    { href: '/account/strikes', label: 'Strikes & appeals', icon: Scale },
+    { href: '/account/cases', label: 'Reports', icon: Flag },
+    { href: '/account/strikes', label: 'Strikes', icon: Scale },
   ],
 };
 

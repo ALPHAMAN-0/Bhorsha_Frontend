@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
-import type { JoinRequestView, QuoteResult, RideView } from '../types';
+import type { ChatMessage, JoinRequestView, QuoteResult, RideView, SharePrompt } from '../types';
 
 const {
   pushMock,
@@ -20,6 +20,12 @@ const {
   declineJoinRequestMock,
   rateRideMock,
   sendRideSosMock,
+  getCancelFeeMock,
+  retryDispatchMock,
+  getSharePromptMock,
+  answerSharePromptMock,
+  listChatMock,
+  sendChatMock,
 } = vi.hoisted(() => ({
   pushMock: vi.fn(),
   useSessionMock: vi.fn(),
@@ -35,6 +41,12 @@ const {
   declineJoinRequestMock: vi.fn(),
   rateRideMock: vi.fn(),
   sendRideSosMock: vi.fn(),
+  getCancelFeeMock: vi.fn(),
+  retryDispatchMock: vi.fn(),
+  getSharePromptMock: vi.fn(),
+  answerSharePromptMock: vi.fn(),
+  listChatMock: vi.fn(),
+  sendChatMock: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -44,6 +56,21 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/features/identity/hooks', () => ({
   useSession: useSessionMock,
+  useGender: () => ({ data: { gender: null, women_only_sharing: { available: false, eligible: false } } }),
+}));
+
+vi.mock('@/features/ledger/api', () => ({
+  listMyPayments: () => Promise.resolve({ items: [], meta: { page: 1, limit: 20, total: 0 } }),
+}));
+
+vi.mock('@/features/flood/api', () => ({
+  listNearbyFloods: () => Promise.resolve([]),
+  listActiveZones: () => Promise.resolve([]),
+}));
+
+vi.mock('../use-ride-live', () => ({
+  useRideLive: () => ({ isLive: false }),
+  useDriverLocation: () => ({ data: null }),
 }));
 
 vi.mock('@/features/safety/api', () => ({
@@ -64,6 +91,13 @@ vi.mock('../api', () => ({
   acceptJoinRequest: acceptJoinRequestMock,
   declineJoinRequest: declineJoinRequestMock,
   rateRide: rateRideMock,
+  getCancelFee: getCancelFeeMock,
+  retryDispatch: retryDispatchMock,
+  getHandover: vi.fn(),
+  getSharePrompt: getSharePromptMock,
+  answerSharePrompt: answerSharePromptMock,
+  listChat: listChatMock,
+  sendChat: sendChatMock,
 }));
 
 import { ActiveRidePanel } from '../components/active-ride-panel';
@@ -88,14 +122,20 @@ function makeQuote(overrides: Partial<QuoteResult> = {}): QuoteResult {
     base_fare_bdt: 60,
     base_distance_km: 2,
     per_km_bdt: 25,
+    per_min_bdt: 2,
+    predicted_minutes: 24,
+    time_fare_bdt: 48,
     subtotal_bdt: 170,
     shared_fare_bdt: 127.5,
     share_discount_percent: 25,
     surge_multiplier: 1,
+    surge_label: null,
     total_fare_bdt: 170,
     fare_share_bdt: isShared ? 127.5 : 170,
     brta_ceiling_bdt: 234.6,
     currency: 'BDT',
+    vehicle_types_offered: ['BIKE', 'CAR', 'CNG'],
+    blocked: {},
     ...overrides,
   };
 }
@@ -106,6 +146,8 @@ function makeRide(overrides: Partial<RideView> = {}): RideView {
     status: 'ACCEPTED',
     vehicle_type: 'CAR',
     is_shared: true,
+    women_only: false,
+    dispatch_status: 'ASSIGNED',
     seats_total: 3,
     seats_free: 1,
     driver_id: 5,
@@ -144,6 +186,8 @@ describe('Rider domain UI flows', () => {
     getQuoteMock.mockImplementation(({ vehicle_type, is_shared }) =>
       Promise.resolve(makeQuote({ vehicle_type, is_shared })),
     );
+    getSharePromptMock.mockResolvedValue(null);
+    listChatMock.mockResolvedValue([]);
   });
 
   it('executes R2 Book -> R3 Confirm sequence, enforces BIKE solo guard, and locks ride on submit', async () => {
@@ -223,8 +267,10 @@ describe('Rider domain UI flows', () => {
       ride_id: 48,
       lat: null,
       lng: null,
-      sent_to: 'safety-operations@bhorsha.com',
       sent_at: '2026-12-03T10:00:00.000Z',
+      sms: { status: 'NO_CONTACT', to: null },
+      tracking_url: 'https://api.bhorsha.test/api/v1/track/abc',
+      tracking_expires_at: '2026-12-03T12:00:00.000Z',
     });
 
     const { rerender } = renderWithQuery(
@@ -239,6 +285,9 @@ describe('Rider domain UI flows', () => {
     fireEvent.click(screen.getByRole('button', { name: /^SOS$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Send SOS now/i }));
     await waitFor(() => expect(sendRideSosMock).toHaveBeenCalledWith(48, {}));
+    // Nobody was texted: the rider is told, and can add a contact or share the link.
+    expect(await screen.findByText(/You have no emergency contact yet/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Share my live location/i })).toBeInTheDocument();
 
     // When passenger is PICKED_UP, Cancel must no longer be offered
     const pickedUp = makeRide({
@@ -359,7 +408,7 @@ describe('Rider domain UI flows', () => {
     fireEvent.change(pickupInput, { target: { value: 'Farmgate' } });
     fireEvent.mouseDown(await screen.findByRole('button', { name: /Farmgate/i }));
 
-    const dropoffInput = screen.getByPlaceholderText(/Where to\? Search any place worldwide/i);
+    const dropoffInput = screen.getByPlaceholderText(/Where to\?/i);
     fireEvent.focus(dropoffInput);
     fireEvent.change(dropoffInput, { target: { value: 'Uttara' } });
     fireEvent.mouseDown(await screen.findByRole('button', { name: /Uttara Sector 7/i }));
@@ -399,5 +448,142 @@ describe('Rider domain UI flows', () => {
     fireEvent.click(screen.getByRole('button', { name: /Inspect/i }));
     expect(await screen.findByText(/Inspect Ride #88/i)).toBeInTheDocument();
     expect(await screen.findByText(/Rider #3/i)).toBeInTheDocument();
+  });
+
+  async function chooseRoute() {
+    const [pickup, dropoff] = screen.getAllByRole('combobox');
+    fireEvent.focus(pickup);
+    fireEvent.change(pickup, { target: { value: 'Banani' } });
+    fireEvent.mouseDown(await screen.findByRole('button', { name: /Banani/i }));
+    fireEvent.focus(dropoff);
+    fireEvent.change(dropoff, { target: { value: 'Uttara' } });
+    fireEvent.mouseDown(await screen.findByRole('button', { name: /Uttara Sector 7/i }));
+  }
+
+  it('sends both ends with a quote, says when prices are higher, and does not offer a vehicle the route bars', async () => {
+    getQuoteMock.mockImplementation(({ vehicle_type, is_shared }) =>
+      Promise.resolve(
+        makeQuote({
+          vehicle_type,
+          is_shared,
+          surge_multiplier: 1.3,
+          surge_label: 'High demand: fares are 1.3x right now',
+          vehicle_types_offered: ['CAR', 'CNG'],
+          blocked: { BIKE: 'Deep water reported on this route' },
+        }),
+      ),
+    );
+    renderWithQuery(<BookConfirmFlow onBooked={vi.fn()} />);
+    await chooseRoute();
+
+    expect(await screen.findByText(/Not offered now: Deep water reported on this route/i)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Bike/i })).toBeDisabled();
+    expect(getQuoteMock.mock.calls.at(-1)?.[0]).toMatchObject({
+      origin_lat: expect.any(Number),
+      origin_lng: expect.any(Number),
+      dest_lat: expect.any(Number),
+      dest_lng: expect.any(Number),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Car/i }));
+    expect(await screen.findByText(/High demand: fares are 1.3x right now/i)).toBeInTheDocument();
+  });
+
+  it('asks the drivers again when nobody took the ride', async () => {
+    const waiting = makeRide({ status: 'REQUESTED', driver_id: null, dispatch_status: 'NO_DRIVERS' });
+    getRideMock.mockResolvedValue(waiting);
+    retryDispatchMock.mockResolvedValue({});
+    renderWithQuery(<ActiveRidePanel rideId={48} initialRide={waiting} viewerId={3} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Ask drivers again/i }));
+    await waitFor(() => expect(retryDispatchMock).toHaveBeenCalledWith(48));
+  });
+
+  it('shows who is coming and in what, and what a cancel costs before and after', async () => {
+    const accepted = makeRide({ driver_first_name: 'Karim', driver_rating: 4.8, vehicle_reg_no: 'DHAKA-METRO-GA-11-2233' });
+    getRideMock.mockResolvedValue(accepted);
+    getCancelFeeMock.mockResolvedValue({
+      fee_charged: true,
+      fee_bdt: 30,
+      reason: 'LATE',
+      message: 'Your driver is already on the way, so they get a Tk 30 fee.',
+      free_until: null,
+    });
+    renderWithQuery(<ActiveRidePanel rideId={48} initialRide={accepted} viewerId={3} />);
+
+    expect(await screen.findByText('Karim is on the way')).toBeInTheDocument();
+    expect(screen.getByText('DHAKA-METRO-GA-11-2233')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
+    const confirm = await screen.findByRole('button', { name: /Cancel and pay Tk 30/i });
+    const cancelled = makeRide({
+      status: 'CANCELLED',
+      cancel_reason: 'RIDER_CANCELLED',
+      passengers: [{ ...accepted.passengers[0], status: 'CANCELLED' }],
+    });
+    cancelRideMock.mockResolvedValue({
+      ...cancelled,
+      cancellation: { fee_charged: true, fee_bdt: 30, reason: 'LATE', message: 'Tk 30 is added to your next cash fare.', free_until: null },
+    });
+    getRideMock.mockResolvedValue(cancelled);
+    fireEvent.click(confirm);
+    expect(await screen.findByText('Tk 30 is added to your next cash fare.')).toBeInTheDocument();
+  });
+
+  it("answers the driver's question to share a solo ride", async () => {
+    const solo = makeRide({ is_shared: false, status: 'IN_PROGRESS' });
+    const question: SharePrompt = {
+      id: 7,
+      ride_id: 48,
+      status: 'PENDING',
+      solo_fare_tk: 200,
+      shared_fare_tk: 150,
+      saving_tk: 50,
+      expires_at: new Date(Date.now() + 40_000).toISOString(),
+    };
+    getRideMock.mockResolvedValue(solo);
+    getSharePromptMock.mockResolvedValue(question);
+    answerSharePromptMock.mockResolvedValue({ ...question, status: 'ACCEPTED' });
+    renderWithQuery(<ActiveRidePanel rideId={48} initialRide={solo} viewerId={3} />);
+
+    expect(await screen.findByText(/Share this ride and pay Tk 150\?/i)).toBeInTheDocument();
+    // From now on the ride is a shared one, and the message must outlive that.
+    getRideMock.mockResolvedValue({ ...solo, is_shared: true });
+    getSharePromptMock.mockResolvedValue({ ...question, status: 'ACCEPTED' });
+    fireEvent.click(screen.getByRole('button', { name: /Yes, share it/i }));
+    await waitFor(() => expect(answerSharePromptMock).toHaveBeenCalledWith(7, true));
+    expect(await screen.findByText(/Shared · /)).toBeInTheDocument();
+    expect(screen.getByText(/Your fare went down to Tk 150/i)).toBeInTheDocument();
+  });
+
+  it('sends a message to the driver and keeps the text when it is refused', async () => {
+    const accepted = makeRide({ driver_first_name: 'Karim' });
+    getRideMock.mockResolvedValue(accepted);
+    renderWithQuery(<ActiveRidePanel rideId={48} initialRide={accepted} viewerId={3} />);
+    const input = await screen.findByRole('textbox', { name: 'Message to Karim' });
+    const send = screen.getByRole('button', { name: 'Send' });
+    expect(send).toBeDisabled();
+
+    sendChatMock.mockRejectedValueOnce(new ApiError(429, 'TOO_MANY_REQUESTS', 'Too many messages', null));
+    fireEvent.change(input, { target: { value: ' I am at the gate ' } });
+    fireEvent.click(send);
+    expect(await screen.findByText('Too many messages')).toBeInTheDocument();
+    expect(input).toHaveValue(' I am at the gate ');
+
+    const message: ChatMessage = {
+      id: 1,
+      ride_id: 48,
+      rider_id: 3,
+      from: 'RIDER',
+      sender_first_name: 'Nadia',
+      text: 'I am at the gate',
+      masked: false,
+      sent_at: '2026-12-24T10:00:00.000Z',
+    };
+    sendChatMock.mockResolvedValue(message);
+    fireEvent.click(send);
+    expect(await screen.findByText('I am at the gate')).toBeInTheDocument();
+    expect(sendChatMock).toHaveBeenLastCalledWith(48, 'I am at the gate');
+    await waitFor(() => expect(input).toHaveValue(''));
   });
 });
