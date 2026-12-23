@@ -4,7 +4,7 @@ import type { Appeal, CaseStatus, CaseType, Strike, SupportCase } from '@/featur
 /** GET /cases/my: a case I reported. */
 export type MyCase = SupportCase & { evidence_count: number };
 
-/** GET /strikes/my: a strike against me, with my appeal. Who issued it is not shown to me. */
+/** GET /strikes/my: a strike against me, with my appeal. The API also sends the officer's id; the page does not use it. */
 export type MyStrike = Omit<Strike, 'issued_by'> & {
   appeal: (Pick<Appeal, 'id' | 'status' | 'statement' | 'decision_reason' | 'decided_at'> & { created_at: string }) | null;
 };
