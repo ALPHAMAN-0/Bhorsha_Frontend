@@ -6,10 +6,10 @@ import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
-import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { useVerifyDriver } from '@/features/identity/hooks';
 import { type DriverReview, userStatus } from '@/features/identity/types';
+import { ConfirmDialog } from '@/features/ops/confirm-dialog';
 import { ReasonDialog } from '@/features/ops/reason-dialog';
 import { formatDateTime } from '@/lib/format';
 import { useDriver, useDriverDocuments } from '../documents';
@@ -93,33 +93,22 @@ function DriverFacts({ driver }: { driver: DriverReview }) {
       </CardBody>
 
       {dialog === 'verify' && (
-        <Dialog
-          open
-          onClose={close}
+        <ConfirmDialog
           title={`Verify ${driver.user.fullName}?`}
-          footer={
-            <>
-              <Button variant="secondary" onClick={close} disabled={verify.isPending}>
-                Cancel
-              </Button>
-              <Button
-                loading={verify.isPending}
-                onClick={() => verify.mutate({ id: driver.userId, input: { verification: 'VERIFIED' } }, { onSuccess: close })}
-              >
-                {complete ? 'Verify' : 'Verify anyway'}
-              </Button>
-            </>
-          }
+          action={complete ? 'Verify' : 'Verify anyway'}
+          pending={verify.isPending}
+          error={verify.error}
+          onClose={close}
+          onConfirm={() => verify.mutate({ id: driver.userId, input: { verification: 'VERIFIED' } }, { onSuccess: close })}
         >
-          <p className="text-sm text-slate-600">They can go online and take passengers right away.</p>
+          <p>They can go online and take passengers right away.</p>
           {!complete && (
             <Alert tone="warning" title="Not every paper is approved">
               {papers ? `${papers.approved} of ${papers.required} papers are approved.` : 'The papers did not load.'} Verify only if you have checked the rest
               yourself.
             </Alert>
           )}
-          <ErrorAlert error={verify.error} title="The driver was not verified" />
-        </Dialog>
+        </ConfirmDialog>
       )}
       {dialog === 'reject' && (
         <ReasonDialog

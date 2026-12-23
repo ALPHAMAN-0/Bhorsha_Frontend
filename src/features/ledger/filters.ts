@@ -31,16 +31,6 @@ export function refundProblem(amount: string, refundable: number): string | null
   return value > refundable ? `At most Tk ${refundable} can still be refunded.` : null;
 }
 
-/** Today or any other instant as a Dhaka calendar day: 2026-12-24. */
-export function dhakaDay(at: number = Date.now()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(at);
-}
-
-/** 2026-12-23 -> 23 Dec 2026 */
-export function formatDay(day: string): string {
-  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
-}
-
 /** What each kind of mismatch means, in an officer's words. The API's `detail` adds the figures. */
 const MISMATCH: Record<string, string> = {
   PAID_HERE_NOT_AT_PROVIDER: 'We recorded it as paid, bKash did not',

@@ -10,13 +10,12 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/field';
 import { useRole } from '@/features/identity/use-role';
+import { DAY_MS, dhakaDay, formatDay } from '@/features/ops/dates';
 import { ListState } from '@/features/ops/list';
 import { formatDateTime } from '@/lib/format';
-import { dhakaDay, formatDay, mismatchMeaning } from '../filters';
+import { mismatchMeaning } from '../filters';
 import { useReconciliations, useRunReconciliation } from '../hooks';
 import type { Reconciliation } from '../types';
-
-const DAY_MS = 86_400_000;
 
 /** The nightly check of each day's payments against bKash and the ledger. Every mismatch needs a person. */
 export function Reconciliations() {
