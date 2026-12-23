@@ -7,17 +7,17 @@
 ![TanStack Query 5](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-The web app of **Bhorsha (ভরসা)**, a fair ride-hailing and ride-sharing platform for Dhaka (bike, car and CNG, with shared seats and a fare that is locked at booking and capped at the legal ceiling). One Next.js 16 app serves all four roles: riders, drivers, and the ops console for Support Officers and Admins. It holds no business logic. Every rule lives in the NestJS API, and this app only shows it.
+The web app of **Bhorsha (ভরসা)**, a fair ride-hailing and ride-sharing platform for Dhaka (bike, car and CNG, with shared seats and a fare that is locked at booking and capped at the legal ceiling). One Next.js 16 app serves riders, the ops console for Support Officers and Admins, and the drivers' earnings. Drivers do their rides in the separate [driver app](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app). This app holds no business logic. Every rule lives in the NestJS API, and this app only shows it.
 
 This repository is one of three:
 
 | Repository | What it is |
 |---|---|
-| **Bhorsha_Frontend** (this repo) | Next.js web app for riders, drivers and the ops console |
-| [Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend) | NestJS 12 REST API (`/api/v1`) with JWT auth, roles, the seat transaction, cases, strikes and appeals. Its README holds the full Architecture v3.1 document |
+| **Bhorsha_Frontend** (this repo) | Next.js web app for riders and the ops console |
+| [Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend) | NestJS 12 REST API (`/api/v1`) and its live sockets, plus the driver app. Its README holds the full Architecture v3.1 document |
 | [Backend_DB_Bhorsha](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha) | Source of the `siam001/bhorsha-db` Docker image: PostgreSQL 16 with 13 tables, the business rules and demo data |
 
-> **Status:** early. The app shell, login session, API gateway, UI kit and the API helpers for identity and SOS are in place. The landing page is done, and the payment pages are placeholders for the ledger work. The rider, driver, ops and account pages listed in the menus are still to be built, and the Google Maps work in `src/features/geo/` is in progress.
+> **Status:** the rider app, the account pages and the ops console work against the API on `main` of Bhorsha_Backend. Not built: push notifications. Text messages (sign-up codes, the SOS link) stay in the API's log until the API has an SMS gateway. Not tried yet: the Google map with a real key (without one the app uses OpenStreetMap). The site is not hosted yet; see [Hosting](#hosting).
 
 ## Team
 
@@ -25,27 +25,52 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 
 | Name | Role | Branch | Pages and code in this repo |
 |---|---|---|---|
-| Siam Hossain ([@ALPHAMAN-0](https://github.com/ALPHAMAN-0)) | Admin | `siam` | `/login`, `/register`; `/ops` with the live map, case queue, dispatch inspector, users, driver checks and fare rules; `src/features/identity/`, `src/lib/auth/`, `src/proxy.ts` |
+| Siam Hossain ([@ALPHAMAN-0](https://github.com/ALPHAMAN-0)) | Admin | `siam` | `/login`, `/register`, `/reset-password`, `/account`; `/ops`; `src/features/identity/`, `src/lib/auth/`, `src/proxy.ts` |
 | Sumaiya Akter Roshni ([@sumaiya-akter-roshni](https://github.com/sumaiya-akter-roshni)) | Driver | `roshni` | The driver app, which lives in [Bhorsha_Backend/driver-app](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app); `src/features/fleet/` |
 | Numman ([@Numman07](https://github.com/Numman07)) | Rider | `numman` | `/rider`, `/rider/share`, `/rider/rides`, `/ops/rides`; `src/features/trips/`, `src/features/safety/` |
 | Anyka | Support | `anyka` | |
 
 ## Features
 
-- **Landing page** (`src/app/page.tsx`) for visitors, with the Bhorsha promises: legal fare cap, shared rides, pickup PIN, one-tap SOS and fair strikes.
-- **Login session in httpOnly cookies.** `POST /api/session` logs in through the backend's `POST /auth/login` and stores the JWT in a cookie that page scripts can't read. It lasts exactly as long as the token (15 minutes on the backend).
-- **Backend-for-frontend gateway.** `/api/v1/*` on this app forwards to `/api/v1/*` on NestJS and adds the `Authorization: Bearer` header from the cookie. The browser only talks to its own origin, so the API needs no CORS and the token never reaches page code.
-- **Role-based areas.** `src/proxy.ts` (Next.js 16's replacement for middleware) sends each role to its home (`/rider`, `/driver`, `/ops`) and keeps them out of the other areas. Admin-only ops pages (`/ops/users`, `/ops/drivers`, `/ops/fare-rules`) are hidden from Support Officers. The backend still checks the role on every call.
-- **Typed API client** (`src/lib/api/client.ts`) that unwraps the backend's `{ success, data, meta }` envelope, turns error envelopes into an `ApiError`, and sends the user to `/login?reason=expired` on a 401.
-- **Identity hooks** (`src/features/identity/hooks.ts`): session, login, logout, register, users, staff accounts and driver verification, built on TanStack Query.
-- **SOS button** (`src/features/safety/components/sos-button.tsx`): asks for the device location and calls `POST /sos` or `POST /rides/{id}/sos`, which the backend emails to the safety inbox.
-- **UI kit** in `src/components/ui/`: buttons, cards, badges, alerts, dialog, form fields, table with pagination, spinners and empty states, styled with Tailwind CSS 4.
-- **Payments skeleton** (`src/features/ledger/`): placeholder pages and components for rider payments, driver earnings and dues, ops refunds and the bKash return page. They follow the build steps in the backend's `ledger.module.ts`.
-- **Ops console (S14)** for Support Officers and Admins, in `src/app/ops/` (frame in `ops/layout.tsx`):
-  - **Live map** (`/ops/live`, `src/features/realtime/`): the first paint is `GET /ops/live` through the gateway, then the Socket.IO `/ops` namespace of the API moves the markers (`driver:location`) and updates ride statuses (`ride:updated`). An event whose ride version is not newer than the one held is dropped, and a reconnect reloads the snapshot. Without a Google Maps key the page shows the drivers and rides as tables.
-  - **Case queue** (`/ops/cases`, `/ops/cases/[id]`, `src/features/cases/`): filters by status (sent to the API), category and assignee (applied to the loaded cases, because `GET /cases` only takes `status` and `limit`), "load 20 more" up to the API's 100, a case detail with the request log of the case, "Assign to me" and status changes (the API's own refusal, for example about separation of duties, is shown as it is), the case's strikes with issuing a strike from an upheld case, and deciding an appeal by id (the API has no list of appeals).
-  - **Dispatch inspector** (`/ops/dispatch`, `src/features/dispatch/`): recent offers (`GET /dispatch/attempts`, filters ride, driver and status, cursor paging) and, with `?rideId=`, the ride's timeline by round (`GET /dispatch/rides/:rideId`). A 404 from a backend that does not have these endpoints yet shows an explanation instead of an error.
-- **Maps (in progress)**: `src/features/geo/` uses `@vis.gl/react-google-maps` for the map, place search and route line. Until it lands, `src/lib/geo.ts` offers a list of known Dhaka places and the device location.
+**For riders**
+
+- **Book a ride** (`/rider`): pick the places on a map or by name, see the fare before booking, choose bike, car or CNG, alone or shared. The fare is locked when the ride is booked.
+- **The ride as it happens** (`src/features/trips/`): the search for a driver, then the driver's first name, rating, number plate and position, the pickup PIN, a chat with masked contact, and the receipt with a rating at the end. A Socket.IO connection brings the changes; while it is down the page asks every few seconds instead.
+- **Sharing** (`/rider/share`): seats going your way, invites from drivers, and the question whether your own ride may take another rider. Nobody is added without a yes.
+- **When something goes wrong:** what cancelling costs before you confirm it, a new driver after a breakdown, and an SOS button that alerts the ops team and texts your emergency contact a live link.
+- **Flood reports and no-entry zones** on the map (`src/features/flood/`): report deep water, confirm or deny a report.
+- **Payments** (`/rider/payments`): pay by bKash, see refunds. bKash sends the payer back to `/payments/return`, which waits for the API to confirm the payment.
+- **Installable** (`src/app/manifest.ts`, `public/sw.js`): the app can be added to the home screen. Without a connection it shows a page with the emergency number. It never stores a page or an API answer on the phone, so nobody sees an old fare.
+
+**For everyone with a login**
+
+- **Accounts:** sign up with a texted code, log in, reset a forgotten password, edit the profile and the emergency contact.
+- **Reports, strikes and appeals** (`/account/cases`, `/account/strikes`): report a problem with photos or a PDF, follow it, and appeal a strike.
+- **Earnings for drivers** (`/driver/earnings`): what was earned, the commission owed on cash fares, and paying it by bKash.
+
+**Ops console** for Support Officers and Admins (`src/app/ops/`)
+
+| Page | What it does |
+|---|---|
+| `/ops` | What needs attention now |
+| `/ops/live` | Drivers and rides as they move. The first paint is `GET /ops/live`, then the `/ops` socket moves the markers. An event whose ride version is not newer than the one held is dropped, and a reconnect reloads the snapshot. Without a Google Maps key the page shows tables |
+| `/ops/sos` | Every SOS with the phone number to call, the driver and the plate of that moment. A new SOS also shows on every other ops page |
+| `/ops/cases` | The case queue: filters, "Assign to me", evidence, the request log of the case, status changes, and issuing a strike from an upheld case |
+| `/ops/dispatch` | Which drivers were offered a ride, round by round, and why it did or did not work out |
+| `/ops/strikes`, `/ops/appeals` | Strikes, and deciding appeals. The API does not let anyone decide an appeal against their own strike |
+| `/ops/rides` | All rides, with filters |
+| `/ops/payments` | Payments, refunds and the daily check against bKash |
+| `/ops/zones` | Areas some vehicles may not enter |
+| `/ops/audit-logs` | Who changed what |
+| `/ops/users`, `/ops/drivers`, `/ops/fare-rules` | Admin only: users, staff accounts and suspensions, driver checks with their documents, and prices |
+
+**Under the hood**
+
+- **Login session in httpOnly cookies.** `POST /api/session` logs in at the API and keeps both tokens in cookies that page scripts cannot read. The access token lasts 15 minutes; `src/lib/api/keep-alive.ts` renews it before it runs out.
+- **Backend-for-frontend gateway.** `/api/v1/*` on this app forwards to `/api/v1/*` on NestJS and adds the `Authorization: Bearer` header from the cookie. The token never reaches page code. A call that changes something must come from this app's own pages (`src/lib/security/same-origin.ts`).
+- **Role-based areas.** `src/proxy.ts` (Next.js 16's replacement for middleware) sends each role to its home (`/rider`, `/driver`, `/ops`) and keeps them out of the other areas. The API still checks the role on every call.
+- **Typed API client** (`src/lib/api/client.ts`) that unwraps the API's `{ success, data, meta }` envelope and turns error envelopes into an `ApiError`. Booking, joining, accepting and paying carry an idempotency key, so a repeated tap cannot do it twice.
+- **UI kit** in `src/components/ui/`: buttons, cards, badges, alerts, dialog, form fields, table with pagination, file preview, spinners and empty states.
 
 ## Tech Stack
 
@@ -53,9 +78,10 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 |---|---|
 | Framework | Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19 |
 | Language | TypeScript 5, path alias `@/*` → `src/*` |
-| Data fetching | TanStack Query 5 (15 s stale time; no retry on 4xx) |
+| Data fetching | TanStack Query 5 (15 s stale time; no retry on 4xx), Socket.IO client for what is live |
 | Styling | Tailwind CSS 4 through `@tailwindcss/turbopack`, Geist font, `lucide-react` icons |
-| Maps | `@vis.gl/react-google-maps` with a Google Maps browser key (in progress) |
+| Maps | Leaflet with OpenStreetMap; `@vis.gl/react-google-maps` when a Google Maps browser key is set |
+| Tests | Vitest and Testing Library |
 | Lint | ESLint 9 with `eslint-config-next` (core web vitals and TypeScript rules) |
 | Package manager | pnpm |
 
@@ -67,29 +93,34 @@ flowchart LR
 
     subgraph nextServer["Bhorsha_Frontend: Next.js server, port 3001"]
         proxy["src/proxy.ts<br/>role check on page routes"]
-        session["app/api/session<br/>log in, log out, who am I"]
+        session["app/api/session<br/>log in, renew, log out, who am I"]
         gateway["app/api/v1/[...path]<br/>forwards to the API"]
+        ticket["app/api/realtime/ticket<br/>one-time socket ticket"]
     end
 
     subgraph backend["Bhorsha_Backend: NestJS, port 3000"]
         api["REST /api/v1<br/>JwtAuthGuard, RolesGuard"]
+        sockets["Socket.IO<br/>/rider and /ops"]
     end
 
     db[("Backend_DB_Bhorsha image<br/>PostgreSQL 16, port 5433")]
-    maps{{"Google Maps JavaScript API"}}
+    maps{{"Map servers<br/>OpenStreetMap or Google"}}
 
     browser -->|"page request"| proxy
     browser -->|"phone and password"| session
     browser -->|"fetch /api/v1/..."| gateway
-    session -->|"POST /auth/login"| api
+    browser -->|"before each connection"| ticket
+    browser <-->|"live events, with the ticket"| sockets
+    session -->|"POST /auth/login, /auth/refresh"| api
     gateway -->|"Bearer token from cookie"| api
+    ticket -->|"POST /realtime/ticket"| api
     api -->|"TypeORM"| db
-    browser -.->|"map tiles, places"| maps
+    browser -.->|"map tiles, places, routes"| maps
 ```
 
-The browser never calls NestJS directly. It calls this app's route handlers on its own origin. `app/api/session/route.ts` exchanges the phone and password for a JWT and keeps it in the `bhorsha_token` httpOnly cookie, plus a `bhorsha_user` cookie with the name and role for the header. `app/api/v1/[...path]/route.ts` is a fixed-origin gateway: only the path and query come from the request, the upstream host is always `BACKEND_URL`, and `auth/login` is blocked there so the token can't leak through it.
+For data the browser never calls NestJS directly. It calls this app's route handlers on its own origin. `app/api/session/route.ts` exchanges the phone and password for two tokens and keeps them in httpOnly cookies: `bhorsha_token` (the access token) and `bhorsha_refresh` (sent only to `/api/session`). A third cookie, `bhorsha_user`, holds the name and role for the header. `app/api/v1/[...path]/route.ts` is a fixed-origin gateway: only the path and query come from the request, the upstream host is always `BACKEND_URL`, and `auth/login`, `auth/refresh` and `auth/logout` are blocked there so no token can leak through it.
 
-**Live connection.** The browser may not hold the JWT, so the socket does not use it. `POST /api/realtime/ticket` (`src/app/api/realtime/ticket/route.ts`) reads the cookie on the server, calls the backend's `POST /realtime/ticket` and returns only `{ ticket, expiresInSeconds }`. The browser then connects straight to the backend (`NEXT_PUBLIC_API_ORIGIN` + `/ops`, path `/socket.io`) with `auth: { ticket }`, and joins `ops:dhaka` on the server. A ticket works once for 60 seconds, so every connection attempt, including a reconnect, fetches a new one. This is the one place the browser calls the API directly, so the API's `CORS_ORIGINS` must list this app's origin.
+**Live connection.** The browser may not hold the JWT, so the socket does not use it. `POST /api/realtime/ticket` (`src/app/api/realtime/ticket/route.ts`) reads the cookie on the server, calls the backend's `POST /realtime/ticket` and returns only `{ ticket, expiresInSeconds }`. The browser then connects straight to the backend (`NEXT_PUBLIC_API_ORIGIN` + `/rider` or `/ops`, path `/socket.io`) with `auth: { ticket }`. A ticket works once for 60 seconds, so every connection attempt, including a reconnect, fetches a new one. This is the one place the browser calls the API directly, so the API's `CORS_ORIGINS` must list this app's origin.
 
 `src/proxy.ts` reads the token's claims (without checking the signature, which only the backend can do) to route pages. It doesn't replace the backend's checks: the API verifies the token and the role on every request.
 
@@ -104,22 +135,29 @@ sequenceDiagram
 
     U->>S: POST phone and password
     S->>A: POST /api/v1/auth/login
-    A-->>S: accessToken and user
+    A-->>S: access token, refresh token and user
     S-->>U: Set httpOnly cookies, return home path for the role
     U->>G: GET /api/v1/rides/my
     G->>A: same path with Authorization Bearer token
     A-->>G: success, data, meta envelope
     G-->>U: response passed through
-    Note over G,U: on 401 the gateway deletes the cookies and the client goes to /login
+    Note over U,S: before the 15 minutes are over
+    U->>S: POST /api/session/refresh
+    S->>A: POST /api/v1/auth/refresh
+    A-->>S: a new pair of tokens, the old refresh token is used up
+    S-->>U: Set the new cookies
+    Note over U,A: when the API refuses the refresh token, the browser goes to /login
 ```
 
 ## How It Works
 
-1. **Visiting a page.** `src/proxy.ts` runs for `/`, `/login`, `/register`, `/rider/*`, `/driver/*`, `/ops/*` and `/account/*`. A signed-in user on the landing or login page goes to their role's home (`HOME_BY_ROLE` in `src/lib/auth/roles.ts`). A visitor on a protected page goes to `/login?next=...`, and an expired token adds `reason=expired` and clears the cookies.
-2. **Logging in.** `useLogin()` in `src/features/identity/hooks.ts` posts to `/api/session`. The route calls the backend, checks the returned user with `toSessionUser()`, and `startSession()` in `src/lib/auth/session.ts` writes both cookies with `maxAge` equal to the token's remaining lifetime.
+1. **Visiting a page.** `src/proxy.ts` runs for `/`, `/login`, `/register`, `/rider/*`, `/driver/*`, `/ops/*` and `/account/*`. A signed-in user on the landing or login page goes to their role's home (`HOME_BY_ROLE` in `src/lib/auth/roles.ts`). A visitor on a protected page goes to `/login?next=...`.
+2. **Staying logged in.** `startSession()` in `src/lib/auth/session.ts` writes the cookies. `src/lib/api/keep-alive.ts` renews the access token half a minute before it runs out, and once more when a call gets a 401. A refresh token works once and the API ends the login when one is used twice, so only one tab renews at a time (a Web Lock).
 3. **Calling the API.** Feature modules call `api.get/post/patch/...` from `src/lib/api/client.ts` with the same paths that Swagger shows (for example `api.post('/sos', ...)`). The client adds `/api/v1`, and the gateway adds the token and forwards the request.
-4. **Errors.** The backend answers `{ success: false, error: { code, message, details }, meta: { requestId } }`. The client turns that into an `ApiError` with the status, code, field errors and request ID, and `ErrorAlert` shows it. A 401 sends the user back to the login page.
+4. **Errors.** The backend answers `{ success: false, error: { code, message, details }, meta: { requestId } }`. The client turns that into an `ApiError` with the status, code, field errors and request ID, and `ErrorAlert` shows it, with a short reference (the first 8 characters of the request ID) that support can look up in the request log. A 401 sends the user back to the login page.
 5. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, or in a sidebar for the ops console.
+6. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
+7. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, then Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own.
 
 ## Project Structure
 
@@ -129,31 +167,38 @@ Bhorsha_Frontend/
 │   ├── proxy.ts                    page guard: who is logged in and which area their role may open
 │   ├── app/
 │   │   ├── layout.tsx              root layout, Geist fonts, TanStack Query provider
+│   │   ├── manifest.ts             makes the app installable
 │   │   ├── page.tsx                public landing page
-│   │   ├── api/session/route.ts    log in / who am I / log out (httpOnly cookies)
-│   │   ├── api/v1/[...path]/route.ts  gateway to the NestJS API
-│   │   ├── rider/payments/         placeholder: rider payments and refunds
-│   │   ├── driver/earnings/        placeholder: driver earnings and dues
-│   │   ├── ops/payments/           placeholder: all payments, one payment, refunds
-│   │   └── payments/return/        placeholder: bKash return page
+│   │   ├── login/ register/ reset-password/
+│   │   ├── api/session/            log in / renew / who am I / log out (httpOnly cookies)
+│   │   ├── api/v1/[...path]/       gateway to the NestJS API
+│   │   ├── api/realtime/ticket/    one-time ticket for the live socket
+│   │   ├── rider/                  book, share, my rides, payments
+│   │   ├── driver/                 link to the driver app, earnings
+│   │   ├── ops/                    the ops console, one folder per page
+│   │   ├── account/                profile, reports, strikes
+│   │   ├── payments/return/        where bKash sends the payer back
+│   │   └── map-check/              development only: is the Google key working?
 │   ├── components/
-│   │   ├── layout/                 AppShell, area nav, user menu, page header, logo, nav-config.ts
+│   │   ├── layout/                 AppShell, area nav, user menu, page header, nav-config.ts
 │   │   └── ui/                     button, card, badge, alert, dialog, field, table, feedback
-│   ├── features/                   one folder per backend module
-│   │   ├── identity/               api.ts, hooks.ts, types.ts (auth, users, driver checks)
-│   │   ├── safety/                 SOS api and SosButton
-│   │   ├── fleet/                  driver profile and vehicle types
-│   │   ├── ledger/                 payments skeleton (api, hooks, components)
-│   │   └── geo/                    Google Maps components and config (in progress)
+│   ├── features/                   api calls, hooks and components, one folder per subject
+│   │   ├── identity/ account/      login and sign-up; profile, reports and strikes of the user
+│   │   ├── trips/ safety/ flood/   the rider's ride, sharing, chat; SOS; floods and zones
+│   │   ├── ledger/                 payments, earnings, refunds, reconciliation
+│   │   ├── realtime/               the live socket and the ops live map
+│   │   ├── cases/ dispatch/ fleet/ users/ …  the ops console's subjects
+│   │   ├── ops/                    list, filter and dialog parts the ops pages share
+│   │   └── geo/                    Google Maps components and config
 │   └── lib/
-│       ├── api/                    client.ts (fetch wrapper), errors.ts (ApiError)
+│       ├── api/                    client, errors, idempotency keys, keep-alive, the call to NestJS
 │       ├── auth/                   cookies, roles, session, token claims
-│       ├── env.ts                  BACKEND_URL (server only)
-│       ├── format.ts               Tk, km and date formatting
-│       └── geo.ts                  Dhaka places, distance, device location
+│       ├── security/               same-origin check for calls that change something
+│       └── env.ts, format.ts, phone.ts, geo.ts …
+├── public/                         app icons, sw.js and offline.html
 ├── doc/                            Google Maps API setup notes and screenshots
-├── .env.example                    BACKEND_URL and the Google Maps settings
-├── next.config.ts                  Cache Components, Turbopack Tailwind loader
+├── .github/workflows/ci.yml        types, lint, tests and build on every push
+├── .env.example                    every setting, with placeholders
 └── package.json                    scripts (pnpm)
 ```
 
@@ -163,7 +208,7 @@ Bhorsha_Frontend/
 
 - Node.js LTS (Next.js 16 needs 20.9 or newer) and pnpm
 - The Bhorsha API running locally. Follow [Bhorsha_Backend → Getting Started](https://github.com/ALPHAMAN-0/Bhorsha_Backend#20-getting-started): it starts the `siam001/bhorsha-db` database from [Backend_DB_Bhorsha](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha) with Docker, then the API with `pnpm start:dev` on port 3000.
-- A Google Maps browser key, only for the map features
+- Optional: a Google Maps browser key. Without it the maps use OpenStreetMap, and the ops live map shows tables
 
 ### Install and run
 
@@ -177,24 +222,17 @@ pnpm dev                      # http://localhost:3001
 
 ### Environment variables
 
-```env
-# Where the NestJS API runs. Only the Next.js server calls it.
-BACKEND_URL=http://localhost:3000
-
-# Google Maps (Maps JavaScript API, Places API (New), Routes API)
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_BROWSER_KEY
-NEXT_PUBLIC_GOOGLE_MAP_ID=DEMO_MAP_ID
-
-# The API's public origin for the ops live map's socket (no /api/v1)
-NEXT_PUBLIC_API_ORIGIN=http://localhost:3000
-```
+Copy `.env.example` and set the port your API uses. The two API addresses must match it.
 
 | Variable | Purpose |
 |---|---|
-| `BACKEND_URL` | Base URL of the NestJS API, without `/api/v1`. Read on the server only (`src/lib/env.ts`). `.env.example` and the code default to `http://localhost:3002`, but the backend listens on `PORT=3000` by default, so set this to match the port your API uses |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google Maps browser key. Restrict it to `http://localhost:3001/*` and to the three APIs above |
+| `BACKEND_URL` | Base URL of the NestJS API, without `/api/v1`. Read on the server only (`src/lib/env.ts`). `.env.example` and the code default to `http://localhost:3002`, but the API listens on `PORT=3000` by default, so set this to the port your API uses |
+| `NEXT_PUBLIC_API_ORIGIN` | The API's public origin, without `/api/v1` and without a trailing slash, for the live connection (the browser connects to it directly with a ticket). Defaults to `http://localhost:3002` in development; required in a production build. The API's `CORS_ORIGINS` must include this app's origin |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional Google Maps browser key. Restrict it to `http://localhost:3001/*` and to Maps JavaScript API, Places API (New) and Routes API |
 | `NEXT_PUBLIC_GOOGLE_MAP_ID` | Map ID for the map pins; `DEMO_MAP_ID` works while developing |
-| `NEXT_PUBLIC_API_ORIGIN` | The backend's public origin, without `/api/v1` and without a trailing slash, for the live map's Socket.IO connection (the browser connects to it directly with a ticket). Use the same port as `BACKEND_URL`. Defaults to `http://localhost:3002` in development; required in a production build. The API's `CORS_ORIGINS` must include this app's origin |
+| `NEXT_PUBLIC_DRIVER_APP_URL` | Where the driver app is hosted, for the button on `/driver`. Empty: the page only explains |
+| `NEXT_PUBLIC_DEMO_ACCOUNTS` | `true` shows the seed accounts as one-tap logins in a production build. Only for a demo site: one of them is an admin |
+| `WEB_GATEWAY_SECRET` | Optional, the same value as on the API (`openssl rand -hex 32`). With it the API's limits per network count this app's visitors one by one instead of this server. Set it only on a host that writes `X-Forwarded-For` itself, as Vercel does |
 
 Restart `pnpm dev` after changing `.env`. `NEXT_PUBLIC_` values are built into the browser code, so a production build has to be rebuilt after a change.
 
@@ -207,21 +245,31 @@ Restart `pnpm dev` after changing `.env`. `NEXT_PUBLIC_` values are built into t
 | `pnpm start` | Serve the production build on port 3001 |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | Generate the route types (`next typegen`), then `tsc --noEmit` |
-| `pnpm test` | Unit tests (Vitest): the live-map reducer, filter and query builders, the ticket route |
+| `pnpm test` | Unit and component tests (Vitest) |
 
 ### Logging in
 
-Use the demo accounts that come with the database image. Every password is `Bhorsha@123`, and you log in with the phone number: for example `+8801711000003` (rider), `+8801911000005` (driver) or `+8801700000001` (admin). The full list is in [Backend_DB_Bhorsha → Demo accounts](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha#10-demo-accounts-and-demo-story). The login page itself is still to be built, so for now `POST /api/session` with `{ "phone": "...", "password": "..." }` starts a session.
+Use the demo accounts that come with the database image. Every password is `Bhorsha@123`, and you log in with the phone number: for example `+8801711000003` (rider), `+8801911000005` (driver) or `+8801700000001` (admin). The full list is in [Backend_DB_Bhorsha → Demo accounts](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha#10-demo-accounts-and-demo-story). In development the login page offers the rider and the admin as one-tap logins. Sign-up and password codes are not texted locally: the API writes them to its log.
+
+## Hosting
+
+The app needs a host that runs a Next.js server (for example Vercel), because the login cookies and the gateway live on the server.
+
+1. Host the API first ([Bhorsha_Backend: DEPLOY.md](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/bhorsha/doc/DEPLOY.md)).
+2. Here, set `BACKEND_URL` and `NEXT_PUBLIC_API_ORIGIN` to the API's https address before the build.
+3. On the API, add this site's https origin to `CORS_ORIGINS` (for the live connection), and set `PAYMENT_RETURN_URL` to `https://<this site>/payments/return`.
+4. Optional: the same `WEB_GATEWAY_SECRET` on both.
 
 ## Status
 
-| Area | Pages in the menus | State |
+| Area | Pages | State |
 |---|---|---|
-| Visitor | `/`, `/login`, `/register` | Landing page done; login and register pages to do (the session API and hooks exist) |
-| Rider | `/rider`, `/rider/share`, `/rider/rides`, `/rider/payments` | To do; payments is a placeholder |
-| Driver | `/driver`, `/driver/rides`, `/driver/offers`, `/driver/vehicles`, `/driver/earnings` | To do; earnings is a placeholder |
-| Ops console | `/ops` plus live map, cases, dispatch, strikes, appeals, rides, audit log, users, driver checks, fare rules, payments | Live map, case queue and dispatch inspector done (S14); the rest to do, payments is a placeholder |
-| Account | `/account`, `/account/cases`, `/account/strikes` | To do |
+| Visitor | `/`, `/login`, `/register`, `/reset-password` | Done |
+| Rider | `/rider`, `/rider/share`, `/rider/rides`, `/rider/payments` | Done. One seat per booking, because the API's booking takes no seat number. Women-only sharing appears once the API switches it on |
+| Driver | `/driver`, `/driver/earnings` | Done. Rides, offers and vehicles are in the driver app |
+| Ops console | `/ops` and the pages listed above | Done |
+| Account | `/account`, `/account/cases`, `/account/strikes` | Done |
+| Later | Push notifications, hosting | To do |
 
 ## Author
 
