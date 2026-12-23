@@ -41,6 +41,9 @@ async function forward(request: NextRequest, ctx: RouteContext<'/api/v1/[...path
   const headers = new Headers({ accept: 'application/json' });
   const contentType = request.headers.get('content-type');
   if (contentType) headers.set('content-type', contentType);
+  // Without it the API refuses to book, join, accept or pay.
+  const idempotencyKey = request.headers.get('idempotency-key');
+  if (idempotencyKey) headers.set('idempotency-key', idempotencyKey);
   if (token && claims && secondsLeft(claims) > 0) headers.set('authorization', `Bearer ${token}`);
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';

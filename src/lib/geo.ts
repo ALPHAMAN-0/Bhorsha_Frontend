@@ -54,19 +54,91 @@ export function distanceKm(a: LatLng, b: LatLng): number {
   return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) * 100) / 100;
 }
 
-/** The device's position, or null when the user refuses or the browser has none. */
-export function currentPosition(): Promise<LatLng | null> {
+export type GeolocationFailureReason =
+  | 'insecure'
+  | 'unsupported'
+  | 'denied'
+  | 'os-denied'
+  | 'unavailable'
+  | 'timeout';
+
+export type GeolocationResult =
+  | { ok: true; coords: LatLng }
+  | { ok: false; reason: GeolocationFailureReason; detail?: string };
+
+async function readPermissionState(): Promise<PermissionState | 'unknown'> {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.permissions?.query) return 'unknown';
+    const status = await navigator.permissions.query({ name: 'geolocation' });
+    return status.state;
+  } catch {
+    return 'unknown';
+  }
+}
+
+function readBrowserPosition(options: PositionOptions): Promise<GeolocationResult> {
   return new Promise((resolve) => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      resolve(null);
-      return;
-    }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: round(pos.coords.latitude), lng: round(pos.coords.longitude) }),
-      () => resolve(null),
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30_000 },
+      (pos) =>
+        resolve({
+          ok: true,
+          coords: { lat: round(pos.coords.latitude), lng: round(pos.coords.longitude) },
+        }),
+      (err) => {
+        const reason: GeolocationFailureReason =
+          err.code === 1 ? 'denied' : err.code === 3 ? 'timeout' : 'unavailable';
+        resolve({ ok: false, reason, detail: err.message || undefined });
+      },
+      options,
     );
   });
+}
+
+/**
+ * Queries device geolocation, trying high accuracy first and falling back to
+ * low-accuracy network/Wi-Fi positioning (common on desktop Windows Chrome).
+ */
+export async function currentPositionDetailed(): Promise<GeolocationResult> {
+  if (typeof window !== 'undefined' && window.isSecureContext === false) {
+    return { ok: false, reason: 'insecure' };
+  }
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return { ok: false, reason: 'unsupported' };
+  }
+
+  const accurate = await readBrowserPosition({
+    enableHighAccuracy: true,
+    timeout: 4500,
+    maximumAge: 30_000,
+  });
+  if (accurate.ok) return accurate;
+
+  const permState = accurate.reason === 'denied' ? await readPermissionState() : 'unknown';
+  if (accurate.reason === 'denied' && permState === 'denied') {
+    return accurate;
+  }
+
+  // Desktop browsers or OS coarse-only privacy modes may reject high accuracy yet still return coarse location.
+  const coarse = await readBrowserPosition({
+    enableHighAccuracy: false,
+    timeout: 7000,
+    maximumAge: 300_000,
+  });
+  if (coarse.ok) return coarse;
+
+  if (coarse.reason === 'denied') {
+    const finalPerm = permState === 'unknown' ? await readPermissionState() : permState;
+    if (finalPerm === 'granted') {
+      return { ok: false, reason: 'os-denied', detail: coarse.detail ?? accurate.detail };
+    }
+  }
+  return coarse;
+}
+
+/** The device's position, or null when the user refuses or the browser has none. */
+export async function currentPosition(): Promise<LatLng | null> {
+  const res = await currentPositionDetailed();
+  return res.ok ? res.coords : null;
 }
 
 function round(value: number): number {

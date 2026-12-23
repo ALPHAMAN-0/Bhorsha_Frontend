@@ -1,5 +1,6 @@
 import 'client-only';
 import { ApiError, type ErrorEnvelope } from './errors';
+import { idempotencyKeyFor, settleIdempotencyKey } from './idempotency';
 
 /**
  * The browser's only way to the backend. Every call goes to this app's own
@@ -45,25 +46,42 @@ export function sendToLogin(): void {
   window.location.assign(`/login?reason=expired&next=${encodeURIComponent(next)}`);
 }
 
+/**
+ * Whether the API has settled the action. A 5xx can hide one that was done (the gateway lost the
+ * answer), and "still running" means the first try is not finished: both keep the key for a retry.
+ */
+function isFinalAnswer(status: number, json: SuccessEnvelope | ErrorEnvelope | null): boolean {
+  if (status >= 500) return false;
+  return !(status === 409 && json?.success === false && json.error.message.includes('Idempotency-Key is still running'));
+}
+
 async function request(
   method: string,
   path: string,
   options: { query?: Query; body?: unknown } = {},
 ): Promise<SuccessEnvelope | null> {
+  const url = withQuery(path, options.query);
+  const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // Booking, joining, accepting and paying are refused without a key; other writes ignore it.
+  const action = method === 'GET' ? null : `${method} ${url} ${body ?? ''}`;
+  if (action) headers['Idempotency-Key'] = idempotencyKeyFor(action);
+
   let response: Response;
   try {
-    response = await fetch(withQuery(path, options.query), {
-      method,
-      cache: 'no-store',
-      headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
+    response = await fetch(url, { method, cache: 'no-store', headers, body });
   } catch {
+    // The API may have done it: the key is kept, so trying again cannot book or pay twice.
     throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your connection.');
   }
+  const json =
+    response.status === 204
+      ? null
+      : ((await response.json().catch(() => null)) as SuccessEnvelope | ErrorEnvelope | null);
+  if (action && isFinalAnswer(response.status, json)) settleIdempotencyKey(action);
 
   if (response.status === 204) return null;
-  const json = (await response.json().catch(() => null)) as SuccessEnvelope | ErrorEnvelope | null;
 
   if (!response.ok || !json || json.success !== true) {
     const failure = json && json.success === false ? json : null;
