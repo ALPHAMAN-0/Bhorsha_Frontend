@@ -5,6 +5,7 @@ import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Select } from '@/components/ui/field';
+import { useHydrated } from '@/components/ui/use-hydrated';
 import { humanize } from '@/lib/format';
 import { positiveInt } from '@/lib/query-params';
 import { dhakaDay } from './dates';
@@ -24,7 +25,8 @@ export function ListState<T>({
   empty: ReactNode;
   children: (data: T) => ReactNode;
 }) {
-  if (query.error) {
+  const hydrated = useHydrated();
+  if (hydrated && query.error) {
     return (
       <div className="space-y-3 p-5">
         <ErrorAlert error={query.error} title={`Could not load ${what}`} />
@@ -34,7 +36,7 @@ export function ListState<T>({
       </div>
     );
   }
-  if (query.isPending || query.data === undefined) {
+  if (!hydrated || query.isPending || query.data === undefined) {
     return (
       <div className="space-y-2 p-5" aria-busy>
         <Skeleton className="h-8 w-full" />
