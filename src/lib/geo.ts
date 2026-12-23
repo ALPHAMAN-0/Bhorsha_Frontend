@@ -1,7 +1,6 @@
 /**
- * Places for the pickers. The course release has no maps or geocoding (Barikoi
- * and OSRM are out of scope), so riders and drivers choose a known Dhaka place,
- * use the device location, or type coordinates.
+ * Known places in Dhaka and the position of the device. The pickers offer these places first, and
+ * they are all there is when the map and its search do not answer.
  */
 
 export interface LatLng {
@@ -135,10 +134,19 @@ export async function currentPositionDetailed(): Promise<GeolocationResult> {
   return coarse;
 }
 
-/** The device's position, or null when the user refuses or the browser has none. */
+/**
+ * The device's position, or null when the user refuses or the browser has none. While the browser's
+ * permission question is open there is no answer at all, and no timeout runs: a caller that cannot
+ * wait for that uses withinMs().
+ */
 export async function currentPosition(): Promise<LatLng | null> {
   const res = await currentPositionDetailed();
   return res.ok ? res.coords : null;
+}
+
+/** What the promise gives within ms milliseconds, or null when it is not there by then. */
+export function withinMs<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }
 
 function round(value: number): number {
