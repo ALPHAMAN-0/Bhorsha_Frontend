@@ -160,7 +160,7 @@ export function BookConfirmFlow({ onBooked }: { onBooked: (ride: RideView) => vo
                   )}
                 </div>
                 <p className="text-xs text-slate-500">
-                  Co-riders see only status and seats, never your phone number or exact address.
+                  Co-riders see your first name and rating, never your phone number or exact address.
                 </p>
               </div>
               <button
