@@ -1,11 +1,14 @@
+import type { Metadata } from 'next';
 import { PageHeader } from '@/components/layout/page-header';
+import { RiderPayments } from '@/features/ledger/components/rider-payments';
 
-/**
- * The rider's payments and refunds (GET /payments/my), newest first, each with a
- * PaymentStatusBadge.
- *
- * TODO(step 4). Add a "Payments" item to the rider menu in components/layout/nav-config.ts.
- */
+export const metadata: Metadata = { title: 'Payments' };
+
 export default function RiderPaymentsPage() {
-  return <PageHeader title="Payments" description="Not built yet." />;
+  return (
+    <>
+      <PageHeader title="Payments" description="Your ride credit, unpaid fees and bKash payments." />
+      <RiderPayments />
+    </>
+  );
 }

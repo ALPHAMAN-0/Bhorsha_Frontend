@@ -1,9 +1,9 @@
-/**
- * PENDING, SUCCEEDED, FAILED, EXPIRED or REFUNDED as a coloured badge
- * (components/ui/badge.tsx).
- *
- * TODO(step 4).
- */
-export function PaymentStatusBadge() {
-  return null;
+import { StatusBadge } from '@/components/ui/badge';
+import type { PaymentStatus } from '../types';
+
+/** The status in a payer's words: money that arrived is "Paid". */
+const LABEL: Partial<Record<PaymentStatus, string>> = { PENDING: 'Waiting for bKash', SUCCEEDED: 'Paid', FAILED: 'Not paid' };
+
+export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+  return <StatusBadge status={status} label={LABEL[status]} />;
 }

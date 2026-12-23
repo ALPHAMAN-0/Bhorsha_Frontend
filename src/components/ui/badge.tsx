@@ -64,8 +64,13 @@ const STATUS_TONE: Record<string, Tone> = {
   OVERTURNED: 'green',
   REVOKED: 'gray',
   SENT: 'green',
+  // payments and refunds
+  SUCCEEDED: 'green',
+  FAILED: 'red',
+  REFUNDED: 'blue',
 };
 
-export function StatusBadge({ status, tone }: { status: string; tone?: Tone }) {
-  return <Badge tone={tone ?? STATUS_TONE[status] ?? 'gray'}>{humanize(status)}</Badge>;
+/** `label` replaces the status word where another one reads better ("Paid" for SUCCEEDED). */
+export function StatusBadge({ status, tone, label }: { status: string; tone?: Tone; label?: string }) {
+  return <Badge tone={tone ?? STATUS_TONE[status] ?? 'gray'}>{label ?? humanize(status)}</Badge>;
 }

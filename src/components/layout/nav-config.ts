@@ -13,7 +13,6 @@ import {
   LayoutDashboard,
   type LucideIcon,
   MapPinned,
-  Route,
   Scale,
   UserRound,
   Users,
@@ -35,12 +34,12 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/rider', label: 'Book a ride', icon: CarTaxiFront },
     { href: '/rider/share', label: 'Share a ride', icon: Users },
     { href: '/rider/rides', label: 'My rides', icon: History },
+    { href: '/rider/payments', label: 'Payments', icon: Banknote },
   ],
+  // Going online, offers, trips and vehicles are in the driver app (Bhorsha_Backend/driver-app).
   driver: [
-    { href: '/driver', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/driver/rides', label: 'My rides', icon: History },
-    { href: '/driver/offers', label: 'Route offers', icon: Route },
-    { href: '/driver/vehicles', label: 'Vehicles', icon: Car },
+    { href: '/driver', label: 'Driver app', icon: Car },
+    { href: '/driver/earnings', label: 'Earnings', icon: Banknote },
   ],
   ops: [
     { href: '/ops', label: 'Overview', icon: LayoutDashboard },
