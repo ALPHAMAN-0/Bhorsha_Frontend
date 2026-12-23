@@ -82,9 +82,6 @@ export function DriverInviteBanner({
             </div>
             <Badge tone="teal">Drivers can still invite you</Badge>
           </div>
-          {refused.requestId && (
-            <p className="font-mono text-xs text-slate-500">Request id {refused.requestId}</p>
-          )}
         </CardBody>
       </Card>
     );
