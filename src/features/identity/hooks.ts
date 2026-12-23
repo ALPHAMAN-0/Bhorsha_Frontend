@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { useHydrated } from '@/components/ui/use-hydrated';
 import {
   createStaff,
   deactivateUser,
@@ -35,9 +36,14 @@ export const identityKeys = {
   driverList: (filters: DriverFilters) => ['drivers', 'list', filters] as const,
 };
 
-/** Who is logged in, from this app's session cookie. */
+/**
+ * Who is logged in, from this app's session cookie. Every page's header reads it first, so the rest of
+ * the page starts as if it were still loading (see useHydrated).
+ */
 export function useSession() {
-  return useQuery({ queryKey: identityKeys.session, queryFn: fetchSession, staleTime: 5 * 60_000 });
+  const hydrated = useHydrated();
+  const { data, isPending, error, refetch } = useQuery({ queryKey: identityKeys.session, queryFn: fetchSession, staleTime: 5 * 60_000 });
+  return hydrated ? { data, isPending, error, refetch } : { data: undefined, isPending: true, error: null, refetch };
 }
 
 export function useLogin() {

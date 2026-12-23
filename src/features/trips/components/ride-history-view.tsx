@@ -10,6 +10,7 @@ import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, PageSkeleton } from '@/components/ui/feedback';
 import { Pagination } from '@/components/ui/table';
+import { useHydrated } from '@/components/ui/use-hydrated';
 import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { useSession } from '@/features/identity/hooks';
 import { formatDateTime, formatKm, formatPoint, formatTk } from '@/lib/format';
@@ -26,10 +27,13 @@ export function RideHistoryView() {
   const limit = 10;
   const { data: user } = useSession();
   const ridesQuery = useMyRides(page, limit, false);
+  // The SOS button in the header reads the same rides and may have them first.
+  const hydrated = useHydrated();
   const [selectedRide, setSelectedRide] = useState<RideView | null>(null);
 
-  const items = ridesQuery.data?.items ?? [];
-  const meta = ridesQuery.data?.meta ?? { page, limit, total: items.length };
+  const rides = hydrated ? ridesQuery.data : undefined;
+  const items = rides?.items ?? [];
+  const meta = rides?.meta ?? { page, limit, total: 0 };
 
   return (
     <>
@@ -38,7 +42,7 @@ export function RideHistoryView() {
           title={
             <span className="flex flex-wrap items-center gap-2">
               <span>Ride history</span>
-              <Badge tone="gray">{meta.total} total</Badge>
+              {rides && <Badge tone="gray">{meta.total} total</Badge>}
             </span>
           }
           description="Your booked and shared rides, newest first, with locked fares and receipts."
@@ -51,7 +55,7 @@ export function RideHistoryView() {
         />
 
         <CardBody className="p-0">
-          {ridesQuery.isLoading ? (
+          {!hydrated || ridesQuery.isLoading ? (
             <div className="p-5">
               <PageSkeleton />
             </div>
