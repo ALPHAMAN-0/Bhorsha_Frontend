@@ -11,8 +11,22 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/field';
 import { useLogin } from '@/features/identity/hooks';
 
+/**
+ * The seed accounts and their public password, offered as one-tap logins. Only in development, or
+ * on a demo site that says so: a real site must not offer an admin login on its front page.
+ */
+const DEMO_ACCOUNTS =
+  process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEMO_ACCOUNTS === 'true'
+    ? [
+        { label: 'Rider', phone: '+8801711000003' },
+        { label: 'Admin', phone: '+8801700000001' },
+      ]
+    : [];
+const DEMO_PASSWORD = 'Bhorsha@123';
+
+/** Only a path on this site. Browsers also read "/\host" as another site. */
 function safeNext(raw: string | null): string | null {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
+  if (!raw || !raw.startsWith('/') || /^\/[/\\]/.test(raw)) return null;
   return raw;
 }
 
@@ -21,8 +35,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const login = useLogin();
 
-  const [phone, setPhone] = useState('+8801711000003');
-  const [password, setPassword] = useState('Bhorsha@123');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
 
   const expired = searchParams.get('reason') === 'expired';
   const nextPath = safeNext(searchParams.get('next'));
@@ -42,7 +56,7 @@ function LoginForm() {
 
   function fillDemo(demoPhone: string) {
     setPhone(demoPhone);
-    setPassword('Bhorsha@123');
+    setPassword(DEMO_PASSWORD);
     login.reset();
   }
 
@@ -79,13 +93,14 @@ function LoginForm() {
             {login.isError && <ErrorAlert error={login.error} title="Login failed" />}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <Field label="Phone number" hint="Bangladesh mobile format, e.g. +8801711000003">
+              <Field label="Phone number" hint="Bangladesh mobile number, starting with +880">
                 <Input
                   type="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+8801711000003"
+                  placeholder="+8801XXXXXXXXX"
+                  autoComplete="tel"
                   disabled={login.isPending}
                 />
               </Field>
@@ -96,7 +111,7 @@ function LoginForm() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  autoComplete="current-password"
                   disabled={login.isPending}
                 />
               </Field>
@@ -106,27 +121,24 @@ function LoginForm() {
               </Button>
             </form>
 
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <p className="text-xs font-medium text-slate-500">Demo accounts (password: Bhorsha@123)</p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => fillDemo('+8801711000003')}
-                >
-                  Rider (+8801711000003)
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => fillDemo('+8801700000001')}
-                >
-                  Admin (+8801700000001)
-                </Button>
+            {DEMO_ACCOUNTS.length > 0 && (
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <p className="text-xs font-medium text-slate-500">Demo accounts (password: {DEMO_PASSWORD})</p>
+                <div className="flex flex-wrap gap-2">
+                  {DEMO_ACCOUNTS.map((account) => (
+                    <Button
+                      key={account.phone}
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => fillDemo(account.phone)}
+                    >
+                      {account.label} ({account.phone})
+                    </Button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </CardBody>
         </Card>
       </main>
