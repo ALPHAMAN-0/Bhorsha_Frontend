@@ -1,6 +1,7 @@
 import 'client-only';
 import { ApiError, type ErrorEnvelope } from './errors';
 import { idempotencyKeyFor, settleIdempotencyKey } from './idempotency';
+import { sessionFetch } from './keep-alive';
 
 /**
  * The browser's only way to the backend. Every call goes to this app's own
@@ -23,6 +24,12 @@ export interface Page<T> {
   meta: PageMeta;
 }
 
+/** One answer of a list that is read with a cursor (the ledger). nextCursor null: the last page. */
+export interface CursorPage<T> {
+  data: T;
+  nextCursor: number | null;
+}
+
 interface SuccessEnvelope {
   success: true;
   message: string;
@@ -39,7 +46,7 @@ function withQuery(path: string, query?: Query): string {
   return `/api/v1${path}${search ? `?${search}` : ''}`;
 }
 
-/** An expired or missing token: back to the login page, then back here. */
+/** The login is over (keep-alive could not renew it): back to the login page, then back here. */
 export function sendToLogin(): void {
   if (window.location.pathname === '/login') return;
   const next = window.location.pathname + window.location.search;
@@ -61,17 +68,20 @@ async function request(
   options: { query?: Query; body?: unknown } = {},
 ): Promise<SuccessEnvelope | null> {
   const url = withQuery(path, options.query);
-  const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+  // A form with a file is sent as it is: the browser writes its Content-Type.
+  const form = options.body instanceof FormData ? options.body : null;
+  const body = form ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (typeof body === 'string') headers['Content-Type'] = 'application/json';
   // Booking, joining, accepting and paying are refused without a key; other writes ignore it.
-  const action = method === 'GET' ? null : `${method} ${url} ${body ?? ''}`;
+  const action = method === 'GET' || form ? null : `${method} ${url} ${options.body === undefined ? '' : body}`;
   if (action) headers['Idempotency-Key'] = idempotencyKeyFor(action);
 
   let response: Response;
   try {
-    response = await fetch(url, { method, cache: 'no-store', headers, body });
-  } catch {
+    response = await sessionFetch(url, { method, cache: 'no-store', headers, body });
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     // The API may have done it: the key is kept, so trying again cannot book or pay twice.
     throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your connection.');
   }
@@ -105,6 +115,11 @@ export const api = {
   async page<T>(path: string, query?: Query): Promise<Page<T>> {
     const json = await request('GET', path, { query });
     return { items: (json?.data ?? []) as T[], meta: json?.meta as unknown as PageMeta };
+  },
+  /** Data and meta together, for the cursor lists: meta is { limit, nextCursor }. */
+  async cursor<T>(path: string, query?: Query): Promise<CursorPage<T>> {
+    const json = await request('GET', path, { query });
+    return { data: json?.data as T, nextCursor: (json?.meta.nextCursor as number | null | undefined) ?? null };
   },
   async post<T>(path: string, body?: unknown): Promise<T> {
     return (await request('POST', path, { body }))?.data as T;

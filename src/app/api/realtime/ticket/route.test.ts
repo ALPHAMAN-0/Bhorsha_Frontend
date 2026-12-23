@@ -94,13 +94,13 @@ describe('POST /api/realtime/ticket', () => {
     expect((await post({ origin: ORIGIN, 'sec-fetch-site': 'same-origin' })).status).toBe(200);
   });
 
-  it('clears the session cookies when the backend rejects the token', async () => {
+  it('drops only the refused access token: the browser renews the login next', async () => {
     cookieStore.value = token(600);
     const envelope = { success: false, error: { code: 'UNAUTHORIZED', message: 'Invalid token', details: null }, meta: {} };
     fetchMock.mockResolvedValue(Response.json(envelope, { status: 401 }));
     const response = await post();
     expect(response.status).toBe(401);
-    expect(cookieStore.deleted.sort()).toEqual(['bhorsha_token', 'bhorsha_user']);
+    expect(cookieStore.deleted).toEqual(['bhorsha_token']);
   });
 
   it('keeps the cookies on other backend errors', async () => {

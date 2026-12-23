@@ -21,8 +21,16 @@ export interface User {
   updatedAt: string;
 }
 
-/** The phone format every identity DTO checks (identity/dto/user-fields.ts). */
-export const PHONE_PATTERN = /^\+8801[3-9]\d{8}$/;
+/** What a texted code is for (POST /auth/otp). */
+export type OtpPurpose = 'SIGN_UP' | 'PASSWORD_RESET';
+
+/** The same answer whether or not the phone has an account, so nobody can look phones up. */
+export interface OtpSent {
+  /** The phone with its middle hidden. */
+  sentTo: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
 
 export type RegisterInput = {
   fullName: string;
@@ -31,7 +39,24 @@ export type RegisterInput = {
   password: string;
   role: 'RIDER' | 'DRIVER';
   licenceNo?: string;
+  /** The 6-digit code texted to the phone. */
+  otp: string;
 };
+
+export type ResetPasswordInput = { phone: string; otp: string; newPassword: string };
+
+/** Password lengths the API accepts (identity/dto/user-fields.ts). */
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+
+/** The person an SOS alerts (GET /users/me/emergency-contact). */
+export interface EmergencyContact {
+  name: string;
+  phone: string;
+  relation: string | null;
+}
+
+export type EmergencyContactInput = { name: string; phone: string; relation?: string };
 
 export interface RegisteredUser extends User {
   driverProfile: { licenceNo: string; verification: Verification; status: Availability } | null;

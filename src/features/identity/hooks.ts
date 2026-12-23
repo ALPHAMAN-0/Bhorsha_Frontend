@@ -4,19 +4,25 @@ import {
   createStaff,
   deactivateUser,
   fetchSession,
+  getEmergencyContact,
   getUser,
   listDrivers,
   listUsers,
   login,
   logout,
   register,
+  removeEmergencyContact,
+  requestOtp,
+  resetPassword,
+  saveEmergencyContact,
   updateUser,
   verifyDriver,
 } from './api';
-import type { DriverFilters, UpdateUserInput, UserFilters, VerifyDriverInput } from './types';
+import type { DriverFilters, EmergencyContactInput, OtpPurpose, UpdateUserInput, UserFilters, VerifyDriverInput } from './types';
 
 export const identityKeys = {
   session: ['session'] as const,
+  emergencyContact: ['emergency-contact'] as const,
   users: ['users'] as const,
   userList: (filters: UserFilters) => ['users', 'list', filters] as const,
   user: (id: number) => ['users', id] as const,
@@ -53,8 +59,35 @@ export function useLogout() {
   });
 }
 
+export function useRequestOtp() {
+  return useMutation({
+    mutationFn: ({ phone, purpose }: { phone: string; purpose: OtpPurpose }) => requestOtp(phone, purpose),
+  });
+}
+
 export function useRegister() {
   return useMutation({ mutationFn: register });
+}
+
+export function useResetPassword() {
+  return useMutation({ mutationFn: resetPassword });
+}
+
+export function useEmergencyContact() {
+  return useQuery({ queryKey: identityKeys.emergencyContact, queryFn: getEmergencyContact });
+}
+
+/** Saves the contact, or removes it when called with null. */
+export function useSaveEmergencyContact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: EmergencyContactInput | null) => {
+      if (input) return saveEmergencyContact(input);
+      await removeEmergencyContact();
+      return null;
+    },
+    onSuccess: (contact) => queryClient.setQueryData(identityKeys.emergencyContact, contact),
+  });
 }
 
 export function useUsers(filters: UserFilters) {
