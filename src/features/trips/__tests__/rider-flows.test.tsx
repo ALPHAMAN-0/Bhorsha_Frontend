@@ -556,6 +556,18 @@ describe('Rider domain UI flows', () => {
     expect(screen.getByText(/Your fare went down to Tk 150/i)).toBeInTheDocument();
   });
 
+  it('does not say an SOS failed when the limit on repeats answers', async () => {
+    const accepted = makeRide();
+    getRideMock.mockResolvedValue(accepted);
+    sendRideSosMock.mockRejectedValue(new ApiError(429, 'TOO_MANY_REQUESTS', 'Your SOS has already gone out several times', null));
+    renderWithQuery(<ActiveRidePanel rideId={48} initialRide={accepted} viewerId={3} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^SOS$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Send SOS now/i }));
+    expect(await screen.findByText('Help has already been told')).toBeInTheDocument();
+    expect(screen.queryByText('Your SOS was not sent')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Call 999/i })).toHaveAttribute('href', 'tel:999');
+  });
+
   it('sends a message to the driver and keeps the text when it is refused', async () => {
     const accepted = makeRide({ driver_first_name: 'Karim' });
     getRideMock.mockResolvedValue(accepted);

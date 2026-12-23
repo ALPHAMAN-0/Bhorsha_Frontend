@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { ApiError } from '@/lib/api/errors';
 import { formatDateTime } from '@/lib/format';
 import { currentPosition } from '@/lib/geo';
 import { sendRideSos, sendSos, type SosAlert } from '../api';
@@ -67,7 +68,14 @@ export function SosButton({ rideId, size = 'sm' }: { rideId?: number; size?: 'sm
               Bhorsha&apos;s safety team gets your location{rideId ? ' and this ride' : ''} at once, and your emergency
               contact gets a text message with a link to follow you. Your browser may ask to share the location.
             </p>
-            <ErrorAlert error={sos.error} title="Your SOS was not sent" />
+            {sos.error instanceof ApiError && sos.error.status === 429 ? (
+              // The limit on repeats: the alerts before this one did go out.
+              <Alert tone="warning" title="Help has already been told">
+                {sos.error.message}
+              </Alert>
+            ) : (
+              <ErrorAlert error={sos.error} title="Your SOS was not sent" />
+            )}
           </>
         )}
       </Dialog>
