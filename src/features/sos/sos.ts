@@ -25,6 +25,15 @@ export function pollMs(items: Sos[], live: boolean, now: number): number {
 /** "2 minutes ago", never "in 10 seconds" when the officer's clock is behind. */
 export const ago = (iso: string, now: number): string => formatRelative(iso, Math.max(now, Date.parse(iso)));
 
+/** For the ops home: how many asked for help in the last 24 hours, and who was the last. */
+export function dayText({ items, meta }: { items: Sos[]; meta: { total: number } }, now: number): string {
+  const count = items.filter(({ sent_at }) => now - Date.parse(sent_at) < 24 * 60 * 60_000).length;
+  if (count === 0) return 'Nobody asked for help in the last 24 hours.';
+  // The list is only the newest page.
+  const atLeast = count === items.length && meta.total > count ? 'At least ' : '';
+  return `${atLeast}${count} in the last 24 hours. Newest: ${items[0].person.full_name}, ${ago(items[0].sent_at, now)}.`;
+}
+
 /** Which car to look for: "Car DHAKA METRO-GA 11-2345, driver Karim Uddin". */
 export function rideText({ ride, person }: Pick<Sos, 'ride' | 'person'>): string {
   if (!ride) return 'Not on a ride';

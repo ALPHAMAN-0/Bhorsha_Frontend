@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, ALERT_MS, deliveries, mapUrl, openAlerts, placeText, pollMs, rideText } from './sos';
+import { ago, ALERT_MS, dayText, deliveries, mapUrl, openAlerts, placeText, pollMs, rideText } from './sos';
 import type { Sos } from './types';
 
 const now = Date.parse('2026-12-24T10:00:00Z');
@@ -40,6 +40,22 @@ describe('how soon the list is read again', () => {
     expect(pollMs([sos({ email_status: 'PENDING' })], true, now)).toBe(3_000);
     expect(pollMs([sos({ sms_status: 'PENDING' })], false, now)).toBe(3_000);
     expect(pollMs([sos({ sms_status: 'PENDING', sent_at: sentAgo(120_000) })], true, now)).toBe(60_000);
+  });
+});
+
+describe('the summary on the ops home', () => {
+  const day = 24 * 60 * 60_000;
+  const text = (items: Sos[], total = items.length) => dayText({ items, meta: { total } }, now);
+
+  it('counts the last 24 hours and names the newest', () => {
+    expect(text([sos(), sos({ sent_at: sentAgo(day - 1) }), sos({ sent_at: sentAgo(day) })])).toBe('2 in the last 24 hours. Newest: Nusrat Jahan, 1 minute ago.');
+    expect(text([sos({ sent_at: sentAgo(day) })])).toBe('Nobody asked for help in the last 24 hours.');
+    expect(text([])).toBe('Nobody asked for help in the last 24 hours.');
+  });
+
+  it('does not claim to know the count when there are more pages', () => {
+    expect(text([sos(), sos()], 50)).toMatch(/^At least 2 in/);
+    expect(text([sos(), sos({ sent_at: sentAgo(day) })], 50)).toMatch(/^1 in/);
   });
 });
 
