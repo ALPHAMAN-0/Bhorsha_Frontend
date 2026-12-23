@@ -75,21 +75,21 @@ export default function LandingPage() {
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between">
                 <dt className="text-slate-600">Your fare, locked at booking</dt>
-                <dd className="font-semibold text-slate-900">Tk 172.50</dd>
+                <dd className="font-semibold text-slate-900">Tk 158.50</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-600">BRTA legal ceiling</dt>
-                <dd className="text-slate-900">Tk 238</dd>
+                <dd className="text-slate-900">Tk 204</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-600">If you share the car</dt>
-                <dd className="text-emerald-700">Tk 129.38 (25% off)</dd>
+                <dd className="text-emerald-700">Tk 118.88 (25% off)</dd>
               </div>
             </dl>
             <p className="mt-6 rounded-lg bg-white p-3 text-sm text-slate-600 ring-1 ring-slate-200">
               Your pickup PIN <span className="ml-2 font-mono text-lg font-semibold tracking-[0.3em] text-teal-800">4821</span>
             </p>
-            <p className="mt-3 text-xs text-slate-400">Example figures, worked out from the default car fare rule.</p>
+            <p className="mt-3 text-xs text-slate-400">Example figures from the default car prices, outside rush hour.</p>
           </div>
         </section>
 

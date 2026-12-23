@@ -1,6 +1,6 @@
 # Bhorsha_Frontend: documentation
 
-Bhorsha_Frontend is the Next.js 16 web app of the Bhorsha ride-hailing platform for Dhaka. Riders, drivers, Support Officers and Admins use it. It is built with React 19, TypeScript 5, Tailwind CSS 4 and TanStack Query, and it calls the Bhorsha NestJS API.
+Bhorsha_Frontend is the Next.js 16 web app of the Bhorsha ride-hailing platform for Dhaka. Riders, drivers, Support Officers and Admins use it. It is built with React 19, TypeScript 5, Tailwind CSS 4 and TanStack Query, and it calls the Bhorsha NestJS API. The API has [its own docs](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/README.md), in the same five pillars.
 
 ## The five pillars
 
@@ -25,7 +25,7 @@ Bhorsha_Frontend is the Next.js 16 web app of the Bhorsha ride-hailing platform 
 
 These files are the project's own. They are not part of this docs set, and they were not changed by it.
 
-- [MapAPI.md](../doc/MapAPI.md): setup notes for the Google Maps key and the APIs to enable.
+- [MapAPI.md](../doc/MapAPI.md): the commands that added the Google Maps packages and the first files of `src/features/geo/`. The key and the APIs to enable are described in `.env.example` and in the [project README](../README.md).
 - [Bhorsha.pen](../doc/Bhorsha.pen): the design file for the screens (a pen.dev file).
 - [Google Map API.png](../doc/Google%20Map%20API.png) and [Map API Selected.png](../doc/Map%20API%20Selected.png): screenshots for the Google Maps setup notes.
 
@@ -33,5 +33,6 @@ These files are the project's own. They are not part of this docs set, and they 
 
 | Generated | Commit | Scope |
 |-----------|--------|-------|
-| 2026-12-06 | `c643a60` | Whole repository. Migrated from the older layout (`docs/architecture/`, `docs/adr/`, `docs/requirements/`) to the five pillars. Added the C4 model and ADR-0007. Code as at `c643a60`. |
+| 2026-12-24 | `2551d0c` | Whole repository, after the rider app, the account pages, the ops console, renewed logins, live updates, maps without a Google key, the installable app, tests and CI. Added ADR-0008 to ADR-0013, 46 requirements and risks R-18 to R-34. Closed 13 risks. |
+| 2026-12-06 | `c643a60` | Whole repository. Migrated from the older layout (docs/architecture, docs/adr, docs/requirements) to the five pillars. Added the C4 model and ADR-0007. Code as at `c643a60`. |
 | 2026-12-05 | `c643a60` | Whole repository. First docs set in the older layout: arc42, ADRs and the traceability matrix. |

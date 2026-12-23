@@ -7,13 +7,6 @@ function round6(n: number): number {
   return Math.round(n * 1e6) / 1e6;
 }
 
-interface NominatimSearchItem {
-  display_name?: string;
-  name?: string;
-  lat?: string;
-  lon?: string;
-}
-
 interface PhotonFeature {
   geometry?: { coordinates?: [number, number] };
   properties?: {
@@ -49,20 +42,6 @@ export function filterLocalPlaces(query: string, limit = 5): Place[] {
   return DHAKA_PLACES.filter((p) => p.label.toLowerCase().includes(q)).slice(0, limit);
 }
 
-/** Format a concise readable label from Nominatim display_name (<= 160 chars). */
-export function compactNominatimLabel(item: NominatimSearchItem): string {
-  const parts = (item.display_name ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (parts.length === 0) return item.name?.trim() || 'Selected location';
-  if (parts.length <= 3) return parts.join(', ').slice(0, 160);
-  const firstTwo = parts.slice(0, 2);
-  const country = parts[parts.length - 1];
-  const combined = firstTwo.includes(country) ? firstTwo : [...firstTwo, country];
-  return combined.join(', ').slice(0, 160);
-}
-
 function formatPhotonLabel(props?: PhotonFeature['properties']): string {
   if (!props) return 'Selected location';
   const street = [props.housenumber, props.street].filter(Boolean).join(' ').trim();
@@ -89,10 +68,9 @@ function mergeUniquePlaces(groups: Place[][], limit = 8): Place[] {
 }
 
 /**
- * Worldwide POI & point-to-point autocomplete using Photon (location-biased
- * toward active area/Dhaka without excluding any part of the world), with
- * Nominatim fallback when needed. Never waits on slower Nominatim if Photon
- * already found rich matches.
+ * Search as you type: the known places first, then Photon, which looks near the active area first
+ * but finds places anywhere. It never asks Nominatim: its usage policy does not allow this kind of
+ * search, only looking up the address of one point (reverseGeocode).
  */
 export async function searchPlaces(
   query: string,
@@ -133,43 +111,10 @@ export async function searchPlaces(
       }
     }
   } catch {
-    // Fall through to Nominatim / local matches if Photon fails or aborts.
+    // Photon failed or the search was given up: the known places are still there.
   }
 
-  if (photonResults.length >= 3 || signal?.aborted) {
-    return mergeUniquePlaces([local, photonResults], 8);
-  }
-
-  const nominatimResults: Place[] = [];
-  try {
-    const params = new URLSearchParams({
-      q: trimmed,
-      format: 'jsonv2',
-      limit: '6',
-      'accept-language': 'en',
-    });
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
-      signal,
-      headers: { Accept: 'application/json' },
-    });
-    if (res.ok) {
-      const items = (await res.json()) as NominatimSearchItem[];
-      for (const item of items) {
-        const lat = Number(item.lat);
-        const lng = Number(item.lon);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-        nominatimResults.push({
-          label: compactNominatimLabel(item),
-          lat: round6(lat),
-          lng: round6(lng),
-        });
-      }
-    }
-  } catch {
-    // Offline fallback cleanly handled below.
-  }
-
-  return mergeUniquePlaces([local, photonResults, nominatimResults], 8);
+  return mergeUniquePlaces([local, photonResults], 8);
 }
 
 /** Converts any global map coordinates into a concise street/city/country label. */

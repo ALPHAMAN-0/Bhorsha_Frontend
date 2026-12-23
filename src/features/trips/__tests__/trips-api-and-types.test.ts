@@ -30,7 +30,6 @@ import {
   rateRide,
 } from '../api';
 import {
-  compactNominatimLabel,
   filterLocalPlaces,
   reverseGeocode,
   searchPlaces,
@@ -229,55 +228,31 @@ describe('trips API DTO contracts (matches Bhorsha_Backend ValidationPipe)', () 
 });
 
 describe('geocoding & autocomplete helpers', () => {
-  it('filters local Dhaka places immediately and compacts Nominatim display names', () => {
+  it('filters local Dhaka places immediately', () => {
     const matches = filterLocalPlaces('mirpur');
     expect(matches.some((p) => p.label === 'Mirpur 10')).toBe(true);
-
-    expect(
-      compactNominatimLabel({
-        display_name: 'Road 7A, Dhanmondi R/A, Dhaka, Dhaka Division, 1209, Bangladesh',
-      }),
-    ).toBe('Road 7A, Dhanmondi R/A, Bangladesh');
   });
 
-  it('searches worldwide (Photon + Nominatim without country lock) and falls back offline', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
-      const url = String(input);
-      if (url.includes('photon.komoot.io')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              features: [
-                {
-                  geometry: { coordinates: [139.7454, 35.6586] },
-                  properties: { name: 'Tokyo Tower', city: 'Tokyo', country: 'Japan' },
-                },
-              ],
-            }),
-            { status: 200 },
-          ),
-        );
-      }
-      return Promise.resolve(
+  it('searches worldwide with Photon, never asks Nominatim while someone types, and falls back offline', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
         new Response(
-          JSON.stringify([
-            {
-              display_name: 'Shibuya Crossing, Shibuya, Tokyo, Japan',
-              lat: '35.6595',
-              lon: '139.7004',
-            },
-          ]),
+          JSON.stringify({
+            features: [
+              {
+                geometry: { coordinates: [139.7454, 35.6586] },
+                properties: { name: 'Tokyo Tower', city: 'Tokyo', country: 'Japan' },
+              },
+            ],
+          }),
           { status: 200 },
         ),
-      );
-    });
+      ),
+    );
 
     const results = await searchPlaces('Tokyo');
-    // Verifies no countrycodes=bd restriction is passed to global Nominatim
-    const nominatimCall = fetchSpy.mock.calls.find(([u]) => String(u).includes('nominatim'));
-    expect(String(nominatimCall?.[0])).not.toContain('countrycodes=');
+    expect(fetchSpy.mock.calls.map(([u]) => new URL(String(u)).hostname)).toEqual(['photon.komoot.io']);
     expect(results.some((r) => r.label.includes('Tokyo Tower'))).toBe(true);
-    expect(results.some((r) => r.label.includes('Shibuya Crossing'))).toBe(true);
 
     fetchSpy.mockRejectedValue(new Error('network down'));
     const fallbackResults = await searchPlaces('Uttara');

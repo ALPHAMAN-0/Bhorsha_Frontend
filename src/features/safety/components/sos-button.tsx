@@ -3,14 +3,17 @@
 import { useMutation } from '@tanstack/react-query';
 import { Phone, Share2, Siren } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { ApiError } from '@/lib/api/errors';
 import { formatDateTime } from '@/lib/format';
-import { currentPosition } from '@/lib/geo';
+import { currentPosition, withinMs, type LatLng } from '@/lib/geo';
 import { sendRideSos, sendSos, type SosAlert } from '../api';
+
+/** An SOS waits this long for the phone's position. Then it goes out without one. */
+export const POSITION_WAIT_MS = 3_000;
 
 /**
  * Emergency button. Tells the safety team and texts the sender's emergency contact a live-tracking
@@ -18,12 +21,20 @@ import { sendRideSos, sendSos, type SosAlert } from '../api';
  */
 export function SosButton({ rideId, size = 'sm' }: { rideId?: number; size?: 'sm' | 'md' }) {
   const [open, setOpen] = useState(false);
+  // Read as soon as the dialog opens, so that the position is usually there when the SOS is sent.
+  const early = useRef<Promise<LatLng | null>>(Promise.resolve(null));
   const sos = useMutation({
     mutationFn: async () => {
-      const position = (await currentPosition()) ?? {};
+      const position =
+        (await withinMs(currentPosition(), POSITION_WAIT_MS)) ?? (await withinMs(early.current, 0)) ?? {};
       return rideId ? sendRideSos(rideId, position) : sendSos(position);
     },
   });
+
+  function ask() {
+    early.current = currentPosition();
+    setOpen(true);
+  }
 
   function close() {
     setOpen(false);
@@ -32,7 +43,7 @@ export function SosButton({ rideId, size = 'sm' }: { rideId?: number; size?: 'sm
 
   return (
     <>
-      <Button variant="danger" size={size} onClick={() => setOpen(true)}>
+      <Button variant="danger" size={size} onClick={ask}>
         <Siren className="size-4" aria-hidden />
         SOS
       </Button>

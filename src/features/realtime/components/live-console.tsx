@@ -92,7 +92,7 @@ export function LiveConsole() {
 
       {status !== 'live' && socketError && (
         <Alert tone="warning" title="Live updates are paused">
-          {socketError}. The positions below are the last known ones; the page retries by itself.
+          {socketError}. The page tries again by itself. Until then it reads the positions every 10 seconds.
         </Alert>
       )}
       {error && state.loaded && <ErrorAlert error={error} title="Could not refresh the snapshot" />}

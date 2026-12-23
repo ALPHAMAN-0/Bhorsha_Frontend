@@ -5,7 +5,7 @@ The C4 model shows the architecture as a set of maps at different zoom levels: f
 | Level | Page | Shows | Audience |
 |-------|------|-------|----------|
 | 1 | [01-system-context.md](01-system-context.md) | The app as one box, its users and the systems it talks to | Everyone |
-| 2 | [02-container.md](02-container.md) | The two running parts of the app (browser and Next.js server) and how they talk | Technical people |
+| 2 | [02-container.md](02-container.md) | The running parts of the app (browser, service worker and Next.js server) and how they talk | Technical people |
 | 3 | [03-component.md](03-component.md) | The main parts inside the browser app and inside the Next.js server | Developers |
 | 4 | [04-code.md](04-code.md) | Classes or entities of one component. Not drawn for this app. | Developers |
 | + | [05-deployment.md](05-deployment.md) | Where the parts run in local development | Developers, operators |
@@ -39,7 +39,7 @@ flowchart LR
 3. Every diagram has a heading that gives its level and scope.
 4. A diagram has at most about 15 to 20 elements.
 5. Names are the same on every page. The names used here are listed in the table below.
-6. Only what the code shows is drawn. The planned bKash payment flow is named in the text of the pages, but it is not drawn, because no code calls bKash yet.
+6. Only what the code shows is drawn.
 
 ## Names used on every page
 
@@ -52,8 +52,12 @@ flowchart LR
 | Person | Admin | A signed-in user with role `ADMIN` |
 | Software system | Bhorsha Frontend | This repository, the Next.js web app |
 | Container | Browser App | The React pages that run in the browser |
-| Container | Next.js Server | The Next.js 16 server: page guard, session route and API gateway |
-| External system | Bhorsha API | The NestJS REST API in the Bhorsha_Backend repository, under `/api/v1` |
-| External system | Google Maps Platform | Maps JavaScript API, Places API (New) and Routes API |
+| Container | Service Worker | The script that shows the offline page of the installed app |
+| Container | Next.js Server | The Next.js 16 server: page guard, login routes, ticket route and API gateway |
+| External system | Bhorsha API | The NestJS API in the Bhorsha_Backend repository: REST under `/api/v1`, and Socket.IO |
+| External system | Driver App | The web app for drivers, in the Bhorsha_Backend repository |
+| External system | Google Maps Platform | Maps JavaScript API, Places API (New) and Routes API. Used when a key is set. |
+| External system | Public map services | OpenStreetMap, CARTO and Esri (map tiles), Photon and Nominatim (places), OSRM (roads) |
+| External system | bKash | The payment page that a payer is sent to |
 
 Source for the names: `src/app/`, `src/proxy.ts`, `src/features/`, `src/lib/`, `src/components/`, `package.json`, `README.md`.

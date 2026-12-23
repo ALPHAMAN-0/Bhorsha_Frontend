@@ -4,38 +4,40 @@ This section says what the app is for, how far it has been built, and which qual
 
 ## Requirements overview
 
-Bhorsha (ভরসা, "trust") is a ride-hailing and seat-sharing platform for Dhaka. It offers bike, car and CNG rides, and shared seats. The fare is locked at booking and capped at the legal ceiling, as the landing page states. This repository is the web app. It serves four kinds of user from one Next.js app:
+Bhorsha (ভরসা, "trust") is a ride-hailing and seat-sharing platform for Dhaka. It offers bike, car and CNG rides, and shared seats. The API locks the fare at booking and caps it at the legal ceiling. This repository is the web app. It serves four kinds of user from one Next.js app:
 
-- **Riders** book and share rides, and pay for them.
-- **Drivers** manage rides, offers, vehicles and earnings.
-- **Support Officers** and **Admins** use the ops console for cases, strikes, appeals, rides and payments. Admins also manage users, driver checks and fare rules.
+- **Riders** book and share rides, follow them live, pay for them and ask for help.
+- **Drivers** see their earnings and settle dues here. Rides, offers and vehicles are in the driver app, a separate app in the [Bhorsha_Backend repository](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app).
+- **Support Officers** and **Admins** use the ops console for SOS alerts, the live map, cases, strikes, appeals, rides, payments and zones. Admins also manage users, driver checks and fare rules.
 - **Visitors** see the landing page and log in or sign up.
 
 Key features that the code has today:
 
 - Landing page with the platform's promises (`src/app/page.tsx`).
-- Login session in httpOnly cookies (`src/app/api/session/route.ts`).
+- Login, sign-up and password reset. The login is kept in httpOnly cookies and renews itself (`src/app/api/session/`, `src/lib/api/keep-alive.ts`).
 - Gateway from the browser to the API, with the token added on the server (`src/app/api/v1/[...path]/route.ts`).
 - Role-based page guard (`src/proxy.ts`, `src/lib/auth/roles.ts`).
-- Typed API client that turns error envelopes into `ApiError` (`src/lib/api/client.ts`).
-- SOS alert with the device location, written but not yet placed on a page (`src/features/safety/components/sos-button.tsx`).
-- Google Maps pickers and a road route, on the map check page (`src/features/geo/`).
-- UI kit (`src/components/ui/`).
+- Booking with a quote and a map, shared rides, and the ride as it happens with PIN, chat, receipt and rating (`src/features/trips/`).
+- SOS for riders, and SOS alerts for officers on every ops page (`src/features/safety/`, `src/features/sos/`).
+- bKash and cash payments, refunds, earnings and dues (`src/features/ledger/`).
+- Problem reports, strikes and appeals (`src/features/account/`, `src/features/cases/`).
+- The ops console, with a live map of drivers and rides (`src/app/ops/`, `src/features/realtime/`).
+- An installable app with an offline page (`src/app/manifest.ts`, `public/sw.js`).
 
 The full list of requirements, with their status and tests, is in the [requirements traceability matrix](../05-rtm/README.md).
 
 ## Status
 
-The README marks the project as early.
-
 | Area | State |
 |------|-------|
-| Landing page, login session, API gateway, UI kit | Done |
-| Identity API and hooks, SOS component | Written. The SOS component is not placed on any page yet. |
-| Login and register pages | Not built |
-| Rider, driver, ops and account pages | Not built. The menus link to them. |
-| Payment pages | Placeholders. Each page says "Not built yet." |
-| Google Maps trip planner | In progress. Only the map check development page uses it. |
+| Landing page, login, sign-up, password reset | Built |
+| Rider pages, account pages, ops console | Built |
+| Driver pages | Built: a link to the driver app, and earnings |
+| Women-only sharing | Built, but hidden until the API switches it on |
+| Google map | Built, but never tried with a real key ([R-20](11-risks-and-technical-debt.md)) |
+| bKash | Built, but never tried with the real bKash ([R-31](11-risks-and-technical-debt.md)) |
+| Push notifications, Bangla | Not built ([R-22, R-25](11-risks-and-technical-debt.md)) |
+| Hosting | Not hosted yet ([R-24](11-risks-and-technical-debt.md)) |
 
 ## Quality goals
 
@@ -43,22 +45,22 @@ The top four goals, in priority order. The full tree is in [section 10](10-quali
 
 | Priority | Quality goal | Motivation |
 |----------|--------------|------------|
-| 1 | Security (NFR-01, NFR-02 in the [RTM](../05-rtm/README.md#non-functional-requirements)) | The token must never reach page scripts. The code comments and the README say so. |
+| 1 | Security (NFR-01, NFR-02, NFR-10 in the [RTM](../05-rtm/README.md#non-functional-requirements)) | The tokens must never reach page scripts. The code comments and the README say so. |
 | 2 | Maintainability (NFR-06) | One source of truth: the backend decides every rule and the frontend only shows it ([ADR-0004](../04-adr/0004-frontend-holds-no-business-rules.md)). |
-| 3 | Performance efficiency, resource use (NFR-04, NFR-05) | Google requests are billed (inferred from the billing notes in `src/features/geo/components/route-line.tsx`). The map check page is hidden in production, and routes are requested only when a point changes. |
-| 4 | Reliability (NFR-04) | Network and 5xx errors are retried twice, 4xx errors are not retried, and errors show the API's message and request ID. |
+| 3 | Performance efficiency, resource use (NFR-04, NFR-05, NFR-09) | Google requests are billed, so a route is asked for only when a point changes. The live connection replaces most of the repeated questions to the API. |
+| 4 | Reliability (NFR-04, NFR-11, NFR-12, NFR-14) | A rider uses the app on a phone, on the street, with a connection that comes and goes (inferred). A retry must not book twice, a lost event must not leave a wrong price, and a short break must not log the rider out. |
 
 ## Stakeholders
 
 | Role | Expectation |
 |------|-------------|
 | Rider | Book, share and pay for fair rides. Use SOS when in danger. |
-| Driver | Accept offers, see earnings and dues, and get verified. |
-| Support Officer | Handle cases, strikes, appeals and payments. |
+| Driver | See earnings and settle dues. Everything else is in the driver app. |
+| Support Officer | See an SOS at once. Handle cases, strikes, appeals, payments and flood reports. |
 | Admin | Manage users, driver checks and fare rules. |
 | Visitor | Read what the platform offers, then log in or sign up. |
-| Safety team | Receives SOS alerts by email. The backend sends them, as the README says. |
+| Safety team | Receives SOS alerts by email. The API sends them. |
 | Maintainers of this repository | Keep the app and these docs correct. |
 | Maintainers of the Bhorsha API (Bhorsha_Backend) | Own the API contract that this app calls. |
 
-**Evidence:** `README.md`, `src/app/page.tsx`, `src/app/api/session/route.ts`, `src/app/api/v1/[...path]/route.ts`, `src/proxy.ts`, `src/lib/api/client.ts`, `src/features/safety/components/sos-button.tsx`, `src/features/geo/components/`, `src/components/ui/`
+**Evidence:** `README.md`, `src/app/page.tsx`, `src/app/api/session/route.ts`, `src/app/api/v1/[...path]/route.ts`, `src/proxy.ts`, `src/lib/api/`, `src/features/`, `src/app/ops/`, `public/sw.js`

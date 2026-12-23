@@ -157,7 +157,7 @@ sequenceDiagram
 4. **Errors.** The backend answers `{ success: false, error: { code, message, details }, meta: { requestId } }`. The client turns that into an `ApiError` with the status, code, field errors and request ID, and `ErrorAlert` shows it, with a short reference (the first 8 characters of the request ID) that support can look up in the request log. A 401 sends the user back to the login page.
 5. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, or in a sidebar for the ops console.
 6. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
-7. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, then Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own.
+7. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own.
 
 ## Project Structure
 

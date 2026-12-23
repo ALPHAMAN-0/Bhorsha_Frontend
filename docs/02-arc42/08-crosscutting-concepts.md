@@ -1,62 +1,114 @@
 # 8. Crosscutting concepts
 
-This section describes the concepts that cut across the app: sessions, roles in the UI, errors, validation, caching, logging, persistence, formatting, styling, configuration and testing.
+This section describes the concepts that cut across the app: sessions, roles in the UI, calls from other sites, errors, validation, writes, caching, live updates, the installed app, logging, storage, formatting, styling, configuration and testing.
 
 ## Authentication and sessions
 
-- The API issues a JWT at `POST /api/v1/auth/login`. The app keeps it in the httpOnly cookie `bhorsha_token` (the name is in `src/lib/auth/cookies.ts`).
-- The cookie `bhorsha_user` holds the name, phone, email and role for the header. It is plain JSON and not signed. The code uses it for display only. The role that counts comes from the token.
-- The cookie lifetime equals the token's remaining lifetime (`startSession` in `src/lib/auth/session.ts`). The README says the token lasts 15 minutes.
-- The app reads the token claims (`sub`, `role`, `exp`) without checking the signature (`src/lib/auth/token.ts`). Only the backend checks the signature.
-- A token that the API rejects with 401 is deleted together with the user cookie. There is no refresh token, so the user logs in again.
-- Cookie options: httpOnly, `sameSite` lax, path `/`, and `secure` in production (`COOKIE_OPTIONS` in `src/lib/auth/session.ts`).
+- A login gives two tokens. The access token lasts 15 minutes. The refresh token lasts as long as the API says, 30 days by default, and works once.
+- Three cookies hold the login (`src/lib/auth/cookies.ts`, `src/lib/auth/session.ts`):
+
+| Cookie | Content | Lifetime | Flags |
+|--------|---------|----------|-------|
+| `bhorsha_token` | Access token | The rest of the token's 15 minutes | httpOnly, `sameSite` lax, path `/` |
+| `bhorsha_refresh` | Refresh token | As long as the login | httpOnly, `sameSite` strict, path `/api/session` |
+| `bhorsha_user` | Id, name, phone, email and role as plain JSON, not signed | As long as the login | httpOnly, `sameSite` lax, path `/` |
+
+- All three are `secure` in production.
+- The browser renews the login 30 seconds before the access token ends, and once after a 401. One tab at a time does it (`src/lib/api/keep-alive.ts`, [§6.3](06-runtime-view.md#63-renew-the-login)).
+- Only a 401 from the API ends the login. The reason of the API, for example a changed password, is shown on the login page.
+- The app reads the claims of the token (`sub`, `role`, `exp`) without checking the signature (`src/lib/auth/token.ts`). Only the API checks it.
 
 ## Authorization (in the UI)
 
-- The page guard (`src/proxy.ts`) runs for the landing page, the login and register pages, and the rider, driver, ops and account areas. It reads the claims from the cookie.
+- The page guard (`src/proxy.ts`) runs for the landing page, the login and register pages, and the rider, driver, ops and account areas. It takes the role from the access token, or from `bhorsha_user` when that token has ended.
 - The areas and their roles are in `src/lib/auth/roles.ts`: riders to the rider area, drivers to the driver area, Support Officers and Admins to the ops area, and any role to the account area.
-- The users, driver checks and fare rules pages in the ops area are for Admins only (`ADMIN_ONLY`). The menu hides these links for Support Officers (`src/components/layout/area-nav.tsx`).
+- The pages for users, drivers and fare rules in the ops area are for Admins only (`ADMIN_ONLY`). The menu and the overview hide them from Support Officers (`src/components/layout/area-nav.tsx`, `src/features/ops/ops-tiles.tsx`).
 - The API checks the role on every request. The UI rules are not a security control.
+
+## Calls from other sites
+
+- Cookies go along with a call from any site. So each write to the app's own routes must come from this app: a foreign `Origin` header or `Sec-Fetch-Site: cross-site` gets a 403 (`src/lib/security/same-origin.ts`).
+- The check covers the login, the renewal, the logout, the ticket route and all writes through the gateway. A call without these two headers passes, for example from a script on a server. Such a call brings no cookies of a user.
+- `next.config.ts` forbids other sites to show the app in a frame. The app has no content security policy. See [R-29](11-risks-and-technical-debt.md).
 
 ## Error handling
 
 - The API answers with `{ success, data, meta }` on success and `{ success: false, error: { code, message, details }, meta: { requestId } }` on failure.
 - The client (`src/lib/api/client.ts`) turns a failure into an `ApiError` with the HTTP status, code, message, field details and request ID (`src/lib/api/errors.ts`). A network failure becomes the code `NETWORK_ERROR` with status 0.
 - `fieldErrors` maps a validation error (`VALIDATION_FAILED`) to one message per field. `errorMessage()` joins the messages for display.
-- A 401 sends the browser to the login page with reason set to `expired` and the next path, unless the browser is already on the login page.
+- After a 401 the login is renewed once. If that fails, the browser goes to the login page with reason set to `expired` and the page to come back to.
 - The gateway returns 502 with `BACKEND_UNREACHABLE` when the API cannot be reached.
-- The `ErrorAlert` component (`src/components/ui/alert.tsx`) shows the message and the request ID.
+- `ErrorAlert` (`src/components/ui/alert.tsx`) shows the message and the first 8 characters of the request ID as a reference. Support finds the request with it.
+- `DownloadButton` shows a refusal next to the button, so a private file never opens as a page of JSON (`src/components/ui/download-button.tsx`).
 
 ## Validation
 
-- Phone numbers have a pattern, `PHONE_PATTERN` in `src/features/identity/types.ts`. No form uses it yet, because the login and register pages are not built.
+- Phone numbers are checked and brought into one form in `src/lib/phone.ts`. The login, sign-up, reset, staff account and emergency contact forms use it.
 - The login route sends only `phone` and `password` to the API. Other fields are dropped.
-- The backend checks every field again. The app does not change the money or time values it gets from the API.
+- The API checks every field again. The app does not change the money or time values it gets from the API.
+
+## Writes and retries
+
+- Every write except a file upload has an `Idempotency-Key` header. The API runs a key once and answers a repeat with the first answer ([ADR-0012](../04-adr/0012-idempotency-key-with-every-write.md)).
+- The key stays the same while no clear answer came: after a network error, a 5xx, or the answer that the first request is still running. It is forgotten after 2 minutes.
+- TanStack Query does not repeat a write by itself. The user presses the button again.
 
 ## Caching and data freshness
 
-- Queries are cached for 15 seconds (`src/app/providers.tsx`). Session data is cached for 5 minutes (`useSession` in `src/features/identity/hooks.ts`).
+- Queries are cached for 15 seconds (`src/app/providers.tsx`), the session for 5 minutes and a fare quote for 30 seconds.
 - The API client and the session fetch use `cache: 'no-store'`. The server routes also use `no-store` for their upstream calls.
 - Paged lists keep the previous page on screen while the next one loads (`keepPreviousData`).
 - Mutations update or invalidate the related query keys. For example, a profile update also invalidates the session query, because the gateway refreshed the cookie.
 
+## Live updates
+
+- `useLiveSocket()` keeps one Socket.IO connection to the namespace `/rider` or `/ops` ([ADR-0010](../04-adr/0010-live-socket-with-one-time-tickets.md)). It asks for a new one-time ticket for each attempt.
+- An event is mostly a sign to read again. Only the position of the driver and chat messages are shown straight from the event.
+- The ops live map also uses the content of the events. It drops a ride event that is not newer than the ride it knows, and it reads the whole state again every 30 seconds (`src/features/realtime/live-state.ts`, `src/features/realtime/use-ops-live.ts`).
+- All ops pages share one connection (`src/features/realtime/ops-socket.tsx`).
+- The ride of a rider and the SOS list also work without the connection. They then ask more often:
+
+| Data | With the connection | Without it |
+|------|---------------------|------------|
+| The running ride | every 20 seconds | every 4 seconds |
+| Position of the driver | every 60 seconds | every 8 seconds |
+| Chat | by event only | every 8 seconds |
+| SOS list for officers | every 60 seconds | every 15 seconds |
+
+- While the email or the text message of an SOS is on its way, the SOS list asks every 3 seconds, with or without the connection (`src/features/sos/sos.ts`).
+- The ops live map reads everything again every 30 seconds, and every 10 seconds without the connection. It says so then, and it has a Reload button (`src/features/realtime/use-ops-live.ts`).
+- Other lists always ask on a timer: requests to join every 4 seconds, the rider's own rides every 6 seconds, nearby offers and all rides every 10 seconds, zones and deep water every 60 seconds.
+
+## The installed app
+
+- `src/app/manifest.ts` makes the web app installable. `public/sw.js` shows an offline page when a page cannot load. It stores no page and no API answer ([ADR-0011](../04-adr/0011-offline-page-only-in-the-service-worker.md)).
+- The service worker runs only in a production build (`src/components/layout/service-worker.tsx`). There are no push notifications ([R-22](11-risks-and-technical-debt.md)).
+
 ## Logging and diagnostics
 
-- The app has no logging library. Failed Google Places and Routes calls go to `console.error` (`place-search.tsx`, `route-line.tsx`).
-- The request ID in each error envelope is kept in `ApiError.requestId` and shown to the user, for support.
+- The app has no logging library. Failed Google Places and Routes calls go to `console.error` (`src/features/geo/components/place-search.tsx`, `src/features/geo/components/route-line.tsx`).
+- The request ID in each error envelope is kept in `ApiError.requestId`. Its first 8 characters are shown to the user, for support.
 - No analytics or error tracking is configured in the repository.
 
 ## Persistence and state
 
 - The app has no database. The API and its database hold all the data.
-- Session state lives in two cookies. Server data lives in the TanStack Query cache in memory.
-- The code does not use `localStorage` or `sessionStorage`.
+- The login lives in three cookies. Data from the API lives in the TanStack Query cache in memory.
+- Browser storage holds only small helpers, never a token:
+
+| Key | Storage | Content |
+|-----|---------|---------|
+| `bhorsha:token-until` | `localStorage` | When the access token ends |
+| `bhorsha:logged-out` | `sessionStorage` | Why the API ended the login, for the login page |
+| `bhorsha.sos.seen.<officer id>` | `sessionStorage` | The SOS alerts that this officer has closed |
+
+- The filters of the ops lists are in the address of the page, so a colleague can open the same list (`src/features/ops/use-url-filters.ts`).
 
 ## Internationalisation and formatting
 
-- The HTML language is `en` (`src/app/layout.tsx`). All text is in English, except the brand name in Bangla on the landing page.
-- Money uses the `en-BD` number format with up to two decimals, prefixed with `Tk` (`formatTk` in `src/lib/format.ts`). No screen calls `formatTk` yet.
-- Dates and times use the Asia/Dhaka time zone (`formatDateTime`).
+- The HTML language is `en` (`src/app/layout.tsx`). All text is in English, except the brand name in Bangla on the landing page. See [R-25](11-risks-and-technical-debt.md).
+- Money uses the `en-BD` number format with up to two decimals, prefixed with `Tk` (`formatTk` in `src/lib/format.ts`).
+- Dates and times use the Asia/Dhaka time zone (`formatDateTime`). Day filters of the ops lists count days as Dhaka does (`src/features/ops/dates.ts`).
 - Google Maps uses the region `BD` and the language `en` (`src/features/geo/components/maps-provider.tsx`).
 
 ## Styling and UI kit
@@ -68,12 +120,14 @@ This section describes the concepts that cut across the app: sessions, roles in 
 
 ## Configuration
 
-- Server settings come from environment variables, read in one place (`src/lib/env.ts`, `src/features/geo/config.ts`). The variable names are in [section 7](07-deployment-view.md).
+- Server settings come from environment variables, read in a few places (`src/lib/env.ts`, `src/lib/api/backend.ts`, `src/features/geo/config.ts`, `src/features/realtime/config.ts`). The variable names are in [section 7](07-deployment-view.md).
 - The `server-only` and `client-only` imports keep server code and browser code apart.
 
 ## Testing
 
-- The repository has no automated tests. There are no test files, no test script and no test configuration.
-- The quality checks are `pnpm lint` and `pnpm typecheck`. No CI workflow runs them. See [R-07](11-risks-and-technical-debt.md).
+- Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
+- On 2026-12-24 there were 35 test files with 232 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- CI runs types, lint, tests and the build on every push and pull request (`.github/workflows/ci.yml`).
+- There are no end-to-end browser tests, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 
-**Evidence:** `src/lib/auth/session.ts`, `src/lib/auth/token.ts`, `src/lib/auth/roles.ts`, `src/proxy.ts`, `src/lib/api/client.ts`, `src/lib/api/errors.ts`, `src/components/ui/alert.tsx`, `src/app/providers.tsx`, `src/features/identity/hooks.ts`, `src/lib/format.ts`, `src/app/layout.tsx`, `src/features/identity/types.ts`, `next.config.ts`
+**Evidence:** `src/lib/auth/`, `src/lib/api/`, `src/lib/security/same-origin.ts`, `src/lib/phone.ts`, `src/lib/format.ts`, `src/proxy.ts`, `src/app/providers.tsx`, `src/features/realtime/`, `src/features/trips/hooks.ts`, `src/features/sos/`, `src/features/identity/hooks.ts`, `src/components/ui/`, `src/app/manifest.ts`, `public/sw.js`, `src/app/layout.tsx`, `next.config.ts`, `vitest.config.mts`

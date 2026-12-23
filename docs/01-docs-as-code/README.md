@@ -1,11 +1,11 @@
 # Docs as Code: how this documentation is maintained
 
-This documentation is treated like code. It lives in this repository next to the code it describes, is written in Markdown with Mermaid diagrams, is versioned by git, and changes in the same commit (or pull request) as the code. The owner commits straight to `main`, so a docs change and the code change it describes go into one commit.
+This documentation is treated like code. It lives in this repository next to the code it describes, is written in Markdown with Mermaid diagrams, is versioned by git, and changes in the same commit (or pull request) as the code. `main` is protected: every change comes through a branch and a pull request, so a docs change and the code change it describes go into the same pull request.
 
 ## Principles
 
 1. **Same repository, same commit.** A code change that changes behaviour, structure or a decision updates the docs in the same commit (or pull request).
-2. **Plain text only.** Markdown for text, Mermaid for diagrams. No Word files, and no images of diagrams that cannot be edited. The design notes in `doc/` (for example `doc/MapAPI.md`) are project files. They are not part of this docs set.
+2. **Plain text only.** Markdown for text, Mermaid for diagrams. No Word files, and no images of diagrams that cannot be edited. The setup notes in `doc/` (`doc/MapAPI.md`) are project files. They are not part of this docs set.
 3. **Single source of truth.** Each fact lives in one place and is linked from elsewhere. Diagrams live in `03-c4-model/`, and arc42 links to them instead of copying them.
 4. **Decisions are history.** An accepted ADR is never rewritten. A new decision supersedes it.
 5. **Traceable requirements.** Every requirement has an ID in the RTM, and that ID never changes or gets reused.
@@ -35,7 +35,8 @@ This documentation is treated like code. It lives in this repository next to the
 | New entity or schema change | C4 Level 4 (domain model), arc42 §8 persistence. |
 | Deployment, hosting or environment variable change | arc42 §7. C4 deployment diagram. |
 | Auth, logging, error-handling or validation change | arc42 §8. |
-| New risk or shortcut taken | arc42 §11. |
+| New risk or shortcut taken | arc42 §11: a new row with the next free `R-` number. |
+| Risk fixed | arc42 §11: move the row to the closed table, with the date and the evidence. Keep the ID. |
 | New domain term | arc42 §12 glossary. |
 
 ## Workflow
@@ -58,7 +59,7 @@ This documentation is treated like code. It lives in this repository next to the
 ## Updating the RTM
 
 - New requirement: a new row with the next free `FR-` or `NFR-` number.
-- Fill Design (arc42 or ADR link), Implementation (source paths) and Verification (test paths, or the plain words `None (no automated test)`, without backticks).
+- Fill Design (arc42 or ADR link), Implementation (source paths) and Verification (test paths, or the plain words `None (no automated test)`, without backticks). Name a test only if it really checks the requirement. If it checks only a part, say which part in brackets.
 - Status: `Implemented`, `Partial`, `Not implemented`, `Unverified` or `Removed`. Put the reason for `Partial` or `Unverified` in the gaps list, not in the Status cell.
 - Update the coverage summary and the gaps list.
 
@@ -87,7 +88,7 @@ This documentation is treated like code. It lives in this repository next to the
 
 ## Automated checks
 
-The repository runs no docs checks. There is no CI workflow in the repository, and no docs check script is committed. Optional tools that fit this setup:
+CI (`.github/workflows/ci.yml`) checks the code, not the docs, and no docs check script is committed. On 2026-12-24 a script outside the repository checked the links, the paths in backticks and the diagrams. Optional tools that fit this setup:
 
 | Check | Tool | Command |
 |-------|------|---------|

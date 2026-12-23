@@ -225,8 +225,8 @@ export function LocationPicker({
       if (!isAuto) {
         setPickupPlaceholder(
           result.reason === 'denied' || result.reason === 'os-denied'
-            ? 'GPS blocked by Windows/Chrome — type pickup'
-            : 'GPS unavailable on PC — type pickup',
+            ? 'Location is blocked: type your pickup'
+            : 'Location not found: type your pickup',
         );
       }
       return;
