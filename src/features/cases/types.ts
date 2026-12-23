@@ -55,7 +55,8 @@ export interface CaseLogMeta {
   more: boolean;
 }
 
-export type StrikeStatus = 'ACTIVE' | 'OVERTURNED' | 'REVOKED';
+export const STRIKE_STATUSES = ['ACTIVE', 'OVERTURNED', 'REVOKED'] as const;
+export type StrikeStatus = (typeof STRIKE_STATUSES)[number];
 
 /** A strike row (trust/strikes.service.ts), snake_case. */
 export interface Strike {
@@ -70,14 +71,23 @@ export interface Strike {
   revoked_at: string | null;
 }
 
+export const APPEAL_STATUSES = ['PENDING', 'ACCEPTED', 'REJECTED'] as const;
+export type AppealStatus = (typeof APPEAL_STATUSES)[number];
+
 export interface Appeal {
   id: number;
   strike_id: number;
   statement: string;
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  status: AppealStatus;
   decided_by: number | null;
   decision_reason: string | null;
   decided_at: string | null;
+  created_at: string;
+}
+
+/** GET /appeals: each with the strike it is about. */
+export interface AppealWithStrike extends Appeal {
+  strike: Omit<Strike, 'revoked_at'>;
 }
 
 export interface UpdateCaseInput {

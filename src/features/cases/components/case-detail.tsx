@@ -5,21 +5,23 @@ import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
+import { DownloadButton } from '@/components/ui/download-button';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { useSession } from '@/features/identity/hooks';
 import { ApiError } from '@/lib/api/errors';
 import { formatDateTime, formatTk, humanize } from '@/lib/format';
+import { evidencePackUrl } from '../evidence';
 import {
   useCase,
   useCaseLogs,
   useCreateStrike,
-  useDecideAppeal,
   useStrikesOfUser,
   useUpdateCase,
 } from '../hooks';
 import { CLOSED_CASE_STATUSES, type CaseLogEntry, type CaseStatus, type SupportCase } from '../types';
+import { CaseEvidence } from './case-evidence';
 
 /**
  * A success message that takes focus when it appears. After an action the button
@@ -66,6 +68,7 @@ export function CaseDetail({ id }: { id: number }) {
   return (
     <div className="space-y-6">
       <CaseFacts item={item} />
+      <CaseEvidence caseId={item.id} canAdd={!CLOSED_CASE_STATUSES.includes(item.status)} />
       <CaseActions item={item} />
       <CaseStrikes item={item} />
       <CaseLog id={item.id} />
@@ -84,11 +87,16 @@ function CaseFacts({ item }: { item: SupportCase }) {
           </span>
         }
         actions={
-          item.ride_id ? (
-            <ButtonLink href={`/ops/dispatch?rideId=${item.ride_id}`} variant="secondary" size="sm">
-              Dispatch for ride #{item.ride_id}
-            </ButtonLink>
-          ) : undefined
+          <>
+            {item.ride_id && (
+              <ButtonLink href={`/ops/dispatch?rideId=${item.ride_id}`} variant="secondary" size="sm">
+                Dispatch for ride #{item.ride_id}
+              </ButtonLink>
+            )}
+            <DownloadButton url={evidencePackUrl(item.id)} fileName={`case-${item.id}-evidence-pack.pdf`}>
+              Evidence pack
+            </DownloadButton>
+          </>
         }
       />
       <CardBody className="space-y-4">
@@ -245,6 +253,9 @@ function CaseStrikes({ item }: { item: SupportCase }) {
             </Table>
           )}
           <CardBody className="space-y-4 border-t border-slate-100">
+            <ButtonLink href={`/ops/strikes?userId=${userId}`} variant="secondary" size="sm">
+              All strikes of user #{userId}
+            </ButtonLink>
             {create.isSuccess && !create.isPending && <SuccessMessage>Strike issued.</SuccessMessage>}
             {item.status === 'UPHELD' && !live && (
               <form
@@ -263,53 +274,10 @@ function CaseStrikes({ item }: { item: SupportCase }) {
                 </Button>
               </form>
             )}
-            <AppealDecision userId={userId} />
           </CardBody>
         </>
       )}
     </Card>
-  );
-}
-
-/** The API has no list of appeals, so an officer decides one by id (the struck user sends the id along with the appeal). */
-function AppealDecision({ userId }: { userId: number | null }) {
-  const decide = useDecideAppeal(userId);
-  const [appealId, setAppealId] = useState('');
-  const [status, setStatus] = useState<'ACCEPTED' | 'REJECTED'>('ACCEPTED');
-  const [reason, setReason] = useState('');
-
-  return (
-    <form
-      className="space-y-3 border-t border-slate-100 pt-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        decide.mutate({ id: Number(appealId), status, decisionReason: reason.trim() }, { onSuccess: () => { setAppealId(''); setReason(''); } });
-      }}
-    >
-      <h3 className="text-sm font-semibold text-slate-900">Decide an appeal</h3>
-      <p className="text-xs text-slate-500">The officer who issued the strike cannot decide its appeal; the API will refuse it.</p>
-      {decide.error && <ErrorAlert error={decide.error} title="The decision was refused" />}
-      {decide.isSuccess && !decide.isPending && (
-        <SuccessMessage>Appeal {decide.data.status === 'ACCEPTED' ? 'accepted: the strike is overturned' : 'rejected'}.</SuccessMessage>
-      )}
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label="Appeal id" className="w-32">
-          <Input inputMode="numeric" pattern="[0-9]+" required value={appealId} onChange={(event) => setAppealId(event.target.value)} />
-        </Field>
-        <Field label="Decision" className="w-40">
-          <Select value={status} onChange={(event) => setStatus(event.target.value as 'ACCEPTED' | 'REJECTED')}>
-            <option value="ACCEPTED">Accept</option>
-            <option value="REJECTED">Reject</option>
-          </Select>
-        </Field>
-        <Field label="Reason" className="min-w-56 flex-1">
-          <Input value={reason} required maxLength={4000} onChange={(event) => setReason(event.target.value)} />
-        </Field>
-        <Button type="submit" variant="secondary" loading={decide.isPending} disabled={!appealId || !reason.trim()}>
-          Decide
-        </Button>
-      </div>
-    </form>
   );
 }
 

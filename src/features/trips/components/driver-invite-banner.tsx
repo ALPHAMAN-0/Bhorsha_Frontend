@@ -1,21 +1,22 @@
 'use client';
 
 import { AlertTriangle, Check, Clock, Users, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { ApiError } from '@/lib/api/errors';
 import { formatKm, formatPoint, formatTk } from '@/lib/format';
+import { clock, useSecondsUntil } from '@/lib/use-seconds-until';
 import { useRespondJoinRequest } from '../hooks';
-import { type JoinRequestView, remainingSeconds } from '../types';
+import { driverName, type JoinRequestView, remainingSeconds } from '../types';
 
 /**
- * R6 · Driver invite & R6b · Seat taken (409).
+ * R6 · Driver invite & R6b · Seat taken.
  * Shows an incoming driver-to-rider shared-seat invitation with a live countdown
- * timer, locked fare, and atomic accept/decline actions. When another rider wins
- * the last seat first (HTTP 409), swaps cleanly into the R6b state.
+ * timer, locked fare, and atomic accept/decline actions. When the API refuses the
+ * seat (HTTP 409: another rider won the last one, mostly), it says so instead.
  */
 export function DriverInviteBanner({
   invite,
@@ -27,17 +28,9 @@ export function DriverInviteBanner({
   onDismiss?: () => void;
 }) {
   const respond = useRespondJoinRequest();
-  const [secondsLeft, setSecondsLeft] = useState(() => remainingSeconds(invite.expires_at));
+  const secondsLeft = useSecondsUntil(invite.expires_at);
   const [totalSeconds] = useState(() => Math.max(12, remainingSeconds(invite.expires_at), 60));
-  const [seatTakenState, setSeatTakenState] = useState<{ inviteId: number; error: ApiError } | null>(null);
-  const seatTakenError = seatTakenState?.inviteId === invite.id ? seatTakenState.error : null;
-
-  useEffect(() => {
-    const sync = () => setSecondsLeft(remainingSeconds(invite.expires_at));
-    sync();
-    const timer = window.setInterval(sync, 1000);
-    return () => window.clearInterval(timer);
-  }, [invite.expires_at]);
+  const [refused, setRefused] = useState<ApiError | null>(null);
 
   function handleAnswer(accept: boolean) {
     respond.mutate(
@@ -50,26 +43,26 @@ export function DriverInviteBanner({
         },
         onError: (err) => {
           if (accept && err instanceof ApiError && err.status === 409) {
-            setSeatTakenState({ inviteId: invite.id, error: err });
+            setRefused(err);
           }
         },
       },
     );
   }
 
-  // R6b · Seat taken (409)
-  if (seatTakenError) {
+  // R6b · Seat taken, or another reason the API refuses the seat (409)
+  if (refused) {
+    const taken = /seat no longer available/i.test(refused.message);
     return (
       <Card className="border-amber-300 bg-amber-50/40">
         <CardHeader
           title={
             <span className="flex flex-wrap items-center gap-2">
               <AlertTriangle className="size-5 text-amber-600" aria-hidden />
-              <span>That seat was just taken</span>
-              <Badge tone="amber">409 · {seatTakenError.message}</Badge>
+              <span>{taken ? 'That seat was just taken' : 'This seat can no longer be accepted'}</span>
             </span>
           }
-          description="Another rider accepted the last seat a moment before you. Nothing was booked, and you weren't charged."
+          description={`${taken ? 'Another rider was a moment faster' : refused.message}. Nothing was booked, and you weren't charged.`}
           actions={
             onDismiss && (
               <Button variant="secondary" size="sm" onClick={onDismiss}>
@@ -89,9 +82,6 @@ export function DriverInviteBanner({
             </div>
             <Badge tone="teal">Drivers can still invite you</Badge>
           </div>
-          {seatTakenError.requestId && (
-            <p className="font-mono text-xs text-slate-500">Request id {seatTakenError.requestId}</p>
-          )}
         </CardBody>
       </Card>
     );
@@ -115,14 +105,19 @@ export function DriverInviteBanner({
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone="teal">
               <Clock className="size-3" aria-hidden />
-              <span className="font-mono tabular-nums">Driver invite · Answer in {secondsLeft} s</span>
+              <span className="font-mono tabular-nums">Driver invite · Answer in {clock(secondsLeft)}</span>
             </Badge>
             <span className="text-base font-semibold text-slate-900">
-              Driver #{invite.driver_id} is going your way
+              {driverName(invite)} is going your way
             </span>
           </span>
         }
-        description="They can pick you up along their route with a locked shared fare."
+        description={
+          <>
+            {invite.driver_rating != null && `${invite.driver_rating.toFixed(1)} ★ · `}
+            They can pick you up along their route with a locked shared fare.
+          </>
+        }
         actions={
           <span className="font-mono text-xl font-semibold text-teal-900 tabular-nums">
             {formatTk(invite.quoted_fare_bdt)}

@@ -21,8 +21,16 @@ export interface User {
   updatedAt: string;
 }
 
-/** The phone format every identity DTO checks (identity/dto/user-fields.ts). */
-export const PHONE_PATTERN = /^\+8801[3-9]\d{8}$/;
+/** What a texted code is for (POST /auth/otp). */
+export type OtpPurpose = 'SIGN_UP' | 'PASSWORD_RESET';
+
+/** The same answer whether or not the phone has an account, so nobody can look phones up. */
+export interface OtpSent {
+  /** The phone with its middle hidden. */
+  sentTo: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
 
 export type RegisterInput = {
   fullName: string;
@@ -31,7 +39,24 @@ export type RegisterInput = {
   password: string;
   role: 'RIDER' | 'DRIVER';
   licenceNo?: string;
+  /** The 6-digit code texted to the phone. */
+  otp: string;
 };
+
+export type ResetPasswordInput = { phone: string; otp: string; newPassword: string };
+
+/** Password lengths the API accepts (identity/dto/user-fields.ts). */
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+
+/** The person an SOS alerts (GET /users/me/emergency-contact). */
+export interface EmergencyContact {
+  name: string;
+  phone: string;
+  relation: string | null;
+}
+
+export type EmergencyContactInput = { name: string; phone: string; relation?: string };
 
 export interface RegisteredUser extends User {
   driverProfile: { licenceNo: string; verification: Verification; status: Availability } | null;
@@ -83,4 +108,26 @@ export function userStatus(user: Pick<User, 'isActive' | 'suspendedUntil'>, now 
   if (!user.isActive) return 'DEACTIVATED';
   if (user.suspendedUntil && new Date(user.suspendedUntil).getTime() > now) return 'SUSPENDED';
   return 'ACTIVE';
+}
+
+export type Gender = 'FEMALE' | 'MALE' | 'OTHER';
+
+/** GET /users/me/gender. Only used for women-only sharing, never shown to anyone. */
+export interface GenderView {
+  gender: Gender | null;
+  women_only_sharing: { available: boolean; eligible: boolean };
+}
+
+/** What three strikes led to (GET /users/me/suspensions and GET /users/:id/suspensions). */
+export interface Suspension {
+  id: number;
+  userId: number;
+  reason: string;
+  strikeCount: number;
+  startsAt: string;
+  endsAt: string;
+  liftedAt: string | null;
+  liftedReason: string | null;
+  active: boolean;
+  strikeIds: number[];
 }

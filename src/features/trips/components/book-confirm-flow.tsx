@@ -1,16 +1,18 @@
 'use client';
 
-import { ArrowRight, Bike, Car, Edit2, KeyRound, Navigation, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Ban, Bike, Car, Edit2, KeyRound, Navigation, ShieldCheck, Users } from 'lucide-react';
 import { useState } from 'react';
-import { ErrorAlert } from '@/components/ui/alert';
+import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/feedback';
+import { FloodWatch } from '@/features/flood/components/flood-watch';
+import { useGender } from '@/features/identity/hooks';
 import { cn } from '@/lib/cn';
 import { formatKm, formatTk } from '@/lib/format';
 import { useCreateRide, useQuote } from '../hooks';
-import { type RideView, type VehicleType } from '../types';
+import type { QuoteInput, RideView, VehicleType } from '../types';
 import { LocationPicker, type TripSelection } from './location-picker';
 
 const VEHICLES: ReadonlyArray<{
@@ -31,15 +33,7 @@ const VEHICLES: ReadonlyArray<{
  * reveals the interactive map once drop-off is chosen, and shows live BRTA-capped
  * vehicle quotes to proceed to Step 2 Confirm & Book.
  */
-export function BookConfirmFlow({
-  onBooked,
-  hasLiveRide = false,
-  liveRideId,
-}: {
-  onBooked: (ride: RideView) => void;
-  hasLiveRide?: boolean;
-  liveRideId?: number;
-}) {
+export function BookConfirmFlow({ onBooked }: { onBooked: (ride: RideView) => void }) {
   const [step, setStep] = useState<'book' | 'confirm'>('book');
   const [selection, setSelection] = useState<TripSelection>({
     pickup: null,
@@ -50,6 +44,10 @@ export function BookConfirmFlow({
   });
   const [vehicleType, setVehicleType] = useState<VehicleType>('CAR');
   const [isShared, setIsShared] = useState(false);
+  const [womenOnly, setWomenOnly] = useState(false);
+  const gender = useGender();
+  // Switched off for everyone until the policy review; then only for women.
+  const mayBookWomenOnly = Boolean(gender.data?.women_only_sharing.available && gender.data.women_only_sharing.eligible);
 
   const safeShared = vehicleType === 'BIKE' ? false : isShared;
 
@@ -63,18 +61,23 @@ export function BookConfirmFlow({
   const canContinue = hasEndpoints && !samePlace && selection.distanceKm >= 0.5;
   const quoteEnabled = canContinue;
 
-  // Live quote per vehicle once both pickup and drop-off are set.
-  const carQuote = useQuote({ vehicle_type: 'CAR', distance_km: selection.distanceKm, is_shared: false }, quoteEnabled);
-  const cngQuote = useQuote({ vehicle_type: 'CNG', distance_km: selection.distanceKm, is_shared: false }, quoteEnabled);
-  const bikeQuote = useQuote({ vehicle_type: 'BIKE', distance_km: selection.distanceKm, is_shared: false }, quoteEnabled);
-  const selectedQuote = useQuote(
-    {
-      vehicle_type: vehicleType,
-      distance_km: selection.distanceKm,
-      is_shared: safeShared,
-    },
-    quoteEnabled,
-  );
+  // Live quote per vehicle once both pickup and drop-off are set. The two ends let the API check
+  // the route: some vehicles are not offered through deep water or a banned zone.
+  const quoteFor = (vehicle: VehicleType, shared: boolean): QuoteInput => ({
+    vehicle_type: vehicle,
+    distance_km: selection.distanceKm,
+    is_shared: shared,
+    origin_lat: selection.pickup?.lat,
+    origin_lng: selection.pickup?.lng,
+    dest_lat: selection.dropoff?.lat,
+    dest_lng: selection.dropoff?.lng,
+  });
+  const carQuote = useQuote(quoteFor('CAR', false), quoteEnabled);
+  const cngQuote = useQuote(quoteFor('CNG', false), quoteEnabled);
+  const bikeQuote = useQuote(quoteFor('BIKE', false), quoteEnabled);
+  const selectedQuote = useQuote(quoteFor(vehicleType, safeShared), quoteEnabled);
+  const blocked = (canContinue && selectedQuote.data?.blocked) || {};
+  const blockedReason = blocked[vehicleType];
 
   const bookMutation = useCreateRide();
 
@@ -104,6 +107,7 @@ export function BookConfirmFlow({
         distance_km: selection.distanceKm,
         vehicle_type: vehicleType,
         is_shared: safeShared,
+        women_only: womenOnly && mayBookWomenOnly,
       },
       {
         onSuccess: (ride) => {
@@ -122,7 +126,7 @@ export function BookConfirmFlow({
       <Card>
         <CardHeader
           title="Confirm your ride"
-          description={`${selection.pickup.label} → ${selection.dropoff.label} · ${vehicleType} · ${formatKm(selection.distanceKm)}${selection.durationMin != null ? ` · about ${selection.durationMin} min` : ''}`}
+          description={`${selection.pickup.label} → ${selection.dropoff.label} · ${vehicleType} · ${formatKm(selection.distanceKm)}${activeQuote ? ` · about ${activeQuote.predicted_minutes} min` : ''}`}
           actions={
             <Button
               variant="secondary"
@@ -137,11 +141,11 @@ export function BookConfirmFlow({
         />
 
         <CardBody className="space-y-5">
-          {bookMutation.isError && (
-            <ErrorAlert
-              error={bookMutation.error}
-              title={hasLiveRide && liveRideId ? `You already have Ride #${liveRideId} underway` : 'Could not book ride'}
-            />
+          <ErrorAlert error={bookMutation.error} title="Could not book ride" />
+          {blockedReason && (
+            <Alert tone="warning" title="This vehicle cannot take your route now">
+              {blockedReason}
+            </Alert>
           )}
 
           {/* Share this ride option (CAR / CNG only) */}
@@ -184,6 +188,18 @@ export function BookConfirmFlow({
               Bikes carry one passenger only and cannot be shared.
             </div>
           )}
+          {safeShared && mayBookWomenOnly && (
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                className="size-4 accent-teal-700"
+                checked={womenOnly}
+                disabled={bookMutation.isPending}
+                onChange={(e) => setWomenOnly(e.target.checked)}
+              />
+              Share with women only
+            </label>
+          )}
 
           {/* Fare quote lock box */}
           {selectedQuote.isError ? (
@@ -216,6 +232,12 @@ export function BookConfirmFlow({
                 </div>
               </div>
 
+              {activeQuote?.surge_label && (
+                <p className="mt-3 text-sm text-amber-900">
+                  <Badge tone="amber">{activeQuote.surge_label}</Badge> Many riders and few drivers right now. It never goes above the ceiling.
+                </p>
+              )}
+
               {activeQuote && (
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t border-teal-200/70 pt-3 text-xs text-slate-600 sm:grid-cols-4">
                   <div>
@@ -237,11 +259,8 @@ export function BookConfirmFlow({
                     <span className="font-medium text-slate-800">{formatKm(activeQuote.distance_km)}</span>
                   </div>
                   <div>
-                    <span className="block text-slate-400">Guarantee</span>
-                    <span className="inline-flex items-center gap-1 font-medium text-teal-800">
-                      <ShieldCheck className="size-3.5 text-teal-700" aria-hidden />
-                      Price locked
-                    </span>
+                    <span className="block text-slate-400">Time (about {activeQuote.predicted_minutes} min)</span>
+                    <span className="font-medium text-slate-800">{formatTk(activeQuote.time_fare_bdt)}</span>
                   </div>
                 </div>
               )}
@@ -265,7 +284,7 @@ export function BookConfirmFlow({
             size="lg"
             className="w-full"
             loading={bookMutation.isPending}
-            disabled={!canContinue || selectedQuote.isPending}
+            disabled={!canContinue || selectedQuote.isPending || Boolean(blockedReason)}
             onClick={handleBook}
           >
             Book and lock · {activeQuote ? formatTk(activeQuote.fare_share_bdt) : 'Confirm'}
@@ -300,7 +319,7 @@ export function BookConfirmFlow({
             <span className="text-sm font-medium text-slate-700">Choose a ride</span>
             <span className="text-xs text-slate-500">
               {canContinue
-                ? `${formatKm(selection.distanceKm)}${selection.durationMin != null ? ` · about ${selection.durationMin} min` : ''}`
+                ? `${formatKm(selection.distanceKm)}${activeQuote ? ` · about ${activeQuote.predicted_minutes} min` : ''}`
                 : selection.dropoff
                   ? 'Set pickup to preview fare'
                   : 'Select drop-off to preview fare'}
@@ -318,12 +337,14 @@ export function BookConfirmFlow({
             {VEHICLES.map(({ type, label, subtitle, icon: Icon, capacityNote }) => {
               const selected = vehicleType === type;
               const quote = canContinue ? quoteByVehicle[type] : undefined;
+              const reason = blocked[type];
               return (
                 <button
                   key={type}
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  disabled={Boolean(reason)}
                   onClick={() => selectVehicle(type)}
                   className={cn(
                     'flex flex-col justify-between rounded-xl border p-4 text-left transition-all',
@@ -331,6 +352,7 @@ export function BookConfirmFlow({
                     selected
                       ? 'border-teal-700 bg-teal-50/70 ring-2 ring-teal-700/20'
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50',
+                    reason && 'cursor-not-allowed border-amber-300 bg-amber-50/60 ring-0 hover:border-amber-300 hover:bg-amber-50/60',
                   )}
                 >
                   <div className="flex w-full items-start justify-between gap-2">
@@ -346,22 +368,29 @@ export function BookConfirmFlow({
 
                   <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
 
-                  <div className="mt-3 flex items-baseline justify-between border-t border-slate-200/70 pt-2">
-                    <span className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
-                      {quote ? (
-                        formatTk(quote.total_fare_bdt)
-                      ) : canContinue ? (
-                        <Spinner label="" />
-                      ) : (
-                        '—'
-                      )}
-                    </span>
-                    {quote && (
-                      <span className="text-[11px] text-slate-500">
-                        Cap {formatTk(quote.brta_ceiling_bdt)}
+                  {reason ? (
+                    <p className="mt-3 flex gap-1.5 border-t border-amber-200 pt-2 text-xs text-amber-900">
+                      <Ban className="mt-px size-3.5 shrink-0" aria-hidden />
+                      Not offered now: {reason}
+                    </p>
+                  ) : (
+                    <div className="mt-3 flex items-baseline justify-between border-t border-slate-200/70 pt-2">
+                      <span className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
+                        {quote ? (
+                          formatTk(quote.total_fare_bdt)
+                        ) : canContinue ? (
+                          <Spinner label="" />
+                        ) : (
+                          '—'
+                        )}
                       </span>
-                    )}
-                  </div>
+                      {quote && (
+                        <span className="text-[11px] text-slate-500">
+                          Cap {formatTk(quote.brta_ceiling_bdt)}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -372,15 +401,17 @@ export function BookConfirmFlow({
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={!canContinue}
+          disabled={!canContinue || Boolean(blockedReason)}
           onClick={() => {
             bookMutation.reset();
             setStep('confirm');
           }}
         >
-          Continue with {VEHICLES.find((v) => v.type === vehicleType)?.label}
+          {blockedReason ? 'Choose another vehicle' : `Continue with ${VEHICLES.find((v) => v.type === vehicleType)?.label}`}
           <ArrowRight className="size-4" aria-hidden />
         </Button>
+
+        <FloodWatch near={selection.pickup} />
       </CardBody>
     </Card>
   );

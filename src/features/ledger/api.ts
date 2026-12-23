@@ -1,21 +1,33 @@
-/**
- * Mirrors the backend's ledger module (bhorsha/src/modules/ledger): payments,
- * driver earnings and dues. Amounts are Tk; show them with formatTk (lib/format.ts).
- * The build steps in the TODOs are listed in the backend's ledger.module.ts.
- *
- * Planned calls, all through lib/api/client.ts:
- *   startRidePayment(rideId)    POST /rides/{id}/payment          Idempotency-Key
- *   confirmPayment(id, input)   POST /payments/{id}/confirm       Idempotency-Key
- *   getPayment(id)              GET  /payments/{id}
- *   myPayments(query)           GET  /payments/my
- *   listPayments(query)         GET  /payments                    Support+
- *   refundPayment(id, input)    POST /payments/{id}/refund        Support+, Idempotency-Key
- *   getEarnings(cursor)         GET  /drivers/me/earnings
- *   settleDues()                POST /drivers/me/dues/settle      Idempotency-Key
- *
- * The gateway (app/api/v1/[...path]/route.ts) forwards only accept, content-type
- * and authorization today, so it must also forward Idempotency-Key.
- *
- * TODO(step 4): write them once the backend routes exist.
- */
-export {};
+import { api, type Query } from '@/lib/api/client';
+import type {
+  CheckoutHint,
+  DriverEarnings,
+  Payment,
+  PaymentFilters,
+  Reconciliation,
+  Refund,
+  RefundInput,
+  ResolveRefundInput,
+  RiderBalance,
+} from './types';
+
+/** Starts paying my fare (or returns the checkout that is already open). */
+export const startRidePayment = (rideId: number) => api.post<Payment>(`/rides/${rideId}/payment`);
+export const settleDues = () => api.post<Payment>('/drivers/me/dues/settle', {});
+export const confirmPayment = (id: number, status?: CheckoutHint) => api.post<Payment>(`/payments/${id}/confirm`, { status });
+
+export const listMyPayments = (page: number, limit: number) => api.page<Payment>('/payments/my', { page, limit });
+export const getRiderBalance = (cursor?: number) => api.cursor<RiderBalance>('/riders/me/balance', { cursor, limit: 20 });
+export const getDriverEarnings = (cursor?: number) => api.cursor<DriverEarnings>('/drivers/me/earnings', { cursor, limit: 20 });
+
+/** Support and Admin. */
+export const listPayments = (filters: PaymentFilters) => api.page<Payment>('/payments', filters as Query);
+export const getPayment = (id: number) => api.get<Payment>(`/payments/${id}`);
+export const refundPayment = (id: number, input: RefundInput) => api.post<Refund>(`/payments/${id}/refund`, input);
+/** Admin: records what the bKash merchant portal shows for a refund that was left unclear. */
+export const resolveRefund = (refundId: number, input: ResolveRefundInput) =>
+  api.post<Refund>(`/payments/refunds/${refundId}/resolve`, input);
+
+export const listReconciliations = () => api.get<Reconciliation[]>('/payments/reconciliations');
+/** Admin: checks one Dhaka day (YYYY-MM-DD) again now. */
+export const runReconciliation = (date: string) => api.post<Reconciliation>('/payments/reconciliations', { date });

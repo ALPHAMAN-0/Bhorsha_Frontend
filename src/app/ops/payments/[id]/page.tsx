@@ -1,18 +1,27 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
+import { Skeleton } from '@/components/ui/feedback';
+import { OpsPayment } from '@/features/ledger/components/ops-payment';
+import { positiveInt } from '@/lib/query-params';
 
-/**
- * One payment for Support and Admin (GET /payments/{id}): its status, its ledger
- * entries and the RefundDialog.
- *
- * TODO(step 4): read params.id inside <Suspense>; with Cache Components, params are
- * runtime data. TODO(step 5): the refund.
- */
-export default function OpsPaymentPage() {
+export const metadata: Metadata = { title: 'Payment' };
+
+export default function OpsPaymentPage({ params }: PageProps<'/ops/payments/[id]'>) {
   return (
-    <PageHeader
-      title="Payment"
-      description="Not built yet."
-      back={{ href: '/ops/payments', label: 'All payments' }}
-    />
+    <>
+      <PageHeader title="Payment" back={{ href: '/ops/payments', label: 'All payments' }} />
+      {/* params are runtime data, so they are read inside Suspense. */}
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        <PaymentById params={params} />
+      </Suspense>
+    </>
   );
+}
+
+async function PaymentById({ params }: { params: PageProps<'/ops/payments/[id]'>['params'] }) {
+  const id = positiveInt((await params).id);
+  if (!id) notFound();
+  return <OpsPayment id={id} />;
 }

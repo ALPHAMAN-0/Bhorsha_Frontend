@@ -13,8 +13,10 @@ import {
   LayoutDashboard,
   type LucideIcon,
   MapPinned,
-  Route,
   Scale,
+  Siren,
+  Tag,
+  TrafficCone,
   UserRound,
   Users,
 } from 'lucide-react';
@@ -32,34 +34,37 @@ export interface NavItem {
 
 export const NAV: Record<Area, NavItem[]> = {
   rider: [
-    { href: '/rider', label: 'Book a ride', icon: CarTaxiFront },
-    { href: '/rider/share', label: 'Share a ride', icon: Users },
+    { href: '/rider', label: 'Book', icon: CarTaxiFront },
+    { href: '/rider/share', label: 'Share', icon: Users },
     { href: '/rider/rides', label: 'My rides', icon: History },
+    { href: '/rider/payments', label: 'Payments', icon: Banknote },
   ],
+  // Going online, offers, trips and vehicles are in the driver app (Bhorsha_Backend/driver-app).
   driver: [
-    { href: '/driver', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/driver/rides', label: 'My rides', icon: History },
-    { href: '/driver/offers', label: 'Route offers', icon: Route },
-    { href: '/driver/vehicles', label: 'Vehicles', icon: Car },
+    { href: '/driver', label: 'Driver app', icon: Car },
+    { href: '/driver/earnings', label: 'Earnings', icon: Banknote },
   ],
   ops: [
     { href: '/ops', label: 'Overview', icon: LayoutDashboard },
+    { href: '/ops/sos', label: 'SOS', icon: Siren },
     { href: '/ops/live', label: 'Live map', icon: MapPinned },
     { href: '/ops/cases', label: 'Cases', icon: FileText },
     { href: '/ops/dispatch', label: 'Dispatch', icon: GitBranch },
     { href: '/ops/strikes', label: 'Strikes', icon: Gavel },
     { href: '/ops/appeals', label: 'Appeals', icon: Scale },
     { href: '/ops/rides', label: 'Rides', icon: CarFront },
+    { href: '/ops/payments', label: 'Payments', icon: Banknote },
+    { href: '/ops/zones', label: 'Zones & floods', icon: TrafficCone },
     { href: '/ops/audit-logs', label: 'Audit log', icon: History },
     { href: '/ops/users', label: 'Users', icon: Users, adminOnly: true },
-    { href: '/ops/drivers', label: 'Driver checks', icon: BadgeCheck, adminOnly: true },
-    { href: '/ops/fare-rules', label: 'Fare rules', icon: Banknote, adminOnly: true },
+    { href: '/ops/drivers', label: 'Drivers', icon: BadgeCheck, adminOnly: true },
+    { href: '/ops/fare-rules', label: 'Fare rules', icon: Tag, adminOnly: true },
   ],
   account: [
-    { href: '/', label: 'Back to the app', icon: ArrowLeft },
+    { href: '/', label: 'Back', icon: ArrowLeft },
     { href: '/account', label: 'Profile', icon: UserRound },
-    { href: '/account/cases', label: 'Report a problem', icon: Flag },
-    { href: '/account/strikes', label: 'Strikes & appeals', icon: Scale },
+    { href: '/account/cases', label: 'Reports', icon: Flag },
+    { href: '/account/strikes', label: 'Strikes', icon: Scale },
   ],
 };
 

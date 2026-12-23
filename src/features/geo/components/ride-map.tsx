@@ -24,11 +24,14 @@ import { RouteLine } from './route-line';
 export function RideMap({
   pickup,
   dropoff,
+  driver,
   onRoute,
   className,
 }: {
   pickup?: LatLng | null;
   dropoff?: LatLng | null;
+  /** The driver's live position. */
+  driver?: LatLng | null;
   onRoute?: (route: RouteSummary | null) => void;
   className?: string;
 }) {
@@ -61,6 +64,11 @@ export function RideMap({
         {dropoff && (
           <AdvancedMarker position={dropoff} title="Drop-off">
             <Pin background="#e11d48" borderColor="#9f1239" glyphColor="#ffffff" />
+          </AdvancedMarker>
+        )}
+        {driver && (
+          <AdvancedMarker position={driver} title="Your driver" zIndex={1000}>
+            <div className="size-5 rounded-full border-4 border-amber-400 bg-slate-900 shadow-md" />
           </AdvancedMarker>
         )}
         <KeepInView pickup={pickup} dropoff={dropoff} />

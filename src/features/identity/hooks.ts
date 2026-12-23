@@ -1,22 +1,34 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { useHydrated } from '@/components/ui/use-hydrated';
 import {
   createStaff,
   deactivateUser,
   fetchSession,
+  getEmergencyContact,
+  getGender,
   getUser,
   listDrivers,
   listUsers,
   login,
   logout,
   register,
+  listMySuspensions,
+  removeEmergencyContact,
+  requestOtp,
+  resetPassword,
+  saveEmergencyContact,
+  saveGender,
   updateUser,
   verifyDriver,
 } from './api';
-import type { DriverFilters, UpdateUserInput, UserFilters, VerifyDriverInput } from './types';
+import type { DriverFilters, EmergencyContactInput, OtpPurpose, UpdateUserInput, UserFilters, VerifyDriverInput } from './types';
 
 export const identityKeys = {
   session: ['session'] as const,
+  emergencyContact: ['emergency-contact'] as const,
+  gender: ['gender'] as const,
+  suspensions: ['suspensions'] as const,
   users: ['users'] as const,
   userList: (filters: UserFilters) => ['users', 'list', filters] as const,
   user: (id: number) => ['users', id] as const,
@@ -24,9 +36,14 @@ export const identityKeys = {
   driverList: (filters: DriverFilters) => ['drivers', 'list', filters] as const,
 };
 
-/** Who is logged in, from this app's session cookie. */
+/**
+ * Who is logged in, from this app's session cookie. Every page's header reads it first, so the rest of
+ * the page starts as if it were still loading (see useHydrated).
+ */
 export function useSession() {
-  return useQuery({ queryKey: identityKeys.session, queryFn: fetchSession, staleTime: 5 * 60_000 });
+  const hydrated = useHydrated();
+  const { data, isPending, error, refetch } = useQuery({ queryKey: identityKeys.session, queryFn: fetchSession, staleTime: 5 * 60_000 });
+  return hydrated ? { data, isPending, error, refetch } : { data: undefined, isPending: true, error: null, refetch };
 }
 
 export function useLogin() {
@@ -53,8 +70,51 @@ export function useLogout() {
   });
 }
 
+export function useRequestOtp() {
+  return useMutation({
+    mutationFn: ({ phone, purpose }: { phone: string; purpose: OtpPurpose }) => requestOtp(phone, purpose),
+  });
+}
+
 export function useRegister() {
   return useMutation({ mutationFn: register });
+}
+
+export function useResetPassword() {
+  return useMutation({ mutationFn: resetPassword });
+}
+
+export function useEmergencyContact() {
+  return useQuery({ queryKey: identityKeys.emergencyContact, queryFn: getEmergencyContact });
+}
+
+export function useGender(enabled = true) {
+  return useQuery({ queryKey: identityKeys.gender, queryFn: getGender, enabled, staleTime: 5 * 60_000 });
+}
+
+export function useSaveGender() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: saveGender,
+    onSuccess: (view) => queryClient.setQueryData(identityKeys.gender, view),
+  });
+}
+
+export function useMySuspensions() {
+  return useQuery({ queryKey: identityKeys.suspensions, queryFn: listMySuspensions });
+}
+
+/** Saves the contact, or removes it when called with null. */
+export function useSaveEmergencyContact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: EmergencyContactInput | null) => {
+      if (input) return saveEmergencyContact(input);
+      await removeEmergencyContact();
+      return null;
+    },
+    onSuccess: (contact) => queryClient.setQueryData(identityKeys.emergencyContact, contact),
+  });
 }
 
 export function useUsers(filters: UserFilters) {

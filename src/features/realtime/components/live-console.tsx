@@ -12,7 +12,7 @@ import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { GOOGLE_MAPS_API_KEY } from '@/features/geo/config';
 import { cn } from '@/lib/cn';
 import { formatPoint, formatRelative, humanize } from '@/lib/format';
-import { activeRides, hasPosition, isStaleDriver, onlineDrivers } from '../live-state';
+import { activeRides, driverText, hasPosition, isStaleDriver, onlineDrivers } from '../live-state';
 import { type ConnectionStatus, useOpsLive } from '../use-ops-live';
 import { LiveMap } from './live-map';
 import { ApiError } from '@/lib/api/errors';
@@ -210,7 +210,7 @@ export function LiveConsole() {
                     <StatusBadge status={ride.status} />
                   </TD>
                   <TD>{ride.vehicleType ? humanize(ride.vehicleType) : '—'}</TD>
-                  <TD>{ride.driverId ? `#${ride.driverId}` : 'Not assigned'}</TD>
+                  <TD>{driverText(ride)}</TD>
                   <TD>{ride.isShared && ride.seatsFree !== null ? `${ride.seatsFree} free` : '—'}</TD>
                   <TD>{formatRelative(ride.createdAt)}</TD>
                 </tr>

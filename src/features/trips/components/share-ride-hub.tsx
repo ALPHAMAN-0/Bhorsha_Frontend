@@ -3,7 +3,7 @@
 import { ArrowRight, Car, Clock, Navigation, RefreshCw, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button, buttonClass } from '@/components/ui/button';
@@ -11,9 +11,11 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, PageSkeleton, Spinner } from '@/components/ui/feedback';
 import { Field, Select } from '@/components/ui/field';
+import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { formatDateTime, formatKm, formatTk } from '@/lib/format';
+import { clock, useSecondsUntil } from '@/lib/use-seconds-until';
 import { useCreateJoinRequest, useMyJoinRequests, useNearbyOffers, useQuote } from '../hooks';
-import { type NearbyOffer, remainingSeconds } from '../types';
+import { driverLabel, driverName, type NearbyOffer, openInvites } from '../types';
 import { DriverInviteBanner } from './driver-invite-banner';
 import { LivePollIndicator } from './live-poll-indicator';
 import { LocationPicker, type TripSelection } from './location-picker';
@@ -21,18 +23,11 @@ import { LocationPicker, type TripSelection } from './location-picker';
 const FALLBACK_SEARCH_CENTER = { lat: 23.7806, lng: 90.407 };
 
 function LiveCountdownLabel({ expiresAt }: { expiresAt: string }) {
-  const [sec, setSec] = useState(() => remainingSeconds(expiresAt));
-  useEffect(() => {
-    const sync = () => setSec(remainingSeconds(expiresAt));
-    sync();
-    const timer = window.setInterval(sync, 1000);
-    return () => window.clearInterval(timer);
-  }, [expiresAt]);
-
+  const sec = useSecondsUntil(expiresAt);
   return (
     <span className="inline-flex items-center gap-1 font-mono text-xs text-amber-800 tabular-nums">
       <Clock className="size-3.5" aria-hidden />
-      {sec > 0 ? `${sec} s left` : 'Expired'}
+      {sec > 0 ? `${clock(sec)} left` : 'Expired'}
     </span>
   );
 }
@@ -83,11 +78,8 @@ export function ShareRideHub() {
 
   const offers = offersQuery.data ?? [];
   const allRequests = requestsQuery.data ?? [];
-  const activeInvites = allRequests.filter(
-    (r) => r.initiated_by === 'DRIVER' && r.status === 'PENDING' && remainingSeconds(r.expires_at) > 0,
-  );
   const [dismissedIds, setDismissedIds] = useState<number[]>([]);
-  const visibleInvites = activeInvites.filter((inv) => !dismissedIds.includes(inv.id));
+  const visibleInvites = openInvites(allRequests, dismissedIds);
 
   function openJoinDialog(offer: NearbyOffer) {
     joinMutation.reset();
@@ -230,7 +222,7 @@ export function ShareRideHub() {
                         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                           <VehicleIcon className="size-4 text-teal-700" aria-hidden />
                           <span>
-                            Driver #{offer.driver_id} · {offer.vehicle_type}
+                            {driverLabel(offer)} · {VEHICLE_LABEL[offer.vehicle_type]}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500">
@@ -290,14 +282,15 @@ export function ShareRideHub() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-slate-900">
-                        {req.ride_id ? `Ride #${req.ride_id}` : `Offer #${req.route_offer_id}`}
+                        {driverLabel(req)}
                       </span>
                       <StatusBadge status={req.status} />
                       <Badge tone={req.initiated_by === 'DRIVER' ? 'violet' : 'gray'}>
                         {req.initiated_by === 'DRIVER' ? 'Driver invite' : 'Your request'}
                       </Badge>
                       <span className="text-xs text-slate-500">
-                        {req.seats} {req.seats === 1 ? 'seat' : 'seats'} · {formatKm(req.distance_km)}
+                        {req.ride_id ? `Ride #${req.ride_id}` : `Offer #${req.route_offer_id}`} · {req.seats}{' '}
+                        {req.seats === 1 ? 'seat' : 'seats'} · {formatKm(req.distance_km)}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">
@@ -331,7 +324,7 @@ export function ShareRideHub() {
         }}
         title={
           selectedOffer
-            ? `Ask Driver #${selectedOffer.driver_id} to join (${selectedOffer.vehicle_type})`
+            ? `Ask ${driverName(selectedOffer)} to join (${VEHICLE_LABEL[selectedOffer.vehicle_type]})`
             : ''
         }
         footer={

@@ -9,6 +9,7 @@ import { MapsProvider } from '@/features/geo/components/maps-provider';
 import { PlaceSearch } from '@/features/geo/components/place-search';
 import { RideMap } from '@/features/geo/components/ride-map';
 import type { RouteSummary } from '@/features/geo/types';
+import { useMapAreas } from '@/features/flood/hooks';
 import { formatKm } from '@/lib/format';
 import { currentPositionDetailed, distanceKm, type Place } from '@/lib/geo';
 import { reverseGeocode } from '../geocoding';
@@ -112,6 +113,7 @@ export function LocationPicker({
   const onChangeRef = useRef(onChange);
   const reverseCtrlRef = useRef<{ pickup?: AbortController; dropoff?: AbortController }>({});
   const hasMapsKey = Boolean(GOOGLE_MAPS_API_KEY);
+  const areas = useMapAreas(selection.pickup);
 
   useEffect(() => {
     selectionRef.current = selection;
@@ -316,7 +318,7 @@ export function LocationPicker({
               }
               value={selection.dropoff}
               bias={selection.pickup ?? undefined}
-              placeholder="Where to? Search any place worldwide..."
+              placeholder="Where to?"
               disabled={disabled}
               onClear={() => updateEndpoints(selectionRef.current.pickup, null)}
               onSelect={(d) => handleSearchSelect('dropoff', d)}
@@ -367,6 +369,7 @@ export function LocationPicker({
               <DhakaMap
                 pickup={selection.pickup}
                 dropoff={selection.dropoff}
+                areas={areas}
                 interactive={!disabled}
                 focusRequest={focusRequest}
                 onFocusRequest={requestFocus}
@@ -393,12 +396,6 @@ export function LocationPicker({
                     <span className="font-mono font-semibold text-teal-800">
                       {formatKm(selection.distanceKm)}
                     </span>
-                    {selection.durationMin != null && (
-                      <>
-                        <span aria-hidden>·</span>
-                        <span>about {selection.durationMin} min</span>
-                      </>
-                    )}
                   </div>
                   <span className="text-[11px] text-slate-400">
                     {selection.source === 'osrm-road' ? 'Road route distance' : 'Estimated distance'}

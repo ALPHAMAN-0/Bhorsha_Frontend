@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
-import { clearSessionCookies, TOKEN_COOKIE } from '@/lib/auth/cookies';
+import { callBackend, failure, unreachable } from '@/lib/api/backend';
+import { dropAccessToken, TOKEN_COOKIE } from '@/lib/auth/cookies';
 import { readClaims, secondsLeft } from '@/lib/auth/token';
-import { backendUrl } from '@/lib/env';
 import { forbiddenOrigin, isSameOriginRequest } from '@/lib/security/same-origin';
 
 /**
@@ -14,13 +14,6 @@ import { forbiddenOrigin, isSameOriginRequest } from '@/lib/security/same-origin
  * this route again.
  */
 
-function failure(status: number, code: string, message: string) {
-  return Response.json(
-    { success: false, error: { code, message, details: null }, meta: {} },
-    { status, headers: { 'cache-control': 'no-store' } },
-  );
-}
-
 export async function POST(request: Request) {
   // A ticket is minted with the session cookie, so another site must not be able to ask for one.
   if (!isSameOriginRequest(request.headers, new URL(request.url).origin)) return forbiddenOrigin();
@@ -32,25 +25,16 @@ export async function POST(request: Request) {
     return failure(401, 'UNAUTHORIZED', 'Log in again to open the live connection');
   }
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(`${backendUrl()}/api/v1/realtime/ticket`, {
-      method: 'POST',
-      headers: { accept: 'application/json', authorization: `Bearer ${token}` },
-      cache: 'no-store',
-      redirect: 'error',
-    });
-  } catch {
-    return failure(502, 'BACKEND_UNREACHABLE', 'The Bhorsha API is not reachable. Is the backend running?');
-  }
+  const upstream = await callBackend(request, '/realtime/ticket', { method: 'POST', token });
+  if (!upstream) return unreachable();
 
   const json = (await upstream.json().catch(() => null)) as {
     success?: boolean;
     data?: { ticket?: unknown; expiresInSeconds?: unknown };
   } | null;
 
-  // A rejected token is gone for good: drop the cookies, as the gateway does.
-  if (upstream.status === 401) clearSessionCookies(store);
+  // As in the gateway: the browser renews the login after a 401 and asks again.
+  if (upstream.status === 401) dropAccessToken(store);
 
   if (!upstream.ok) {
     // The backend's own error envelope passes through, so the page can show its message.

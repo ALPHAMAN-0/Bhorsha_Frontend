@@ -1,12 +1,14 @@
+import type { Metadata } from 'next';
 import { PageHeader } from '@/components/layout/page-header';
+import { DriverEarningsView } from '@/features/ledger/components/earnings-summary';
 
-/**
- * The driver's earnings and dues (GET /drivers/me/earnings): EarningsSummary,
- * LedgerEntriesTable, and SettleDuesButton while dues are above zero.
- *
- * TODO(step 2): summary and entries. TODO(step 5): settling dues.
- * Add an "Earnings" item to the driver menu in components/layout/nav-config.ts.
- */
+export const metadata: Metadata = { title: 'Earnings' };
+
 export default function DriverEarningsPage() {
-  return <PageHeader title="Earnings" description="Not built yet." />;
+  return (
+    <>
+      <PageHeader title="Earnings" description="What you earned, what you owe, and every entry behind it." />
+      <DriverEarningsView />
+    </>
+  );
 }
