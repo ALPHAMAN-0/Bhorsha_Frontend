@@ -9,7 +9,7 @@ import { forbiddenOrigin, isSameOriginRequest, isStateChanging } from '@/lib/sec
 /**
  * Backend-for-frontend gateway: /api/v1/<path> here = /api/v1/<path> on NestJS.
  *
- * The browser calls this app on its own origin, so the backend needs no CORS.
+ * The browser calls this app on its own origin, so these calls need no CORS.
  * This handler adds the access token from the httpOnly cookie, so page scripts
  * never hold it. The upstream origin is fixed (BACKEND_URL); only the path and
  * query come from the request, so the token cannot be sent anywhere else.
