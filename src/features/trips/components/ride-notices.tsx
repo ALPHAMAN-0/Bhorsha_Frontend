@@ -48,8 +48,8 @@ export function HandoverNotice({ rideId }: { rideId: number }) {
   const seconds = useSecondsUntil(handover.data?.deadline);
   return (
     <Alert tone="warning" title="Your driver's vehicle broke down">
-      We are sending another driver to where you are.
-      {seconds > 0 && ` Someone should take over within ${clock(seconds)}.`} Your fare does not change.
+      We are asking another driver to take you on from where you are, for the same fare.
+      {seconds > 0 && ` If nobody can within ${clock(seconds)}, the ride ends there and you pay only for the part you rode.`}
     </Alert>
   );
 }

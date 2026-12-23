@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
-import type { ChatMessage, JoinRequestView, QuoteResult, RideView, SharePrompt } from '../types';
+import { type ChatMessage, type JoinRequestView, openInvites, type QuoteResult, type RideView, type SharePrompt } from '../types';
 
 const {
   pushMock,
@@ -358,12 +358,28 @@ describe('Rider domain UI flows', () => {
     };
 
     renderWithQuery(<DriverInviteBanner invite={invite} />);
-    expect(screen.getByText(/Driver #5 is going your way/i)).toBeInTheDocument();
+    expect(screen.getByText('A driver is going your way')).toBeInTheDocument();
+    expect(screen.getByText(/Answer in 0:(50|49)/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Accept seat/i }));
     expect(await screen.findByText(/That seat was just taken/i)).toBeInTheDocument();
-    expect(screen.getByText(/409 · Seat no longer available/i)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing was booked/i)).toBeInTheDocument();
     expect(screen.getByText(/Request id req-409-race/i)).toBeInTheDocument();
+  });
+
+  it('offers a driver invite only while the rider can still take it', () => {
+    const invite = {
+      id: 91,
+      initiated_by: 'DRIVER',
+      status: 'PENDING',
+      expires_at: new Date(Date.now() + 50_000).toISOString(),
+    } as JoinRequestView;
+    const mine = { ...invite, id: 92, initiated_by: 'RIDER' } as JoinRequestView;
+    const late = { ...invite, id: 93, expires_at: new Date(Date.now() - 1000).toISOString() } as JoinRequestView;
+
+    expect(openInvites([invite, mine, late], [])).toEqual([invite]);
+    expect(openInvites([invite], [91])).toEqual([]);
+    expect(openInvites(undefined, [])).toEqual([]);
   });
 
   it('lists nearby offers in ShareRideHub and submits valid route_offer_id join payload', async () => {

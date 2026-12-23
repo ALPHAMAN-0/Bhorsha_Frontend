@@ -5,7 +5,7 @@ import { ErrorAlert } from '@/components/ui/alert';
 import { PageSkeleton } from '@/components/ui/feedback';
 import { useSession } from '@/features/identity/hooks';
 import { useMyJoinRequests, useMyRides } from '../hooks';
-import { isRideLiveForRider, remainingSeconds, type RideView } from '../types';
+import { isRideLiveForRider, openInvites, type RideView } from '../types';
 import { ActiveRidePanel } from './active-ride-panel';
 import { BookConfirmFlow } from './book-confirm-flow';
 import { DriverInviteBanner } from './driver-invite-banner';
@@ -37,13 +37,9 @@ export function BookRideWorkspace() {
     ? rides.find((r) => r.id === trackedRideId) ?? trackedInitial
     : liveRide;
 
-  const incomingInvites = (joinRequestsQuery.data ?? []).filter(
-    (req) =>
-      req.initiated_by === 'DRIVER' &&
-      req.status === 'PENDING' &&
-      remainingSeconds(req.expires_at) > 0 &&
-      !dismissedInviteIds.includes(req.id),
-  );
+  // Once a driver has accepted the ride, the API refuses every other seat.
+  const canJoin = !liveRide || liveRide.status === 'REQUESTED';
+  const incomingInvites = canJoin ? openInvites(joinRequestsQuery.data, dismissedInviteIds) : [];
 
   return (
     <div className="space-y-6">

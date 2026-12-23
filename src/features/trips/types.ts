@@ -302,6 +302,17 @@ export function remainingSeconds(iso: string, now = Date.now()): number {
   return Math.max(0, Number.isFinite(diff) ? diff : 0);
 }
 
+/** The invites from drivers that this rider can still answer. */
+export function openInvites(requests: JoinRequestView[] | undefined, dismissed: readonly number[]): JoinRequestView[] {
+  return (requests ?? []).filter(
+    (request) =>
+      request.initiated_by === 'DRIVER' &&
+      request.status === 'PENDING' &&
+      remainingSeconds(request.expires_at) > 0 &&
+      !dismissed.includes(request.id),
+  );
+}
+
 /** Why a ride ended early, for its rider. */
 export const CANCEL_TEXT: Record<RideCancelReason, string> = {
   RIDER_CANCELLED: 'You cancelled this ride.',
