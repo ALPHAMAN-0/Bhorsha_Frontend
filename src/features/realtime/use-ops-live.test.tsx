@@ -5,16 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeRides } from './live-state';
 import { OpsSocketProvider } from './ops-socket';
 import type { OpsLiveSnapshot } from './types';
-import { SNAPSHOT_GAP_MS, useOpsLive } from './use-ops-live';
+import { SNAPSHOT_GAP_MS, SNAPSHOT_REFRESH_OFFLINE_MS, useOpsLive } from './use-ops-live';
 
 const { socket, getOpsLive } = vi.hoisted(() => ({
-  socket: { onConnect: () => {}, onEvent: (() => {}) as (event: string, payload: unknown) => void },
+  socket: { status: 'live', onConnect: () => {}, onEvent: (() => {}) as (event: string, payload: unknown) => void },
   getOpsLive: vi.fn(),
 }));
 vi.mock('./use-live-socket', () => ({
-  useLiveSocket: (_namespace: string, options: typeof socket) => {
+  useLiveSocket: (_namespace: string, options: Pick<typeof socket, 'onConnect' | 'onEvent'>) => {
     Object.assign(socket, options);
-    return { status: 'live', error: null };
+    return { status: socket.status, error: null };
   },
 }));
 vi.mock('./api', () => ({ getOpsLive }));
@@ -29,9 +29,21 @@ const snapshot = (...rideIds: number[]): OpsLiveSnapshot => ({
 const accepted = (rideId: number) => act(() => socket.onEvent('ride:updated', { rideId, status: 'ACCEPTED', version: 1, at }));
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
+function open() {
+  const client = new QueryClient();
+  return renderHook(() => useOpsLive(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <OpsSocketProvider>{children}</OpsSocketProvider>
+      </QueryClientProvider>
+    ),
+  });
+}
+
 describe('useOpsLive', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    socket.status = 'live';
     getOpsLive.mockReset();
   });
   afterEach(() => {
@@ -41,14 +53,7 @@ describe('useOpsLive', () => {
 
   it('reads the details of new rides at once, and those of a busy moment together', async () => {
     getOpsLive.mockResolvedValue(snapshot());
-    const client = new QueryClient();
-    const { result } = renderHook(() => useOpsLive(), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={client}>
-          <OpsSocketProvider>{children}</OpsSocketProvider>
-        </QueryClientProvider>
-      ),
-    });
+    const { result } = open();
     await wait(10);
     expect(getOpsLive).toHaveBeenCalledTimes(1);
 
@@ -73,5 +78,15 @@ describe('useOpsLive', () => {
     act(() => socket.onConnect());
     await wait(10);
     expect(getOpsLive).toHaveBeenCalledTimes(4);
+  });
+
+  it('goes on by itself while there is no live connection', async () => {
+    socket.status = 'reconnecting';
+    getOpsLive.mockResolvedValue(snapshot());
+    const { result } = open();
+    await wait(10);
+    getOpsLive.mockResolvedValue(snapshot(31));
+    await wait(SNAPSHOT_REFRESH_OFFLINE_MS + 100);
+    expect(activeRides(result.current.state).map(({ rideId }) => rideId)).toEqual([31]);
   });
 });

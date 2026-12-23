@@ -9,8 +9,9 @@ import type { DriverLocationEvent, RideUpdatedEvent } from './types';
 
 export type { ConnectionStatus } from './use-live-socket';
 
-/** How often the snapshot is re-read while the socket is live. */
+/** How often the snapshot is re-read while the socket is live, and while it is not. */
 export const SNAPSHOT_REFRESH_MS = 30_000;
+export const SNAPSHOT_REFRESH_OFFLINE_MS = 10_000;
 /** New connections and new rides read it sooner, but at most this often. */
 export const SNAPSHOT_GAP_MS = 2_000;
 
@@ -42,10 +43,9 @@ export function useOpsLive() {
     staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    // A driver going offline sends no event: while the socket is live, re-read
-    // the snapshot so offline drivers leave the map. (Without a live socket the
-    // reconnect already reloads it.)
-    refetchInterval: status === 'live' ? SNAPSHOT_REFRESH_MS : false,
+    // A driver going offline sends no event, so the snapshot is re-read while the socket is live.
+    // Without a socket it is all the page has: the network may block it for as long as the page is open.
+    refetchInterval: status === 'live' ? SNAPSHOT_REFRESH_MS : SNAPSHOT_REFRESH_OFFLINE_MS,
   });
   useEffect(() => {
     refetchRef.current = snapshot.refetch;
