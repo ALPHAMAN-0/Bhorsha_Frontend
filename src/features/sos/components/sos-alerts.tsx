@@ -37,7 +37,7 @@ function OpenAlerts({ officerId }: { officerId: number }) {
   if (alerts.length === 0 && !list.error) return null;
   return (
     // Below the header, which is higher when the menu is in it.
-    <section aria-label="SOS alerts" className="sticky top-29 z-20 mb-6 max-h-[60dvh] space-y-3 overflow-y-auto lg:top-18">
+    <section aria-label="SOS alerts" className="sticky top-29 z-20 mb-6 max-h-[40dvh] space-y-3 overflow-y-auto lg:top-18">
       {alerts.map((sos) => (
         <SosCard key={sos.id} sos={sos} now={now} onSeen={() => markSeen(sos.id)} />
       ))}
