@@ -108,13 +108,13 @@ export function useHandover(rideId: number) {
   return useQuery({ queryKey: tripKeys.handover(rideId), queryFn: () => getHandover(rideId), refetchInterval: 10_000 });
 }
 
-/** Polled even with a live socket: the question lives 60 seconds, and not every API version sends `share:prompt`. */
-export function useSharePrompt(rideId: number, enabled: boolean) {
+/** `ride:updated` brings the question at once; while the socket is down a poll finds it within its 60 seconds. */
+export function useSharePrompt(rideId: number, enabled: boolean, isLive: boolean) {
   return useQuery({
     queryKey: tripKeys.sharePrompt(rideId),
     queryFn: () => getSharePrompt(rideId),
     enabled,
-    refetchInterval: (query) => (query.state.data ? false : 10_000),
+    refetchInterval: (query) => (query.state.data || isLive ? false : 10_000),
   });
 }
 

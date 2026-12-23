@@ -50,7 +50,9 @@ describe('useRideLive', () => {
     socket.options?.onEvent('ride:updated', { rideId: 99, status: 'ACCEPTED', version: 2, at: '' });
     expect(invalidate).not.toHaveBeenCalled();
     socket.options?.onEvent('ride:updated', { rideId: 48, status: 'ACCEPTED', version: 2, at: '' });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: tripKeys.ride(48), exact: true });
+    // The sharing question and the handover hang on this key, so they are read again as well.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: tripKeys.ride(48) });
+    expect(tripKeys.sharePrompt(48).slice(0, 3)).toEqual([...tripKeys.ride(48)]);
   });
 
   it('keeps the last position of the driver', () => {

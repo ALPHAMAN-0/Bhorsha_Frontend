@@ -58,8 +58,8 @@ export function HandoverNotice({ rideId }: { rideId: number }) {
  * The driver asks to open a solo ride for sharing. One question, 60 seconds, and no is free.
  * Stays after a yes, when the ride is shared, to say what the fare is now.
  */
-export function ShareQuestion({ ride }: { ride: RideView }) {
-  const prompt = useSharePrompt(ride.id, !ride.is_shared);
+export function ShareQuestion({ ride, isLive }: { ride: RideView; isLive: boolean }) {
+  const prompt = useSharePrompt(ride.id, !ride.is_shared, isLive);
   const answer = useAnswerSharePrompt(ride.id);
   const question = prompt.data;
   const seconds = useSecondsUntil(question?.status === 'PENDING' ? question.expires_at : null);

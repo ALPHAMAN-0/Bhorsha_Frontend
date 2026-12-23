@@ -5,12 +5,12 @@ import { useLiveSocket } from '@/features/realtime/use-live-socket';
 import type { DriverLocationEvent, RideUpdatedEvent } from '@/features/realtime/types';
 import { getDriverLocation } from './api';
 import { addMessage, tripKeys } from './hooks';
-import type { ChatMessage, DriverLocation, SharePrompt } from './types';
+import type { ChatMessage, DriverLocation } from './types';
 
 /**
  * A ride as it happens, for its rider: the /rider socket says when to read the ride again and
- * brings the driver's position, chat messages and the sharing question into their queries.
- * While it is down (`isLive` false) those queries poll instead.
+ * brings the driver's position and chat messages. While it is down (`isLive` false) the queries
+ * poll instead.
  */
 export function useRideLive(rideId: number | null): { isLive: boolean } {
   const queryClient = useQueryClient();
@@ -25,14 +25,13 @@ export function useRideLive(rideId: number | null): { isLive: boolean } {
     onEvent: (event, payload) => {
       if (rideId === null) return;
       if (event === 'ride:updated' && (payload as RideUpdatedEvent).rideId === rideId) {
-        void queryClient.invalidateQueries({ queryKey: tripKeys.ride(rideId), exact: true });
+        // Also what hangs on the ride: the driver's sharing question comes as this event too.
+        void queryClient.invalidateQueries({ queryKey: tripKeys.ride(rideId) });
       } else if (event === 'driver:location' && (payload as DriverLocationEvent).rideId === rideId) {
         const { driverId, lat, lng, at } = payload as DriverLocationEvent;
         queryClient.setQueryData<DriverLocation>(tripKeys.driverLocation(rideId), { driverId, lat, lng, at });
       } else if (event === 'chat:message' && (payload as ChatMessage).ride_id === rideId) {
         queryClient.setQueryData<ChatMessage[]>(tripKeys.chat(rideId), (known) => addMessage(known, payload as ChatMessage));
-      } else if (event === 'share:prompt' && (payload as SharePrompt).ride_id === rideId) {
-        queryClient.setQueryData(tripKeys.sharePrompt(rideId), payload as SharePrompt);
       }
     },
   });

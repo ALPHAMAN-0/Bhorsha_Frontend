@@ -239,7 +239,7 @@ export function ActiveRidePanel({
           {isSearching && <SearchNotice ride={ride} />}
           {ride.status === 'ARRIVED' && seat?.status === 'CONFIRMED' && <ArrivedNotice seat={seat} />}
           {ride.status === 'AWAITING_HANDOVER' && <HandoverNotice rideId={ride.id} />}
-          {isDriven && ride.vehicle_type !== 'BIKE' && <ShareQuestion ride={ride} />}
+          {isDriven && ride.vehicle_type !== 'BIKE' && <ShareQuestion ride={ride} isLive={isLive} />}
           {isDriven && <DriverCard ride={ride} driver={driver} pickup={seat?.pickup} />}
 
           {/* Pickup PIN card (R4) — strictly from backend's seat.pickup_pin */}
