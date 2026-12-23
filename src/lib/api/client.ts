@@ -130,7 +130,7 @@ export const api = {
   async patch<T>(path: string, body?: unknown): Promise<T> {
     return (await request('PATCH', path, { body }))?.data as T;
   },
-  async delete<T = void>(path: string): Promise<T> {
-    return (await request('DELETE', path))?.data as T;
+  async delete<T = void>(path: string, body?: unknown): Promise<T> {
+    return (await request('DELETE', path, { body }))?.data as T;
   },
 };
