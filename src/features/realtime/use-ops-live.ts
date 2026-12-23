@@ -1,9 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { getOpsLive } from './api';
-import { initialLiveState, liveReducer } from './live-state';
+import { initialLiveState, liveReducer, needsSnapshot } from './live-state';
 import type { DriverLocationEvent, RideUpdatedEvent } from './types';
 import { useLiveSocket } from './use-live-socket';
 
@@ -11,6 +11,8 @@ export type { ConnectionStatus } from './use-live-socket';
 
 /** How often the snapshot is re-read while the socket is live. */
 export const SNAPSHOT_REFRESH_MS = 30_000;
+/** The details of new rides are read together, at most this often. */
+export const DETAILS_GAP_MS = 2_000;
 
 export const opsLiveKey = ['ops', 'live'] as const;
 
@@ -22,13 +24,17 @@ export const opsLiveKey = ['ops', 'live'] as const;
 export function useOpsLive() {
   const [state, dispatch] = useReducer(liveReducer, initialLiveState);
   const refetchRef = useRef<() => unknown>(() => undefined);
+  const readDetails = useThrottled(refetchRef, DETAILS_GAP_MS);
   const { status, error: socketError } = useLiveSocket('ops', {
     onConnect: (_socket, isReconnect) => {
       if (isReconnect) void refetchRef.current();
     },
     onEvent: (event, payload) => {
       if (event === 'driver:location') dispatch({ type: event, event: payload as DriverLocationEvent });
-      else if (event === 'ride:updated') dispatch({ type: event, event: payload as RideUpdatedEvent });
+      else if (event === 'ride:updated') {
+        if (needsSnapshot(state, payload as RideUpdatedEvent)) readDetails();
+        dispatch({ type: event, event: payload as RideUpdatedEvent });
+      }
     },
   });
   const snapshot = useQuery({
@@ -59,4 +65,27 @@ export function useOpsLive() {
     refetch: snapshot.refetch,
     isRefetching: snapshot.isRefetching,
   };
+}
+
+/** Runs it soon, and never more often than every gapMs: the calls in between share one run. */
+function useThrottled(run: { readonly current: () => unknown }, gapMs: number): () => void {
+  const state = useRef<{ timer?: ReturnType<typeof setTimeout>; last: number }>({ last: 0 });
+  useEffect(() => {
+    const held = state.current;
+    return () => {
+      clearTimeout(held.timer);
+      held.timer = undefined;
+    };
+  }, []);
+  return useCallback(() => {
+    const held = state.current;
+    held.timer ??= setTimeout(
+      () => {
+        held.timer = undefined;
+        held.last = Date.now();
+        void run.current();
+      },
+      Math.max(0, held.last + gapMs - Date.now()),
+    );
+  }, [run, gapMs]);
 }
