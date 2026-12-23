@@ -6,13 +6,21 @@ This folder records the significant technical decisions of Bhorsha_Frontend in t
 |-----|-------|--------|------|
 | [0001](0001-use-markdown-architectural-decision-records.md) | Use Markdown Architectural Decision Records | accepted | 2026-12-05 |
 | [0002](0002-use-nextjs-app-router.md) | Use Next.js 16 with the App Router, React 19 and TypeScript 5 | accepted | 2026-11-21 |
-| [0003](0003-backend-for-frontend-session-cookie.md) | Use a backend-for-frontend gateway with the token in an httpOnly cookie | accepted | 2026-11-21 |
+| [0003](0003-backend-for-frontend-session-cookie.md) | Use a backend-for-frontend gateway with the token in an httpOnly cookie | superseded by ADR-0009 | 2026-11-21 |
 | [0004](0004-frontend-holds-no-business-rules.md) | The frontend holds no business rules; the backend decides | accepted | 2026-11-21 |
 | [0005](0005-tanstack-query-for-server-state.md) | Use TanStack Query for server state | accepted | 2026-11-21 |
-| [0006](0006-google-maps-with-known-places-fallback.md) | Use Google Maps for places and routes, with a known-places fallback | accepted | 2026-11-21 |
-| [0007](0007-feature-folders-per-backend-module.md) | Organize feature code in one folder per backend module | accepted | 2026-11-21 |
+| [0006](0006-google-maps-with-known-places-fallback.md) | Use Google Maps for places and routes, with a known-places fallback | superseded by ADR-0008 | 2026-11-21 |
+| [0007](0007-feature-folders-per-backend-module.md) | Organize feature code in one folder per backend module | superseded by ADR-0013 | 2026-11-21 |
+| [0008](0008-openstreetmap-maps-without-a-google-key.md) | Use Leaflet and OpenStreetMap maps when no Google key is set | accepted | 2026-12-03 |
+| [0009](0009-refresh-token-cookies-renewed-by-the-browser.md) | Keep the access and the refresh token in httpOnly cookies, and renew the login from the browser | accepted | 2026-12-24 |
+| [0010](0010-live-socket-with-one-time-tickets.md) | Connect the browser to the API's sockets with a one-time ticket | accepted | 2026-12-08 |
+| [0011](0011-offline-page-only-in-the-service-worker.md) | The service worker keeps only an offline page | accepted | 2026-12-24 |
+| [0012](0012-idempotency-key-with-every-write.md) | Send an idempotency key with every write | accepted | 2026-12-23 |
+| [0013](0013-feature-folders-by-subject.md) | Organize feature code in one folder per subject | accepted | 2026-12-08 |
 
-The dates are the first git evidence of each decision. ADRs 0002 to 0007 were backfilled from the code on 2026-12-05 and converted to MADR on 2026-12-06. The original reasoning was not recorded, so points marked (inferred) in them are reconstructed.
+The dates are the first git evidence of each decision. ADRs 0002 to 0007 were backfilled from the code on 2026-12-05 and converted to MADR on 2026-12-06. The original reasoning was not recorded, so points marked (inferred) in them are reconstructed. ADRs 0008 to 0013 were written on 2026-12-24 from the code.
+
+Older records describe the app at their date. ADR-0002, ADR-0004 and ADR-0005 still hold, but some details have changed since. ADR-0002 talks about placeholder payment pages, for example, and ADR-0004 about a planned fare quote. Both are built now.
 
 [template.md](template.md) is the blank MADR template.
 
