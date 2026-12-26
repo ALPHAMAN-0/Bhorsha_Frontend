@@ -37,7 +37,7 @@ If the location stops for 2 minutes, the API sets the driver offline
 ## Run it
 
 The API must be running first. Its `.env` needs this app's address in two
-places; `bhorsha/.env.example` has both:
+places; `bhorsha/.env.example` in Bhorsha_Backend has both:
 
 ```bash
 CORS_ORIGINS=http://localhost:3001,http://localhost:3003

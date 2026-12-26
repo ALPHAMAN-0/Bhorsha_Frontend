@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   output: 'export',
   trailingSlash: true,
   images: { unoptimized: true },
+  // The web app lies one folder up: without this, Next.js takes its files for ours.
+  turbopack: { root: __dirname },
   // Don't let `next dev` write its own AGENTS.md into the project.
   agentRules: false,
   experimental: { agentUpgrade: false },

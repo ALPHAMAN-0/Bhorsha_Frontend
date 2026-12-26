@@ -13,8 +13,8 @@ This repository is one of three:
 
 | Repository | What it is |
 |---|---|
-| **Bhorsha_Frontend** (this repo) | Next.js web app for riders and the ops console |
-| [Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend) | NestJS 12 REST API (`/api/v1`) and its live sockets, plus the driver app. Its README holds the full Architecture v3.1 document |
+| **Bhorsha_Frontend** (this repo) | Next.js web app for riders and the ops console, and the driver app in [driver-app](driver-app/README.md) |
+| [Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend) | NestJS 12 REST API (`/api/v1`) and its live sockets. Its README holds the full Architecture v3.1 document |
 | [Backend_DB_Bhorsha](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha) | Source of the `siam001/bhorsha-db` Docker image: PostgreSQL 16 with 13 tables, the business rules and demo data |
 
 > **Status:** the rider app, the account pages and the ops console work against the API on `main` of Bhorsha_Backend. Not built: push notifications. Text messages (sign-up codes, the SOS link) stay in the API's log until the API has an SMS gateway. Not tried yet: the Google map with a real key (without one the app uses OpenStreetMap). The site is not hosted yet; see [Hosting](#hosting).
@@ -26,7 +26,7 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 | Name | Role | Branch | Pages and code in this repo |
 |---|---|---|---|
 | Siam Hossain ([@ALPHAMAN-0](https://github.com/ALPHAMAN-0)) | Admin | `siam` | `/login`, `/register`, `/reset-password`, `/account`; `/ops`; `src/features/identity/`, `src/lib/auth/`, `src/proxy.ts` |
-| Sumaiya Akter Roshni ([@sumaiya-akter-roshni](https://github.com/sumaiya-akter-roshni)) | Driver | `roshni` | The driver app, which lives in [Bhorsha_Backend/driver-app](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app); `src/features/fleet/` |
+| Sumaiya Akter Roshni ([@sumaiya-akter-roshni](https://github.com/sumaiya-akter-roshni)) | Driver | `roshni` | The driver app, in [driver-app](driver-app/README.md); `src/features/fleet/` |
 | Numman ([@Numman07](https://github.com/Numman07)) | Rider | `numman` | `/rider`, `/rider/share`, `/rider/rides`, `/ops/rides`; `src/features/trips/`, `src/features/safety/` |
 | Anyka | Support | `anyka` | |
 
