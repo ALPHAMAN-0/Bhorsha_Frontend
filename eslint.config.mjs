@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // An app of its own, with its own lint and CI job:
     "driver-app/**",
+    "nasrin-app/**",
   ]),
 ]);
 
