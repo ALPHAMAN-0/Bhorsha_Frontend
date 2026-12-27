@@ -4,5 +4,5 @@
  * Without it, development falls back to the backend's default port.
  */
 export const API_ORIGIN = (
-  process.env.NEXT_PUBLIC_API_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3002')
+  process.env.NEXT_PUBLIC_API_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000')
 ).replace(/\/+$/, '');

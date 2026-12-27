@@ -8,8 +8,8 @@ Start the backend, then copy `.env.example` to `.env.local`. The backend reposit
 
 ```powershell
 cd support-app
-pnpm install
-pnpm dev
+npx --yes pnpm@12.16.1 install --frozen-lockfile
+npm run dev
 ```
 
 Open `http://localhost:3004`. The supported routes are `/ops/sos`, `/ops/cases`, `/ops/cases/[id]`, `/ops/appeals`, `/ops/strikes`, `/ops/audit-logs`, and `/ops/support`.

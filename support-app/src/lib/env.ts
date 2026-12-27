@@ -6,5 +6,5 @@ import 'server-only';
  * thing the browser opens itself is the live connection (features/realtime/config.ts).
  */
 export function backendUrl(): string {
-  return (process.env.BACKEND_URL ?? 'http://localhost:3002').replace(/\/+$/, '');
+  return (process.env.BACKEND_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 }
