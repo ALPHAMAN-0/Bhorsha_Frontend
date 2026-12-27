@@ -10,8 +10,8 @@ import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { Field, Select } from '@/components/ui/field';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { useSession } from '@/features/identity/hooks';
-import { useCases } from '@nasrin/features/cases/hooks';
-import { CASE_STATUSES, type CaseStatus, type SupportCase } from '@nasrin/features/cases/types';
+import { useCases } from '@/features/cases/hooks';
+import { CASE_STATUSES, type CaseStatus, type SupportCase } from '@/features/cases/types';
 import { formatRelative, humanize } from '@/lib/format';
 
 type StatusFilter = 'ALL' | CaseStatus;

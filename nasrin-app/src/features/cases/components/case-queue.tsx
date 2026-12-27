@@ -20,9 +20,9 @@ import {
   mayHaveMore,
   nextLimit,
   parseCaseFilters,
-} from '../filters';
-import { useCases } from '../hooks';
-import { CASE_STATUSES, CASE_TYPES, type CaseStatus, type CaseType } from '../types';
+} from '@/features/cases/filters';
+import { useCases } from '@/features/cases/hooks';
+import { CASE_STATUSES, CASE_TYPES, type CaseStatus, type CaseType } from '@/features/cases/types';
 
 export function CaseQueue() {
   const router = useRouter();

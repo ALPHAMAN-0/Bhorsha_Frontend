@@ -11,7 +11,7 @@ type Layout = 'row' | 'column';
 /** The links of one area. Without `pathname` (the Suspense fallback) nothing is highlighted. */
 export function NavLinks({ area, layout, pathname }: { area: Area; layout: Layout; pathname?: string }) {
   const role = useRole();
-  const items = NAV[area].filter((item) => (!item.adminOnly || role === 'ADMIN') && (!item.supportOnly || role === 'SUPPORT'));
+  const items = NAV[area].filter((item) => !item.adminOnly || role === 'ADMIN');
   const current = pathname ? activeHref(items, pathname) : undefined;
 
   return (

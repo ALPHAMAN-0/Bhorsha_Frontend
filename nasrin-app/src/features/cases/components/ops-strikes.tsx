@@ -16,10 +16,10 @@ import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { UserRef } from '@/features/ops/user-ref';
 import { UserSuspensions } from '@/features/users/components/user-suspensions';
 import { formatDateTime } from '@/lib/format';
-import { MAX_ROWS } from '../api';
-import { useRevokeStrike, useStrikes, useUpdateStrike } from '../hooks';
-import { expiryFromDay, latestExpiry, parseStrikeFilters, strikeFiltersToSearch, strikeState } from '../strikes';
-import { type Strike, STRIKE_STATUSES } from '../types';
+import { MAX_ROWS } from '@/features/cases/api';
+import { useRevokeStrike, useStrikes, useUpdateStrike } from '@/features/cases/hooks';
+import { expiryFromDay, latestExpiry, parseStrikeFilters, strikeFiltersToSearch, strikeState } from '@/features/cases/strikes';
+import { type Strike, STRIKE_STATUSES } from '@/features/cases/types';
 
 export function OpsStrikes() {
   const [filters, change] = useUrlFilters(parseStrikeFilters, strikeFiltersToSearch);

@@ -12,16 +12,16 @@ import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { useSession } from '@/features/identity/hooks';
 import { ApiError } from '@/lib/api/errors';
 import { formatDateTime, formatTk, humanize } from '@/lib/format';
-import { evidencePackUrl } from '../evidence';
+import { evidencePackUrl } from '@/features/cases/evidence';
 import {
   useCase,
   useCaseLogs,
   useCreateStrike,
   useStrikesOfUser,
   useUpdateCase,
-} from '../hooks';
-import { CLOSED_CASE_STATUSES, type CaseLogEntry, type CaseStatus, type SupportCase } from '../types';
-import { CaseEvidence } from './case-evidence';
+} from '@/features/cases/hooks';
+import { CLOSED_CASE_STATUSES, type CaseLogEntry, type CaseStatus, type SupportCase } from '@/features/cases/types';
+import { CaseEvidence } from '@/features/cases/components/case-evidence';
 
 /**
  * A success message that takes focus when it appears. After an action the button

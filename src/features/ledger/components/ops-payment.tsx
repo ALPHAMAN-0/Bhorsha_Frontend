@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { StatusBadge } from '@/components/ui/badge';
@@ -12,6 +11,7 @@ import { Field, Input, Segmented, Textarea } from '@/components/ui/field';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { useRole } from '@/features/identity/use-role';
 import { formatDateTime, formatTk } from '@/lib/format';
+import { nasrinAppUrl } from '@/lib/nasrin-app';
 import { refundableTk } from '../filters';
 import { usePayment, useResolveRefund } from '../hooks';
 import type { Payment, Refund } from '../types';
@@ -109,9 +109,9 @@ function Refunds({ payment }: { payment: Payment }) {
                   {refund.caseId && (
                     <>
                       {' '}
-                      <Link href={`/ops/cases/${refund.caseId}`} className="text-teal-800 underline underline-offset-2">
+                      <a href={nasrinAppUrl(`/ops/cases/${refund.caseId}`)} target="_blank" rel="noreferrer" className="text-teal-800 underline underline-offset-2">
                         Case #{refund.caseId}
-                      </Link>
+                      </a>
                     </>
                   )}
                   {refund.afterSettlement && <p className="text-xs text-slate-500">After the drop-off: the driver gives a part back.</p>}

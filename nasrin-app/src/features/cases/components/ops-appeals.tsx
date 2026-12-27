@@ -13,10 +13,10 @@ import { ListState } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { UserRef } from '@/features/ops/user-ref';
 import { formatDateTime } from '@/lib/format';
-import { MAX_ROWS } from '../api';
-import { useAppeals, useDecideAppeal } from '../hooks';
-import { appealBlock, type AppealFilters, appealFiltersToSearch, parseAppealFilters, strikeState } from '../strikes';
-import type { AppealWithStrike } from '../types';
+import { MAX_ROWS } from '@/features/cases/api';
+import { useAppeals, useDecideAppeal } from '@/features/cases/hooks';
+import { appealBlock, type AppealFilters, appealFiltersToSearch, parseAppealFilters, strikeState } from '@/features/cases/strikes';
+import type { AppealWithStrike } from '@/features/cases/types';
 
 const TABS: ReadonlyArray<{ value: AppealFilters['status']; label: string }> = [
   { value: 'PENDING', label: 'Waiting' },
