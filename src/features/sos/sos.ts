@@ -1,4 +1,3 @@
-import type { Tone } from '@/components/ui/badge';
 import { VEHICLE_LABEL, type VehicleType } from '@/features/fleet/types';
 import { formatRelative, humanize } from '@/lib/format';
 import type { LatLng } from '@/lib/geo';
@@ -50,18 +49,20 @@ export function placeText(position: Sos['position'], now: number): string {
 /** Google Maps, because it opens as an app on a phone and can give directions. */
 export const mapUrl = ({ lat, lng }: LatLng): string => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
+export type DeliveryTone = 'green' | 'amber' | 'red' | 'gray';
+
 /** Whether the email to the safety inbox and the text message to the emergency contact went out. */
-export function deliveries({ email_status, sms_status, sms_to }: Pick<Sos, 'email_status' | 'sms_status' | 'sms_to'>): Array<{ text: string; tone: Tone }> {
+export function deliveries({ email_status, sms_status, sms_to }: Pick<Sos, 'email_status' | 'sms_status' | 'sms_to'>): Array<{ text: string; tone: DeliveryTone }> {
   const sms = sms_to ? `SMS to ${sms_to}` : 'SMS';
   return [
-    { PENDING: { text: 'Email on its way', tone: 'amber' }, SENT: { text: 'Email sent', tone: 'green' }, FAILED: { text: 'Email failed', tone: 'red' } }[email_status],
+    { PENDING: { text: 'Email on its way', tone: 'amber' as const }, SENT: { text: 'Email sent', tone: 'green' as const }, FAILED: { text: 'Email failed', tone: 'red' as const } }[email_status],
     {
-      PENDING: { text: `${sms} on its way`, tone: 'amber' },
-      SENT: { text: `${sms} sent`, tone: 'green' },
-      FAILED: { text: `${sms} failed`, tone: 'red' },
-      NO_CONTACT: { text: 'No emergency contact to text', tone: 'gray' },
+      PENDING: { text: `${sms} on its way`, tone: 'amber' as const },
+      SENT: { text: `${sms} sent`, tone: 'green' as const },
+      FAILED: { text: `${sms} failed`, tone: 'red' as const },
+      NO_CONTACT: { text: 'No emergency contact to text', tone: 'gray' as const },
     }[sms_status],
-  ] as Array<{ text: string; tone: Tone }>;
+  ];
 }
 
 const seenKey = (officerId: number) => `bhorsha.sos.seen.${officerId}`;
