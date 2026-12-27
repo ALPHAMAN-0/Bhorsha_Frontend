@@ -4,7 +4,7 @@ The SOS, case, strike, appeal, audit and assigned-case pages live here as a sepa
 
 ## Run it
 
-Start the backend, then copy `.env.example` to `.env.local` and set `WEB_GATEWAY_SECRET` to the value configured in the backend. Add `http://localhost:3004` to the backend's `CORS_ORIGINS` so the live socket can connect.
+Start the backend, then copy `.env.example` to `.env.local`. The backend repository defaults to `http://localhost:3000`; update `BACKEND_URL` and `NEXT_PUBLIC_API_ORIGIN` if it runs elsewhere. Add `http://localhost:3004` to the backend's `CORS_ORIGINS` so the live socket can connect. If you configure `WEB_GATEWAY_SECRET`, use the same value in both apps.
 
 ```powershell
 cd support-app
