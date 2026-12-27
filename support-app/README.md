@@ -1,6 +1,6 @@
 # Bhorsha Support App
 
-The SOS, case, strike, appeal, audit and assigned-case pages live here as a separate Next.js app. Shared UI, session, API gateway and domain types are imported from the parent web app; support routes and feature components stay under this folder.
+The SOS, case, strike, appeal, audit and assigned-case pages live here as a separate Next.js app. Its routes, UI components, session and API gateway code, and support domain modules are all under this folder; the app does not resolve source imports from the parent web app.
 
 ## Run it
 

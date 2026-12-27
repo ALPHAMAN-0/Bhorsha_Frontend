@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/layout/page-header';
-import { SupportWorkspace } from '@nasrin/features/support/components/support-workspace';
+import { SupportWorkspace } from '@support/features/support/components/support-workspace';
 
 export const metadata: Metadata = { title: 'My support cases' };
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/feedback';
-import { CaseQueue } from '@nasrin/features/cases/components/case-queue';
+import { CaseQueue } from '@support/features/cases/components/case-queue';
 
 export const metadata: Metadata = { title: 'Cases' };
 

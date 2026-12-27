@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/feedback';
-import { OpsAppeals } from '@nasrin/features/cases/components/ops-appeals';
+import { OpsAppeals } from '@support/features/cases/components/ops-appeals';
 
 export const metadata: Metadata = { title: 'Appeals' };
 

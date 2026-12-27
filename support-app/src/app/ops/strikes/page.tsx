@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/feedback';
-import { OpsStrikes } from '@nasrin/features/cases/components/ops-strikes';
+import { OpsStrikes } from '@support/features/cases/components/ops-strikes';
 
 export const metadata: Metadata = { title: 'Strikes' };
 

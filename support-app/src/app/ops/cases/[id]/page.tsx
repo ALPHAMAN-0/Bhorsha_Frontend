@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/feedback';
-import { CaseDetail } from '@nasrin/features/cases/components/case-detail';
+import { CaseDetail } from '@support/features/cases/components/case-detail';
 
 export const metadata: Metadata = { title: 'Case' };
 

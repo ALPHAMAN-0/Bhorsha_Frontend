@@ -4,10 +4,10 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   agentRules: false,
   turbopack: {
-    root: path.resolve(__dirname, '..'),
+    root: path.resolve(__dirname),
     rules: {
       '*.css': {
-        loaders: [{ loader: '@tailwindcss/turbopack', options: { base: path.resolve(__dirname, '..') } }],
+        loaders: [{ loader: '@tailwindcss/turbopack', options: { base: path.resolve(__dirname) } }],
         as: '*.css',
       },
     },

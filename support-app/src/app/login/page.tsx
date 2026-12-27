@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { OpsLoginForm } from '@nasrin/components/ops-login-form';
+import { OpsLoginForm } from '@support/components/ops-login-form';
 
 export const metadata: Metadata = { title: 'Log in' };
 

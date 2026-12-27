@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/feedback';
-import { SosList } from '@nasrin/features/sos/components/sos-list';
+import { SosList } from '@support/features/sos/components/sos-list';
 
 export const metadata: Metadata = { title: 'SOS alerts' };
 
