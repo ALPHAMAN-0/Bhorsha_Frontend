@@ -13,7 +13,6 @@ import { ConfirmDialog } from '@/features/ops/confirm-dialog';
 import { DAY_MS } from '@/features/ops/dates';
 import { ROLE_LABEL } from '@/lib/auth/roles';
 import { formatDateTime } from '@/lib/format';
-import { nasrinAppUrl } from '@/lib/nasrin-app';
 import { assignableRoles, userChanges } from '../filters';
 import { UserStatusBadge } from './user-status-badge';
 import { UserSuspensions } from './user-suspensions';
@@ -89,7 +88,7 @@ function Account({ user }: { user: User }) {
               Papers and verification
             </ButtonLink>
           )}
-          <ButtonLink href={nasrinAppUrl(`/ops/strikes?userId=${user.id}`)} variant="secondary" size="sm" target="_blank" rel="noreferrer">
+          <ButtonLink href={`/ops/strikes?userId=${user.id}`} variant="secondary" size="sm">
             Strikes
           </ButtonLink>
         </div>
