@@ -13,6 +13,7 @@ const PAGE_TEXT: Record<string, string> = {
   '/ops/sos': 'People who asked for help.',
   '/ops/live': 'Online drivers and active rides, updating live.',
   '/ops/cases': 'Complaints to assign, review and resolve.',
+  '/ops/support': 'Cases assigned to you, ready for review.',
   '/ops/dispatch': 'Who was offered which ride, and what they answered.',
   '/ops/strikes': 'Strikes of riders and drivers. Change one, or take it back.',
   '/ops/appeals': 'Strikes that someone does not accept. Decide who is right.',
@@ -27,7 +28,7 @@ const PAGE_TEXT: Record<string, string> = {
 
 /** The pages of the menu, with what each is for. */
 export const opsPages = (role: Role | undefined) =>
-  NAV.ops.filter(({ href, adminOnly }) => href !== '/ops' && (!adminOnly || role === 'ADMIN')).map((item) => ({ ...item, text: PAGE_TEXT[item.href] }));
+  NAV.ops.filter(({ href, adminOnly, supportOnly }) => href !== '/ops' && (!adminOnly || role === 'ADMIN') && (!supportOnly || role === 'SUPPORT')).map((item) => ({ ...item, text: PAGE_TEXT[item.href] }));
 
 export function OpsTiles() {
   const role = useRole();

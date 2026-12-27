@@ -15,6 +15,7 @@ import {
   MapPinned,
   Scale,
   Siren,
+  Headset,
   Tag,
   TrafficCone,
   UserRound,
@@ -30,6 +31,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Shown to Admins only; Support Officers get 403 from these endpoints. */
   adminOnly?: boolean;
+  /** Shown to support officers only. */
+  supportOnly?: boolean;
 }
 
 export const NAV: Record<Area, NavItem[]> = {
@@ -49,6 +52,7 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/ops/sos', label: 'SOS', icon: Siren },
     { href: '/ops/live', label: 'Live map', icon: MapPinned },
     { href: '/ops/cases', label: 'Cases', icon: FileText },
+    { href: '/ops/support', label: 'My support', icon: Headset, supportOnly: true },
     { href: '/ops/dispatch', label: 'Dispatch', icon: GitBranch },
     { href: '/ops/strikes', label: 'Strikes', icon: Gavel },
     { href: '/ops/appeals', label: 'Appeals', icon: Scale },
