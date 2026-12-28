@@ -1,46 +1,76 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { ErrorAlert } from '@/components/ui/alert';
-import { Skeleton } from '@/components/ui/feedback';
-import { CaseEvidence } from '@/features/cases/components/case-evidence';
-import { CaseActions } from '@/features/cases/components/case-actions';
-import { CaseFacts } from '@/features/cases/components/case-facts';
-import { CaseLog } from '@/features/cases/components/case-log';
-import { CaseStrikes } from '@/features/cases/components/case-strikes';
 import { useCase } from '@/features/cases/hooks';
-import { CLOSED_CASE_STATUSES } from '@/features/cases/types';
+import type { SupportCase } from '@/features/cases/types';
+import { useUser } from '@/features/identity/hooks';
 import { ApiError } from '@/lib/api/errors';
+import { humanize } from '@/lib/format';
+import { ErrorAlert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/feedback';
+import { PageHeader } from '@/components/layout/page-header';
+import { CaseDecision } from './case-decision';
+import { CaseEvidence } from './case-evidence';
+import { CaseLog } from './case-log';
+import { CaseNotes } from './case-notes';
+import { CaseReport } from './case-report';
+import { CaseStrikes } from './case-strikes';
+import { SubjectHistory } from './subject-history';
 
-export function CaseDetail({ id }: { id: number }) {
-  const { data: item, error, isPending, refetch } = useCase(id);
+export type CasePreviewData = {
+  item: SupportCase;
+  reporterName: string;
+  subjectName: string;
+  noteLines: Array<{ by: string; time: string; text: string }>;
+  profile: { trust: string; finishedRides: string; overchargeCases: string };
+};
 
-  if (isPending) {
-    return (
-      <div className="space-y-4" aria-busy>
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-32 w-full" />
-      </div>
-    );
+export function CaseDetail({ id, previewData }: { id: number; previewData?: CasePreviewData }) {
+  const query = useCase(id, !previewData);
+  const item = previewData?.item ?? query.data;
+  const reporterQuery = useUser(item?.reporter_id ?? 0, !!item && !previewData);
+  const subjectQuery = useUser(item?.subject_id ?? 0, !!item?.subject_id && !previewData);
+
+  if (!previewData && query.isPending) return <DetailLoading />;
+  if (!item) {
+    const missing = query.error instanceof ApiError && query.error.status === 404;
+    return <div className="space-y-3"><ErrorAlert error={query.error} title={missing ? 'Case not found' : 'Could not load this case'} />{!missing && <Button variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}</div>;
   }
 
-  if (error || !item) {
-    const missing = error instanceof ApiError && error.status === 404;
-    return (
-      <div className="space-y-3">
-        <ErrorAlert error={error} title={missing ? 'Case not found' : 'Could not load the case'} />
-        {!missing && <Button variant="secondary" onClick={() => void refetch()}>Try again</Button>}
-      </div>
-    );
-  }
+  const reporterName = previewData?.reporterName ?? reporterQuery.data?.fullName ?? `User #${item.reporter_id}`;
+  const subjectName = previewData?.subjectName ?? subjectQuery.data?.fullName ?? (item.subject_id ? `User #${item.subject_id}` : 'No person named');
+  const shortDescription = item.description.split(/[.!?]/, 1)[0]?.trim() || humanize(item.type);
+  const displayTitle = item.type === 'OVERCHARGE' ? 'asked for extra money' : shortDescription.toLowerCase();
 
   return (
-    <div className="space-y-6">
-      <CaseFacts item={item} />
-      <CaseEvidence caseId={item.id} canAdd={!CLOSED_CASE_STATUSES.includes(item.status)} />
-      <CaseActions item={item} />
-      <CaseStrikes item={item} />
-      <CaseLog id={item.id} />
-    </div>
+    <>
+      <PageHeader
+        title={`Case ${item.id}: ${displayTitle}`}
+        description={`Reported by ${reporterName} ${previewData ? 'today at 09:12' : `on ${new Date(item.created_at).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })}`}`}
+        back={{ href: '/ops/cases', label: 'Cases' }}
+      />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]">
+        <div className="space-y-4">
+          <CaseReport item={item} reporterName={reporterName} subjectName={subjectName} preview={!!previewData} />
+          <CaseNotes initialNotes={previewData?.noteLines ?? []} />
+        </div>
+        <div className="space-y-4">
+          <CaseDecision item={item} preview={!!previewData} />
+          <SubjectHistory item={item} subjectName={subjectName} profile={previewData?.profile} preview={!!previewData} />
+        </div>
+      </div>
+      {!previewData && <details className="mt-4 rounded-xl border border-slate-200 bg-white shadow-xs">
+        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-slate-800">Evidence, strikes and activity log</summary>
+        <div className="space-y-4 border-t border-slate-100 p-4">
+          <CaseEvidence caseId={item.id} canAdd={!['UPHELD', 'DISMISSED', 'WITHDRAWN'].includes(item.status)} />
+          <CaseStrikes item={item} />
+          <CaseLog id={item.id} />
+        </div>
+      </details>}
+    </>
   );
+}
+
+function DetailLoading() {
+  return <div className="space-y-4" aria-busy><Skeleton className="h-12 w-2/3" /><div className="grid gap-4 xl:grid-cols-[1.65fr_0.95fr]"><Skeleton className="h-80 w-full" /><Skeleton className="h-80 w-full" /></div></div>;
 }

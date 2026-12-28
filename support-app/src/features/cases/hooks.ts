@@ -30,8 +30,8 @@ export function useCases(filters: CaseFilters, enabled = true) {
   return useQuery({ queryKey: caseKeys.list(query), queryFn: () => listCases(query), placeholderData: keepPreviousData, enabled });
 }
 
-export function useCase(id: number) {
-  return useQuery({ queryKey: caseKeys.one(id), queryFn: () => getCase(id) });
+export function useCase(id: number, enabled = true) {
+  return useQuery({ queryKey: caseKeys.one(id), queryFn: () => getCase(id), enabled });
 }
 
 export function useCaseLogs(id: number, all: boolean, limit = 200) {

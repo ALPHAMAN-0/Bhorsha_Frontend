@@ -126,8 +126,8 @@ export function useUsers(filters: UserFilters, enabled = true) {
   });
 }
 
-export function useUser(id: number) {
-  return useQuery({ queryKey: identityKeys.user(id), queryFn: () => getUser(id) });
+export function useUser(id: number, enabled = true) {
+  return useQuery({ queryKey: identityKeys.user(id), queryFn: () => getUser(id), enabled });
 }
 
 export function useCreateStaff() {
