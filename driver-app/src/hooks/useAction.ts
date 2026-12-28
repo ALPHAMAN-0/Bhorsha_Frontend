@@ -7,9 +7,15 @@ export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** Resolves to true when the action went through. A second tap meanwhile does nothing. */
+  /**
+   * Resolves to true when the action went through. A second tap meanwhile does nothing.
+   * `place` may show the refusal somewhere else: it returns true when it did.
+   */
   const run = useCallback(
-    async (action: () => Promise<unknown>): Promise<boolean> => {
+    async (
+      action: () => Promise<unknown>,
+      place?: (refusal: unknown) => boolean,
+    ): Promise<boolean> => {
       if (running.current) {
         return false;
       }
@@ -20,7 +26,9 @@ export function useAction() {
         await action();
         return true;
       } catch (err) {
-        setError(messageOf(err));
+        if (!place?.(err)) {
+          setError(messageOf(err));
+        }
         return false;
       } finally {
         running.current = false;
