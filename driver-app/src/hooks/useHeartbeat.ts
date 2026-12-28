@@ -48,6 +48,10 @@ export function useHeartbeat({
     latest.current = point;
   }, [point]);
 
+  const lastBeat = useRef(0);
+  /** With the screen off the interval below runs late, so there each new location brings its own. */
+  const beatIfDue = useRef(() => {});
+
   const watching = (sending || wanted) && !demoPoint;
   useEffect(() => {
     if (!watching) {
@@ -56,8 +60,12 @@ export function useHeartbeat({
     return watchPosition({
       background: sending,
       onFix: (fix) => {
+        latest.current = fix;
         setGps(fix);
         setGpsError(null);
+        if (document.hidden) {
+          beatIfDue.current();
+        }
       },
       onError: setGpsError,
     });
@@ -72,6 +80,7 @@ export function useHeartbeat({
       return;
     }
     clearTimeout(again.current);
+    lastBeat.current = Date.now();
     try {
       const profile = await send(current);
       serverClock.sync(profile.lastLocationAt);
@@ -86,6 +95,15 @@ export function useHeartbeat({
     }
   }, [send]);
 
+  const everyMs = onTrip ? TRIP_EVERY_MS : IDLE_EVERY_MS;
+  useEffect(() => {
+    beatIfDue.current = () => {
+      if (sending && Date.now() - lastBeat.current >= everyMs) {
+        void beat();
+      }
+    };
+  }, [sending, everyMs, beat]);
+
   const hasPoint = point !== null;
   // Now, not at the next turn: after a ride the API offers the next one only to a driver it has
   // heard from since.
@@ -94,10 +112,7 @@ export function useHeartbeat({
       void beat();
     }
   }, [sending, hasPoint, onTrip, demoPoint, beat]);
-  useInterval(
-    () => void beat(),
-    sending ? (onTrip ? TRIP_EVERY_MS : IDLE_EVERY_MS) : null,
-  );
+  useInterval(() => void beat(), sending ? everyMs : null);
 
   const shown = useMemo(
     () => point && { lat: point.lat, lng: point.lng },
