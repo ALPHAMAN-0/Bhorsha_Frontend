@@ -30,6 +30,19 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 | Numman ([@Numman07](https://github.com/Numman07)) | Rider | `numman` | `/rider`, `/rider/share`, `/rider/rides`, `/ops/rides`; `src/features/trips/`, `src/features/safety/` |
 | Anyka | Support | `anyka` | |
 
+## Contributors
+
+Everyone who wrote code in this repository. The [contributors graph](https://github.com/ALPHAMAN-0/Bhorsha_Frontend/graphs/contributors) shows who did how much, and when.
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/ALPHAMAN-0"><img src="https://github.com/ALPHAMAN-0.png?size=160" width="80" height="80" alt=""><br>Siam Hossain</a></td>
+    <td align="center"><a href="https://github.com/sumaiya-akter-roshni"><img src="https://github.com/sumaiya-akter-roshni.png?size=160" width="80" height="80" alt=""><br>Sumaiya Akter Roshni</a></td>
+    <td align="center"><a href="https://github.com/MahbubaNasrin-54976"><img src="https://github.com/MahbubaNasrin-54976.png?size=160" width="80" height="80" alt=""><br>Mahbuba Nasrin</a></td>
+    <td align="center"><a href="https://github.com/Numman07"><img src="https://github.com/Numman07.png?size=160" width="80" height="80" alt=""><br>Numman</a></td>
+  </tr>
+</table>
+
 ## Features
 
 **For riders**
