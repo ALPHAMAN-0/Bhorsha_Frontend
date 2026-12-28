@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, messageOf } from '@/lib/api';
 import { serverClock } from '@/lib/clock';
+import { type Fix, watchPosition } from '@/lib/position';
 import type { DriverProfile, Point } from '@/lib/types';
 import { useInterval } from './useInterval';
 
@@ -28,12 +29,6 @@ interface Options {
   send: (point: Point & { accuracyM?: number }) => Promise<DriverProfile>;
 }
 
-const GPS_ERRORS: Record<number, string> = {
-  1: 'Location is blocked. Allow it for this app in your phone settings.',
-  2: 'Your phone cannot find its location. Move to open sky.',
-  3: 'Your phone is slow to find its location. Move to open sky.',
-};
-
 /** Follows the phone's GPS and sends the location to the API while the driver works. */
 export function useHeartbeat({
   sending,
@@ -42,7 +37,7 @@ export function useHeartbeat({
   demoPoint,
   send,
 }: Options): Heartbeat {
-  const [gps, setGps] = useState<(Point & { accuracyM: number }) | null>(null);
+  const [gps, setGps] = useState<Fix | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [lastSentAt, setLastSentAt] = useState<Date | null>(null);
@@ -58,24 +53,15 @@ export function useHeartbeat({
     if (!watching) {
       return;
     }
-    if (!('geolocation' in navigator)) {
-      setGpsError('This phone has no location.');
-      return;
-    }
-    const watch = navigator.geolocation.watchPosition(
-      ({ coords }) => {
-        setGps({
-          lat: coords.latitude,
-          lng: coords.longitude,
-          accuracyM: Math.round(coords.accuracy),
-        });
+    return watchPosition({
+      background: sending,
+      onFix: (fix) => {
+        setGps(fix);
         setGpsError(null);
       },
-      (error) => setGpsError(GPS_ERRORS[error.code] ?? error.message),
-      { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
-    );
-    return () => navigator.geolocation.clearWatch(watch);
-  }, [watching]);
+      onError: setGpsError,
+    });
+  }, [watching, sending]);
 
   const again = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(again.current), []);
