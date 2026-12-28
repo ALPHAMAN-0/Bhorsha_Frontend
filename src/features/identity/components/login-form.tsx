@@ -1,6 +1,5 @@
 'use client';
 
-import { KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState, useSyncExternalStore } from 'react';
@@ -64,7 +63,7 @@ export function LoginForm() {
   }
 
   return (
-    <AuthFrame icon={KeyRound} title="Log in to Bhorsha" description="Riders, drivers and staff use the same login.">
+    <AuthFrame title="Log in to Bhorsha" description="Riders, drivers and staff use the same login.">
       {expired && (
         <Alert tone="warning" title={reason ?? 'Your login has ended'}>
           Please log in again to continue.

@@ -10,7 +10,7 @@ describe('the tiles of the ops home', () => {
   });
 
   it('show a Support Officer only the pages that they may open, also while the role is not known', () => {
-    expect(hrefs('ADMIN').filter((href) => !hrefs('SUPPORT').includes(href))).toEqual(['/ops/users', '/ops/drivers', '/ops/fare-rules']);
+    expect(hrefs('ADMIN').filter((href) => !hrefs('SUPPORT').includes(href))).toEqual(['/ops/drivers', '/ops/users', '/ops/fare-rules']);
     expect(hrefs('SUPPORT').every((href) => canVisit('SUPPORT', href))).toBe(true);
     expect(hrefs()).toEqual(hrefs('SUPPORT'));
   });

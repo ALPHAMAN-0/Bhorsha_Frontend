@@ -48,7 +48,7 @@ export function PasswordField({
           minLength={isNew ? PASSWORD_MIN : undefined}
           maxLength={PASSWORD_MAX}
           aria-invalid={error ? true : undefined}
-          className="pr-11"
+          className="pr-12"
           onChange={(e) => onChange(e.target.value)}
           {...props}
         />
@@ -57,9 +57,9 @@ export function PasswordField({
         type="button"
         onClick={() => setShown((value) => !value)}
         aria-label={shown ? 'Hide password' : 'Show password'}
-        className="absolute top-7 right-1 grid size-9 place-items-center rounded-lg text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-teal-700"
+        className="absolute top-6.5 right-0 grid size-12 place-items-center rounded-xl text-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus"
       >
-        <Icon className="size-4" aria-hidden />
+        <Icon className="size-5" aria-hidden />
       </button>
     </div>
   );
@@ -76,7 +76,7 @@ export function CodeField({ error, onChange, value, ...props }: InputProps) {
         maxLength={6}
         placeholder="••••••"
         aria-invalid={error ? true : undefined}
-        className="h-12 text-center font-mono text-xl tracking-[0.4em]"
+        className="text-center font-mono text-xl tracking-[0.4em] sm:text-xl"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
         {...props}

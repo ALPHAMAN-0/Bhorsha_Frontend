@@ -49,7 +49,7 @@ export function ListState<T>({
 }
 
 export function FilterBar({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 px-5 py-4">{children}</div>;
+  return <div className="flex flex-wrap items-end gap-3 border-b border-line px-5 py-4">{children}</div>;
 }
 
 /** One dropdown of a filter bar; "any" clears it. */

@@ -1,10 +1,11 @@
 'use client';
 
-import { LogOut } from 'lucide-react';
+import { LoaderCircle, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useLogout, useSession } from '@/features/identity/hooks';
 import { ROLE_LABEL } from '@/lib/auth/roles';
-import { Button, ButtonLink } from '../ui/button';
+import { cn } from '@/lib/cn';
+import { ButtonLink } from '../ui/button';
 import { Skeleton } from '../ui/feedback';
 
 function initials(name: string): string {
@@ -16,27 +17,41 @@ function initials(name: string): string {
     .join('');
 }
 
-export function UserMenu() {
+/** Who is logged in, the way to their account, and the way out. `dark`: on the menu of the ops console. */
+export function UserMenu({ dark = false }: { dark?: boolean }) {
   const { data: user, isPending } = useSession();
   const logout = useLogout();
 
-  if (isPending) return <Skeleton className="h-9 w-32" />;
+  if (isPending) return <Skeleton className={cn('h-10 w-32', dark && 'opacity-20')} />;
   if (!user) return <ButtonLink href="/login" size="sm">Log in</ButtonLink>;
 
+  const LogOutIcon = logout.isPending ? LoaderCircle : LogOut;
+  const button = cn(
+    'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+    dark ? 'hover:bg-white/10 focus-visible:outline-white' : 'hover:bg-subtle focus-visible:outline-focus',
+  );
   return (
-    <div className="flex items-center gap-1">
-      <Link href="/account" className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-slate-100" title="Your account">
-        <span className="grid size-8 place-items-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800">
+    <div className="flex min-w-0 items-center gap-1">
+      <Link href="/account" className={cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-full', !dark && 'sm:pr-3', button)} title="Your account">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-deep">
           {initials(user.fullName)}
         </span>
-        <span className="hidden leading-tight sm:block">
-          <span className="block max-w-40 truncate text-sm font-medium text-slate-900">{user.fullName}</span>
-          <span className="block text-xs text-slate-500">{ROLE_LABEL[user.role]}</span>
+        <span className="hidden min-w-0 sm:block">
+          <span className={cn('block max-w-40 truncate text-sm leading-4.5 font-semibold', dark ? 'text-white' : 'text-ink')}>{user.fullName}</span>
+          <span className={cn('mt-0.5 block truncate text-xs font-medium', dark ? 'text-menu-icon' : 'text-muted')}>{ROLE_LABEL[user.role]}</span>
         </span>
       </Link>
-      <Button variant="ghost" size="sm" onClick={() => logout.mutate()} loading={logout.isPending} aria-label="Log out" title="Log out">
-        {!logout.isPending && <LogOut className="size-4" aria-hidden />}
-      </Button>
+      <button
+        type="button"
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+        aria-busy={logout.isPending || undefined}
+        aria-label="Log out"
+        title="Log out"
+        className={cn('grid size-9 shrink-0 place-items-center rounded-full', dark ? 'text-menu-icon' : 'text-muted', button)}
+      >
+        <LogOutIcon className={cn('size-5', logout.isPending && 'animate-spin')} aria-hidden />
+      </button>
     </div>
   );
 }

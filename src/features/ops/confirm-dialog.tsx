@@ -41,7 +41,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="space-y-3 text-sm text-slate-600">
+      <div className="space-y-3 text-sm text-muted">
         {children}
         <ErrorAlert error={error} title="Not saved" />
       </div>

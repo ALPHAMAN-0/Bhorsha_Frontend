@@ -17,35 +17,40 @@ export function Field({
 }) {
   return (
     <label className={cn('block space-y-1.5', className)}>
-      <span className="block text-sm font-medium text-slate-700">{label}</span>
+      <span className="block text-sm font-semibold text-ink">{label}</span>
       {children}
       {error ? (
-        <span className="block text-xs text-rose-600">{error}</span>
+        <span className="block text-note text-danger">{error}</span>
       ) : hint ? (
-        <span className="block text-xs text-slate-500">{hint}</span>
+        <span className="block text-note text-muted">{hint}</span>
       ) : null}
     </label>
   );
 }
 
+/** 16 px text on a phone: an iPhone zooms in on a field with smaller text. */
 const CONTROL =
-  'block w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-xs ' +
-  'placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 focus:outline-none ' +
-  'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-invalid:border-rose-500';
+  'block w-full rounded-xl border border-field bg-white px-3.5 text-base text-ink sm:text-body placeholder:text-faint ' +
+  'focus:border-focus focus:shadow-focused focus:outline-hidden ' +
+  'aria-invalid:border-danger-line aria-invalid:shadow-wrong aria-invalid:focus:shadow-wrong-focused ' +
+  'disabled:cursor-not-allowed disabled:border-edge disabled:bg-subtle disabled:text-muted';
+
+/** A date with a time is long: smaller, so that it fits beside its icon in half a dialog. */
+const DATE_TIME = '[&[type=datetime-local]]:px-3 sm:[&[type=datetime-local]]:text-sm';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(CONTROL, 'h-10', className)} {...props} />;
+  return <input className={cn(CONTROL, DATE_TIME, 'h-12', className)} {...props} />;
 }
 
 export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cn(CONTROL, 'h-10 pr-8', className)} {...props} />;
+  return <select className={cn(CONTROL, 'h-12', className)} {...props} />;
 }
 
 export function Textarea({ className, rows = 3, ...props }: ComponentProps<'textarea'>) {
-  return <textarea rows={rows} className={cn(CONTROL, 'py-2', className)} {...props} />;
+  return <textarea rows={rows} className={cn(CONTROL, 'py-3', className)} {...props} />;
 }
 
-/** A row of mutually exclusive choices that looks like buttons (radio inputs underneath). */
+/** A row of mutually exclusive choices that looks like the round chips of the design (radio inputs underneath). */
 export function Segmented<T extends string>({
   name,
   value,
@@ -63,12 +68,10 @@ export function Segmented<T extends string>({
         <label
           key={option.value}
           className={cn(
-            'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-700',
-            value === option.value
-              ? 'border-teal-700 bg-teal-50 text-teal-900'
-              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-            option.disabled && 'cursor-not-allowed opacity-50',
+            'flex min-h-10 cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 py-2 text-sm font-semibold transition-colors',
+            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
+            value === option.value ? 'border-focus bg-brand-pale text-brand' : 'border-edge bg-white text-ink hover:bg-subtle',
+            option.disabled && 'cursor-not-allowed opacity-45',
           )}
         >
           <input

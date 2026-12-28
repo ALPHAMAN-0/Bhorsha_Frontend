@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Sign up' };
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-slate-50" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-page" />}>
       <RegisterForm />
     </Suspense>
   );

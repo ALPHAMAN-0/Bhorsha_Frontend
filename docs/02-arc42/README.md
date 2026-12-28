@@ -9,7 +9,7 @@ Bhorsha Frontend is a Next.js 16 web app for riders, drivers and the ops console
 | 3 | [Context and scope](03-context-and-scope.md) | The user roles, the Bhorsha API, the map services, bKash and what is out of scope |
 | 4 | [Solution strategy](04-solution-strategy.md) | The main technology choices and how each quality goal is met, with links to the ADRs |
 | 5 | [Building block view](05-building-block-view.md) | The app's folders and modules, all pages and the server routes |
-| 6 | [Runtime view](06-runtime-view.md) | Login, an API call, the renewal of the login, a guarded page, a booking, a live ride, an SOS and a bKash payment |
+| 6 | [Runtime view](06-runtime-view.md) | Login, an API call, the renewal of the login, a guarded page, a booking, a live ride, an SOS, a bKash payment, a sign-up, the review of a driver and the ops live map |
 | 7 | [Deployment view](07-deployment-view.md) | How the app runs locally, the environment variable names and the production notes |
 | 8 | [Crosscutting concepts](08-crosscutting-concepts.md) | Sessions, roles in the UI, errors, live updates, caching, the installed app, formatting and testing |
 | 9 | [Architecture decisions](09-architecture-decisions.md) | The index of all ADRs with their sections |

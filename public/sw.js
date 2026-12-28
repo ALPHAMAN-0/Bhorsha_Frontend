@@ -3,7 +3,7 @@
  * is no connection, it shows offline.html. It keeps no page and no API answer, so nothing personal
  * stays on the phone and nobody sees an old fare or an old ride.
  */
-const CACHE = 'bhorsha-offline-v1';
+const CACHE = 'bhorsha-offline-v2';
 const OFFLINE_PAGE = '/offline.html';
 
 self.addEventListener('install', (event) => {

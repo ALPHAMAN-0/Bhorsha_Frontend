@@ -34,13 +34,13 @@ export function Dialog({
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
       }}
-      className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/40"
+      className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-2xl bg-white p-0 text-ink shadow-float backdrop:bg-ink/45"
     >
       <div className="space-y-3 px-5 pt-5 pb-4">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-card font-semibold">{title}</h2>
         {children}
       </div>
-      {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">{footer}</div>}
+      {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4">{footer}</div>}
     </dialog>
   );
 }

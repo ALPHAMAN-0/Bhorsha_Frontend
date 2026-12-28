@@ -1,7 +1,132 @@
 @import "tailwindcss";
 
+/*
+ * The colours, type and shadows of the design file "Bhorsha v2". New code uses these names:
+ * bg-brand, text-muted, border-line, text-note, shadow-card.
+ */
+@theme {
+  /* Brand: dark is text on pale, deep is the initials on tint. Focus is the line of the field in use
+     and of a chosen option. */
+  --color-brand: #0b7266;
+  --color-brand-dark: #0a5d54;
+  --color-brand-deep: #0b4b45;
+  --color-brand-tint: #d4efea;
+  --color-brand-pale: #eef8f6;
+  --color-focus: #1a8c7c;
+
+  /* The dark menu of the ops console. */
+  --color-menu: #0c3e3a;
+  --color-menu-box: #0b4b45;
+  --color-menu-text: #d4efea;
+  --color-menu-icon: #a9ded4;
+  --color-menu-label: #72c5b7;
+
+  /* Text: ink to read first, muted for what explains it, faint for icons and placeholders. */
+  --color-ink: #131a1a;
+  --color-ink-soft: #353f3f;
+  --color-muted: #4d5757;
+  --color-faint: #687373;
+
+  /* Surfaces and lines. A line divides rows and cards, an edge goes around a white button or chip. */
+  --color-page: #fafbfb;
+  --color-subtle: #f3f5f5;
+  --color-line: #eaeeee;
+  --color-edge: #dce1e1;
+  /* The design draws fields with the edge colour. That is too faint to find a field by (1.3:1),
+     so this is the line that the driver app uses: 3:1 on white. */
+  --color-field: #8a9595;
+
+  /* Status: the text colour, and the pale colour behind it. Solid is for buttons. */
+  --color-good: #146938;
+  --color-good-pale: #eef9f1;
+  --color-info: #1d4b9a;
+  --color-info-pale: #eef5fe;
+  --color-warn: #a2500a;
+  --color-warn-pale: #fff7e8;
+  --color-danger: #a3231b;
+  --color-danger-pale: #fdf2f1;
+  --color-danger-solid: #c42b21;
+  --color-danger-line: #dc3b30;
+
+  /* The sizes that Tailwind does not have: 13/18, 15/22, 17/24 and 28/34. */
+  --text-note: 0.8125rem;
+  --text-note--line-height: calc(18 / 13);
+  --text-body: 0.9375rem;
+  --text-body--line-height: calc(22 / 15);
+  --text-card: 1.0625rem;
+  --text-card--line-height: calc(24 / 17);
+  --text-figure: 1.75rem;
+  --text-figure--line-height: calc(34 / 28);
+
+  --shadow-card: 0 1px 4px rgb(19 26 26 / 7%);
+  --shadow-float: 0 6px 18px rgb(19 26 26 / 12%);
+  --shadow-sheet: 0 -6px 24px rgb(19 26 26 / 10%);
+  /* Around a field that is in use or wrong: the second pixel of its line, then a soft ring. */
+  --shadow-focused: 0 0 0 1px #1a8c7c, 0 0 0 5px rgb(26 140 124 / 16%);
+  --shadow-wrong: 0 0 0 1px #dc3b30;
+  --shadow-wrong-focused: 0 0 0 1px #dc3b30, 0 0 0 5px rgb(220 59 48 / 16%);
+}
+
+/*
+ * Tailwind's own colour names, which the pages used before v2. They show the v2 colours, so a page
+ * looks right before its own turn. Do not use them in new code. Delete a name when no page has it.
+ */
+@theme {
+  --color-teal-50: var(--color-brand-pale);
+  --color-teal-100: var(--color-brand-tint);
+  --color-teal-200: #a9ded4;
+  --color-teal-300: #72c5b7;
+  --color-teal-600: var(--color-focus);
+  --color-teal-700: var(--color-brand);
+  --color-teal-800: var(--color-brand-dark);
+  --color-teal-900: var(--color-brand-deep);
+  --color-teal-950: var(--color-menu);
+
+  --color-slate-50: var(--color-subtle);
+  --color-slate-100: var(--color-line);
+  --color-slate-200: var(--color-edge);
+  --color-slate-300: #c3caca;
+  --color-slate-400: var(--color-faint);
+  --color-slate-500: var(--color-muted);
+  --color-slate-600: var(--color-muted);
+  --color-slate-700: var(--color-ink-soft);
+  --color-slate-800: #212a2a;
+  --color-slate-900: var(--color-ink);
+
+  /* v2 has no lines around status boxes. The 200 and 300 are a quarter of the text colour on white. */
+  --color-emerald-50: var(--color-good-pale);
+  --color-emerald-200: #c4dacd;
+  --color-emerald-500: var(--color-good);
+  --color-emerald-600: var(--color-good);
+  --color-emerald-700: var(--color-good);
+  --color-emerald-900: var(--color-good);
+
+  --color-sky-50: var(--color-info-pale);
+  --color-sky-200: #c7d2e6;
+  --color-sky-700: var(--color-info);
+  --color-sky-900: var(--color-info);
+
+  --color-amber-50: var(--color-warn-pale);
+  --color-amber-200: #e8d3c2;
+  --color-amber-300: #e8d3c2;
+  --color-amber-400: #f7a325;
+  --color-amber-600: var(--color-warn);
+  --color-amber-800: var(--color-warn);
+  --color-amber-900: var(--color-warn);
+
+  --color-rose-50: var(--color-danger-pale);
+  --color-rose-200: #e8c8c6;
+  --color-rose-300: #e8c8c6;
+  --color-rose-500: var(--color-danger-line);
+  --color-rose-600: var(--color-danger-solid);
+  --color-rose-700: var(--color-danger);
+  --color-rose-800: #861d16;
+  --color-rose-900: var(--color-danger);
+}
+
+/* The fonts come from layout.tsx. A Bangla letter is not in the first one, so it takes the second. */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-latin), var(--font-bangla), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 

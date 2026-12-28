@@ -22,7 +22,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 
 - The page guard (`src/proxy.ts`) runs for the landing page, the login and register pages, and the rider, driver, ops and account areas. It takes the role from the access token, or from `bhorsha_user` when that token has ended.
 - The areas and their roles are in `src/lib/auth/roles.ts`: riders to the rider area, drivers to the driver area, Support Officers and Admins to the ops area, and any role to the account area.
-- The pages for users, drivers and fare rules in the ops area are for Admins only (`ADMIN_ONLY`). The menu and the overview hide them from Support Officers (`src/components/layout/area-nav.tsx`, `src/features/ops/ops-tiles.tsx`).
+- The pages for users, drivers and fare rules in the ops area are for Admins only (`ADMIN_ONLY`). The menu and the dashboard hide them from Support Officers (`src/components/layout/area-nav.tsx`, `src/features/ops/ops-tiles.tsx`).
 - The API checks the role on every request. The UI rules are not a security control.
 
 ## Calls from other sites
@@ -106,7 +106,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 
 ## Internationalisation and formatting
 
-- The HTML language is `en` (`src/app/layout.tsx`). All text is in English, except the brand name in Bangla on the landing page. See [R-25](11-risks-and-technical-debt.md).
+- The HTML language is `en` (`src/app/layout.tsx`). All text is in English, except the brand name in Bangla, in the logo and on the landing page. See [R-25](11-risks-and-technical-debt.md).
 - Money uses the `en-BD` number format with up to two decimals, prefixed with `Tk` (`formatTk` in `src/lib/format.ts`).
 - Dates and times use the Asia/Dhaka time zone (`formatDateTime`). Day filters of the ops lists count days as Dhaka does (`src/features/ops/dates.ts`).
 - Google Maps uses the region `BD` and the language `en` (`src/features/geo/components/maps-provider.tsx`).
@@ -114,8 +114,9 @@ This section describes the concepts that cut across the app: sessions, roles in 
 ## Styling and UI kit
 
 - Tailwind CSS 4 styles the pages. Its CSS loader is set in `next.config.ts`.
-- The Geist and Geist Mono fonts are loaded in `src/app/layout.tsx`.
+- The fonts are Plus Jakarta Sans, Hind Siliguri for Bangla letters, and Geist Mono for codes and times. They are loaded in `src/app/layout.tsx`.
 - Shared components are in `src/components/ui/`. They use `cn()` from `src/lib/cn.ts` to join class names.
+- The colours, text sizes and shadows of the v2 design are in the `@theme` block of `src/app/globals.css`, with names such as `brand`, `muted` and `line`. A second block gives the old colour names of Tailwind the same colours, for the pages that still use them ([R-35](11-risks-and-technical-debt.md)). The names, the shared components and the rules for using them are in [the `siam` part](../parts/siam-branch.md#the-shared-design).
 - Layouts use Tailwind breakpoints (`md:`, `lg:`, `sm:`) for small and large screens.
 
 ## Configuration
@@ -126,7 +127,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 ## Testing
 
 - Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
-- On 2026-12-24 there were 35 test files with 232 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- On 2026-12-28 there were 36 test files with 237 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
 - CI runs types, lint, tests and the build on every push and pull request (`.github/workflows/ci.yml`).
 - There are no end-to-end browser tests, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 

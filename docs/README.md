@@ -12,6 +12,8 @@ Bhorsha_Frontend is the Next.js 16 web app of the Bhorsha ride-hailing platform 
 | 4 | ADR (MADR) | Why each significant technical decision was made | [04-adr](04-adr/README.md) |
 | 5 | RTM | Requirement, design, code and test, and the gaps | [05-rtm](05-rtm/README.md) |
 
+The folder `parts/` describes the work of one branch at a time, and links to the pillars for the details. It has one page so far: [the `siam` part](parts/siam-branch.md).
+
 ## Where to start
 
 | You are... | Read |
@@ -20,6 +22,7 @@ Bhorsha_Frontend is the Next.js 16 web app of the Bhorsha ride-hailing platform 
 | About to change the code | [Docs as Code guide](01-docs-as-code/README.md) and [ADR index](04-adr/README.md) |
 | Reviewing or testing | [Traceability matrix](05-rtm/README.md) |
 | Running or deploying it | [arc42 §7 Deployment view](02-arc42/07-deployment-view.md) |
+| Working on the shared design, the sign-up or the Admin pages, or using the shared components | [The `siam` part](parts/siam-branch.md) |
 
 ## Other documentation
 
@@ -33,6 +36,8 @@ These files are the project's own. They are not part of this docs set, and they 
 
 | Generated | Commit | Scope |
 |-----------|--------|-------|
+| 2026-12-28 | `401b192` | The shared design of the v2 file: colours, fonts, components, the ops menu and the frame of the login pages. Updated the page of the `siam` part, R-35, FR-18, FR-60 and NFR-07. |
+| 2026-12-28 | `a1275ec` | The work of the branch `siam` only: shared design, sign-up, profile, ops menu, dashboard, live map, Admin pages, payments, dispatch and hosting. Added the page of this part, three flows (arc42 §6.9 to §6.11), the hosting table, FR-60, NFR-22 and R-35 to R-38. Corrected FR-45 and FR-54. |
 | 2026-12-24 | `2551d0c` | Whole repository, after the rider app, the account pages, the ops console, renewed logins, live updates, maps without a Google key, the installable app, tests and CI. Added ADR-0008 to ADR-0013, 46 requirements and risks R-18 to R-34. Closed 13 risks. |
 | 2026-12-06 | `c643a60` | Whole repository. Migrated from the older layout (docs/architecture, docs/adr, docs/requirements) to the five pillars. Added the C4 model and ADR-0007. Code as at `c643a60`. |
 | 2026-12-05 | `c643a60` | Whole repository. First docs set in the older layout: arc42, ADRs and the traceability matrix. |

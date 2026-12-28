@@ -213,4 +213,98 @@ sequenceDiagram
 
 The status in the address is only a hint. The API asks bKash for the real one. A payer who is not logged in sees what to do and a login link that keeps the address (`src/features/ledger/components/payment-result.tsx`).
 
-**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/keep-alive.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`
+## 6.9 Sign up with a texted code
+
+```mermaid
+sequenceDiagram
+    participant B as "Browser App"
+    participant G as "API Gateway"
+    participant S as "Login Routes"
+    participant A as "Bhorsha API"
+
+    B->>B: check the phone number
+    B->>G: POST auth/otp with the phone, for a sign-up
+    G->>A: same call
+    A-->>B: masked phone, and the wait before a new code
+    B->>B: ask for the 6-digit code
+    B->>G: POST auth/register with the details and the code
+    G->>A: same call
+    alt code is right
+        A-->>B: the new user
+        B->>S: POST /api/session with phone and password
+        S-->>B: cookies, and the home page of the role
+    else code is wrong or too old
+        A-->>B: error OTP_INVALID
+        B->>B: show the error at the code field
+    else phone or email is taken, or a field is wrong
+        A-->>B: 409 or VALIDATION_FAILED
+        B->>B: go back to the details
+    end
+```
+
+Notable points:
+
+- The account is made only with the right code. If only the login after it fails, the page sends the new user to `/login` (`src/features/identity/components/register-form.tsx`).
+- The API gives the wait before a new code. The button counts it down (`src/features/identity/use-texted-code.ts`).
+- The API gives the same answer whether or not the phone has an account, so nobody can look up phone numbers.
+- A password reset works the same way: `POST auth/otp` for a reset, then `POST auth/password/reset` with the code and the new password. The API then logs every device out (`src/features/identity/components/reset-password-form.tsx`).
+- The code reaches no phone yet, because the API has no SMS gateway ([backend R21](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/11-risks-and-technical-debt.md)).
+
+## 6.10 Review a driver
+
+```mermaid
+sequenceDiagram
+    participant O as "Ops Pages"
+    participant G as "API Gateway"
+
+    O->>G: GET driver-documents
+    G-->>O: papers that wait, the longest wait first
+    O->>G: GET drivers, page by page, until the driver is found
+    G-->>O: the driver with the account
+    O->>G: GET drivers/{id}/documents
+    G-->>O: the papers that the driver needs, and every upload
+    loop for each paper that waits
+        O->>G: GET driver-documents/{id}/file
+        G-->>O: the photo or the PDF
+        O->>G: PATCH driver-documents/{id}, approve, or reject with a note
+        G-->>O: the decided paper
+    end
+    O->>G: PATCH drivers/{id}/verify, verify, or reject with a reason
+    G-->>O: the driver with the new state
+```
+
+Notable points:
+
+- Only an Admin can do this. The gateway passes each call to the Bhorsha API, which checks the role.
+- The API has no route for one driver. So the page looks through the waiting drivers first, and then through all of them ([R-30](11-risks-and-technical-debt.md)).
+- A decision about a paper is final. When the driver uploads a new copy, the approved one still counts until an Admin decides about the new one (`src/features/fleet/documents.ts`).
+- The page warns when not every paper is approved. It does not stop the Admin from verifying (`src/features/fleet/components/ops-driver.tsx`).
+
+## 6.11 Follow the city on the ops live map
+
+```mermaid
+sequenceDiagram
+    participant O as "Ops Pages"
+    participant G as "API Gateway"
+    participant A as "Bhorsha API"
+
+    O->>G: GET ops/live
+    G-->>O: online drivers and active rides
+    O->>A: open the socket /ops with a ticket
+    O->>G: GET ops/live again, because earlier events are lost
+    G-->>O: online drivers and active rides
+    loop while the page is open
+        A-->>O: driver:location or ride:updated
+        O->>O: show it, or drop it if it is older than what the page knows
+        O->>G: GET ops/live every 30 seconds, or every 10 seconds without the socket
+        G-->>O: online drivers and active rides
+    end
+```
+
+Notable points:
+
+- A driver who goes offline sends no event. That is why the page reads everything again on a timer (`src/features/realtime/use-ops-live.ts`).
+- A driver without a position for 2 minutes turns grey and does not count as online (`src/features/realtime/live-state.ts`).
+- All ops pages share one socket, because the API gives a login only a few tickets a minute (`src/features/realtime/ops-socket.tsx`). The ticket works as in [6.6](#66-follow-a-ride-live).
+
+**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/keep-alive.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`, `src/features/identity/`, `src/features/fleet/`

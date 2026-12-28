@@ -79,7 +79,7 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 | Framework | Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19 |
 | Language | TypeScript 5, path alias `@/*` → `src/*` |
 | Data fetching | TanStack Query 5 (15 s stale time; no retry on 4xx), Socket.IO client for what is live |
-| Styling | Tailwind CSS 4 through `@tailwindcss/turbopack`, Geist font, `lucide-react` icons |
+| Styling | Tailwind CSS 4 through `@tailwindcss/turbopack`, Plus Jakarta Sans and Hind Siliguri fonts, `lucide-react` icons |
 | Maps | Leaflet with OpenStreetMap; `@vis.gl/react-google-maps` when a Google Maps browser key is set |
 | Tests | Vitest and Testing Library |
 | Lint | ESLint 9 with `eslint-config-next` (core web vitals and TypeScript rules) |
@@ -155,7 +155,7 @@ sequenceDiagram
 2. **Staying logged in.** `startSession()` in `src/lib/auth/session.ts` writes the cookies. `src/lib/api/keep-alive.ts` renews the access token half a minute before it runs out, and once more when a call gets a 401. A refresh token works once and the API ends the login when one is used twice, so only one tab renews at a time (a Web Lock).
 3. **Calling the API.** Feature modules call `api.get/post/patch/...` from `src/lib/api/client.ts` with the same paths that Swagger shows (for example `api.post('/sos', ...)`). The client adds `/api/v1`, and the gateway adds the token and forwards the request.
 4. **Errors.** The backend answers `{ success: false, error: { code, message, details }, meta: { requestId } }`. The client turns that into an `ApiError` with the status, code, field errors and request ID, and `ErrorAlert` shows it, with a short reference (the first 8 characters of the request ID) that support can look up in the request log. A 401 sends the user back to the login page.
-5. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, or in a sidebar for the ops console.
+5. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, and `OpsShell` in the dark sidebar of the ops console.
 6. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
 7. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own.
 
@@ -166,7 +166,7 @@ Bhorsha_Frontend/
 ├── src/
 │   ├── proxy.ts                    page guard: who is logged in and which area their role may open
 │   ├── app/
-│   │   ├── layout.tsx              root layout, Geist fonts, TanStack Query provider
+│   │   ├── layout.tsx              root layout, fonts, TanStack Query provider
 │   │   ├── manifest.ts             makes the app installable
 │   │   ├── page.tsx                public landing page
 │   │   ├── login/ register/ reset-password/
@@ -180,7 +180,7 @@ Bhorsha_Frontend/
 │   │   ├── payments/return/        where bKash sends the payer back
 │   │   └── map-check/              development only: is the Google key working?
 │   ├── components/
-│   │   ├── layout/                 AppShell, area nav, user menu, page header, nav-config.ts
+│   │   ├── layout/                 AppShell, OpsShell, area nav, user menu, page header, nav-config.ts
 │   │   └── ui/                     button, card, badge, alert, dialog, field, table, feedback
 │   ├── features/                   api calls, hooks and components, one folder per subject
 │   │   ├── identity/ account/      login and sign-up; profile, reports and strikes of the user

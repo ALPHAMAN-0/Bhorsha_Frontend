@@ -5,20 +5,23 @@ import { humanize } from '@/lib/format';
 export type Tone = 'gray' | 'green' | 'amber' | 'red' | 'blue' | 'violet' | 'teal';
 
 const TONES: Record<Tone, string> = {
-  gray: 'bg-slate-100 text-slate-700 ring-slate-200',
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-200',
-  red: 'bg-rose-50 text-rose-700 ring-rose-200',
-  blue: 'bg-sky-50 text-sky-700 ring-sky-200',
-  violet: 'bg-violet-50 text-violet-700 ring-violet-200',
-  teal: 'bg-teal-50 text-teal-800 ring-teal-200',
+  gray: 'bg-line text-ink-soft',
+  green: 'bg-good-pale text-good',
+  amber: 'bg-warn-pale text-warn',
+  red: 'bg-danger-pale text-danger',
+  blue: 'bg-info-pale text-info',
+  // The design has no violet: it shows "In progress" and "Women only" in the brand colour.
+  violet: 'bg-brand-pale text-brand-dark',
+  teal: 'bg-brand-pale text-brand-dark',
 };
 
+/** A round label with a dot in front, or with an icon of its own in place of the dot. */
 export function Badge({ tone = 'gray', className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset',
+        'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 align-middle text-xs font-semibold tracking-normal whitespace-nowrap normal-case',
+        'before:size-1.5 before:shrink-0 before:rounded-full before:bg-current has-[svg]:before:hidden',
         TONES[tone],
         className,
       )}
@@ -28,26 +31,29 @@ export function Badge({ tone = 'gray', className, children }: { tone?: Tone; cla
   );
 }
 
-/** One colour per backend status word, so the same status looks the same everywhere. */
+/**
+ * One colour per backend status word, so the same status looks the same everywhere: blue waits,
+ * teal is going on, green ended well, amber needs a look, red is a problem, gray is over.
+ */
 const STATUS_TONE: Record<string, Tone> = {
   // rides and seats
-  REQUESTED: 'amber',
-  OFFERING: 'amber',
-  ACCEPTED: 'green',
-  ARRIVED: 'blue',
-  IN_PROGRESS: 'violet',
+  REQUESTED: 'blue',
+  OFFERING: 'blue',
+  ACCEPTED: 'teal',
+  ARRIVED: 'teal',
+  IN_PROGRESS: 'teal',
   AWAITING_HANDOVER: 'amber',
   COMPLETED: 'green',
   CANCELLED: 'gray',
   CONFIRMED: 'blue',
-  PICKED_UP: 'violet',
+  PICKED_UP: 'teal',
   DROPPED: 'green',
   NO_SHOW: 'red',
   // sharing
   PENDING: 'amber',
   DECLINED: 'gray',
   EXPIRED: 'gray',
-  OPEN: 'teal',
+  OPEN: 'blue',
   WITHDRAWN: 'gray',
   // drivers and users
   VERIFIED: 'green',
@@ -57,7 +63,7 @@ const STATUS_TONE: Record<string, Tone> = {
   SUSPENDED: 'amber',
   DEACTIVATED: 'gray',
   // trust
-  UNDER_REVIEW: 'blue',
+  UNDER_REVIEW: 'amber',
   UPHELD: 'red',
   DISMISSED: 'gray',
   ACTIVE: 'red',
