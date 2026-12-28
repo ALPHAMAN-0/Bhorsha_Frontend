@@ -12,6 +12,7 @@ import { mapLink, vehicleWords } from '@/lib/rides';
 import type { Handover, Point } from '@/lib/types';
 import { useDriver } from './DriverProvider';
 import { CashToTake } from './FinishedSeats';
+import { Icon } from './Icon';
 import { ErrorText, TimeLeft } from './ui';
 
 /** Kept on the phone: the ride this driver could not finish. */
@@ -61,13 +62,15 @@ export function BreakdownForm({
 
   if (!open) {
     return (
-      <button type="button" className="secondary" onClick={() => setOpen(true)}>
-        My vehicle broke down
+      <button type="button" className="pill" onClick={() => setOpen(true)}>
+        <Icon name="wrench" />
+        Breakdown
       </button>
     );
   }
   return (
     <form className="ask" onSubmit={report}>
+      <h3>My vehicle broke down</h3>
       <p>
         We ask drivers near you to take your riders on. You are paid for the
         part you drove.

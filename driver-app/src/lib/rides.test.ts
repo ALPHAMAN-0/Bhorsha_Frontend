@@ -18,6 +18,7 @@ import {
   statusNews,
   stopFirst,
   takesJoinRequests,
+  tripProgress,
 } from './rides';
 import { passenger, ride } from './testing';
 
@@ -67,6 +68,28 @@ describe('nextStop', () => {
       'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=23.78,90.42;23.8,90.41',
     );
     expect(directionsLink(null, pickup)).toBe(mapLink(pickup));
+  });
+});
+
+describe('tripProgress', () => {
+  const pickup = { lat: 23.8, lng: 90.4 };
+  const drop = { lat: 23.7, lng: 90.4 };
+  const rider = passenger({ status: 'PICKED_UP', pickup, drop });
+
+  it('goes from the pickup to the drop-off', () => {
+    expect(tripProgress(pickup, rider)).toBeCloseTo(0);
+    expect(tripProgress({ lat: 23.75, lng: 90.4 }, rider)).toBeCloseTo(0.5);
+    expect(tripProgress(drop, rider)).toBeCloseTo(1);
+  });
+
+  it('never goes below 0 when the way leads away first', () => {
+    expect(tripProgress({ lat: 23.9, lng: 90.4 }, rider)).toBe(0);
+  });
+
+  it('is not known without the places, or for a trip back to the start', () => {
+    expect(tripProgress(null, rider)).toBeNull();
+    expect(tripProgress(pickup, passenger())).toBeNull();
+    expect(tripProgress(pickup, { ...rider, drop: pickup })).toBeNull();
   });
 });
 

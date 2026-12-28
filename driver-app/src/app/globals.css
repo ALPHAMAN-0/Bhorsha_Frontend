@@ -729,6 +729,46 @@ button.decline {
   font-size: 1.25rem;
 }
 
+.trip-head strong {
+  font-size: 1.25rem;
+}
+
+/* Two choices of the same weight, side by side; an open form takes the whole width. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pills > * {
+  flex: 1 0 130px;
+}
+
+.pills > form {
+  flex-basis: 100%;
+}
+
+.pill {
+  position: relative;
+  gap: 8px;
+  border-radius: 24px;
+  background: #eef8f6;
+  color: #0b4b45;
+}
+
+.drop-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.drop-stop > svg {
+  flex: none;
+  color: var(--muted);
+}
+
 .riders {
   list-style: none;
   margin: 0;
@@ -965,7 +1005,8 @@ button.wide {
   font-size: 1.25rem;
 }
 
-.docs-progress progress {
+.docs-progress progress,
+.trip-head progress {
   appearance: none;
   display: block;
   width: 100%;
@@ -977,16 +1018,19 @@ button.wide {
   background: var(--line);
 }
 
-.docs-progress progress::-webkit-progress-bar {
+.docs-progress progress::-webkit-progress-bar,
+.trip-head progress::-webkit-progress-bar {
   background: var(--line);
 }
 
-.docs-progress progress::-webkit-progress-value {
+.docs-progress progress::-webkit-progress-value,
+.trip-head progress::-webkit-progress-value {
   border-radius: 4px;
   background: var(--brand);
 }
 
-.docs-progress progress::-moz-progress-bar {
+.docs-progress progress::-moz-progress-bar,
+.trip-head progress::-moz-progress-bar {
   border-radius: 4px;
   background: var(--brand);
 }

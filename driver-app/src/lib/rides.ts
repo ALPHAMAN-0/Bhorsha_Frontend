@@ -1,4 +1,5 @@
 import { secondsUntil } from './clock';
+import { distanceKm } from './places';
 import type { DriverStatus, Passenger, Point, Ride, RideStatus } from './types';
 
 /** A ride that still holds the driver, a broken-down one waiting for another driver included. */
@@ -38,6 +39,14 @@ export function livePassengers(ride: Ride): Passenger[] {
   );
 }
 
+/** One rider, on board: the whole trip is theirs. */
+export function isAloneOnBoard(ride: Ride): boolean {
+  const live = livePassengers(ride);
+  return (
+    live.length === 1 && live[0].status === 'PICKED_UP' && !isBrokenDown(ride)
+  );
+}
+
 /** Whom "I've arrived" goes to: the first rider the driver has not reached yet. */
 export function nextPickup(ride: Ride): Passenger | undefined {
   return isBrokenDown(ride)
@@ -70,6 +79,17 @@ export function nextStop(ride: Ride): Stop | null {
         point,
         isHere: here !== undefined,
       }
+    : null;
+}
+
+/** How much of a rider's trip is done, from 0 to 1 and in straight lines. */
+export function tripProgress(
+  point: Point | null,
+  { pickup, drop }: Passenger,
+): number | null {
+  const whole = pickup && drop ? distanceKm(pickup, drop) : 0;
+  return point && drop && whole > 0
+    ? Math.max(0, 1 - distanceKm(point, drop) / whole)
     : null;
 }
 
