@@ -4,6 +4,7 @@ import { type FormEvent, useRef, useState } from 'react';
 import { useNow } from '@/hooks/useNow';
 import { formatWait, serverClock } from '@/lib/clock';
 import { noShowSecondsLeft, PIN_LENGTH, pinDigits } from '@/lib/rides';
+import { pinForm } from '@/lib/schemas';
 import { ConfirmButton, ErrorText } from './ui';
 
 interface Props {
@@ -20,11 +21,19 @@ interface Props {
 /** The rider reads out the PIN from their app: the right person gets in the right car. */
 export function PinForm({ name, label, busy, error, onPin }: Props) {
   const [pin, setPin] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const wrong = problem ?? error;
   const input = useRef<HTMLInputElement>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!(await onPin(pin))) {
+    const checked = pinForm.safeParse({ pin });
+    if (!checked.success) {
+      setProblem(checked.error.issues[0].message);
+      input.current?.focus();
+      return;
+    }
+    if (!(await onPin(checked.data.pin))) {
       // The next digit starts the PIN again.
       input.current?.focus();
       input.current?.select();
@@ -32,25 +41,26 @@ export function PinForm({ name, label, busy, error, onPin }: Props) {
   }
 
   return (
-    <form className="pin" onSubmit={(event) => void submit(event)}>
+    <form className="pin" noValidate onSubmit={(event) => void submit(event)}>
       <h3 id="pin-title">Ask {name} for the PIN</h3>
       <p id="pin-help" className="muted">
         The {PIN_LENGTH}-digit PIN is in {name}’s app. It makes sure the right
         person gets in.
       </p>
       {/* One real field over the four boxes: it can be pasted into and read aloud. */}
-      <div className={error ? 'pin-boxes wrong' : 'pin-boxes'}>
+      <div className={wrong ? 'pin-boxes wrong' : 'pin-boxes'}>
         <input
           ref={input}
           inputMode="numeric"
           autoComplete="off"
           aria-labelledby="pin-title"
           aria-describedby="pin-help"
-          aria-invalid={error !== null}
-          pattern={`\\d{${PIN_LENGTH}}`}
-          title={`${PIN_LENGTH} digits`}
+          aria-invalid={wrong !== null}
           value={pin}
-          onChange={(event) => setPin(pinDigits(event.target.value))}
+          onChange={(event) => {
+            setPin(pinDigits(event.target.value));
+            setProblem(null);
+          }}
           required
         />
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
@@ -69,7 +79,7 @@ export function PinForm({ name, label, busy, error, onPin }: Props) {
           </span>
         ))}
       </div>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{wrong}</ErrorText>
       <button type="submit" className="wide" disabled={busy}>
         {label}
       </button>
