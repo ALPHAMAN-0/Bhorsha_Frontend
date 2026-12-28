@@ -14,6 +14,7 @@ import {
   balanceWords,
   checkoutStatus,
   entryWords,
+  lastSevenDays,
   periodStart,
   returnedPayment,
   signedTk,
@@ -529,6 +530,26 @@ describe('earnings', () => {
       from: '2026-12-17T18:00:00.000Z',
     });
     expect(periodStart('all', now)).toEqual({});
+  });
+
+  it('split the week into days that follow each other, today last', () => {
+    const days = lastSevenDays(now);
+    expect(days.map((day) => day.label)).toEqual([
+      'Fri',
+      'Sat',
+      'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+    ]);
+    expect(days[0].from).toBe(periodStart('week', now).from);
+    expect(days[6]).toMatchObject({
+      date: '24 Dec',
+      from: periodStart('today', now).from,
+      to: '2026-12-24T18:00:00.000Z',
+    });
+    days.slice(1).forEach((day, i) => expect(day.from).toBe(days[i].to));
   });
 
   it('name every entry and show its sign', () => {
