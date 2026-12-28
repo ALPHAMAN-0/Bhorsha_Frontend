@@ -1593,19 +1593,19 @@ button.wide {
   gap: 20px;
 }
 
-.who {
+.account-owner {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.who .avatar {
+.account-owner .avatar {
   width: 56px;
   height: 56px;
   font-size: 1.125rem;
 }
 
-.who h2 {
+.account-owner h2 {
   font-size: 1.125rem;
   overflow-wrap: anywhere;
 }

@@ -61,7 +61,7 @@ function Who() {
   const { session, profile } = useDriver();
   const badge = profile && verificationBadge(profile.verification);
   return (
-    <section className="who">
+    <section className="account-owner">
       <span className="avatar" aria-hidden="true">
         {initials(session.name)}
       </span>
