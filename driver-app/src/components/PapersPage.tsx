@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   type ChangeEvent,
@@ -259,7 +259,23 @@ function SendPaper({
   );
 }
 
-/** The size of a photo, so the page keeps room for it and nothing jumps when it shows. */
+/** Fetched with the first photo the driver opens. */
+const PaperPhoto = dynamic(() =>
+  import('./PaperPhoto').then(
+    (photo) => photo.PaperPhoto,
+    () => PhotoNotLoaded,
+  ),
+);
+
+function PhotoNotLoaded() {
+  return (
+    <ErrorText>
+      The photo did not load. Check your internet and open the page again.
+    </ErrorText>
+  );
+}
+
+/** The size of a photo in pixels. */
 async function sizeOf(photo: Blob): Promise<{ width: number; height: number }> {
   const bitmap = await createImageBitmap(photo).catch(() => {
     throw new Error('This photo cannot be shown. Send it again.');
@@ -312,11 +328,8 @@ function SeePaper({ documentId, name }: { documentId: number; name: string }) {
         <span className="sr-only">: {name}</span>
       </button>
       {file?.photo && (
-        <Image
-          className="paper"
-          src={file.url}
-          width={file.photo.width}
-          height={file.photo.height}
+        <PaperPhoto
+          photo={{ url: file.url, ...file.photo }}
           alt={`Your ${name.toLowerCase()}`}
         />
       )}
