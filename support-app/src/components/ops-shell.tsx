@@ -24,6 +24,7 @@ const PREVIEW_LINKS: Readonly<Record<string, string>> = {
   '/ops/cases': '/preview/cases',
   '/ops/strikes': '/preview/strikes',
   '/ops/appeals': '/preview/strikes',
+  '/ops/audit-logs': '/preview/audit-logs',
 };
 
 /** Standalone sidebar and frame for the support operations pages. */
