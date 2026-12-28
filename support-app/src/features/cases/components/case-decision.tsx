@@ -12,7 +12,7 @@ import { CLOSED_CASE_STATUSES, type SupportCase } from '@/features/cases/types';
 export function CaseDecision({ item, preview = false }: { item: SupportCase; preview?: boolean }) {
   const [decision, setDecision] = useState<'UPHELD' | 'DISMISSED'>('UPHELD');
   const [reason, setReason] = useState(item.resolution ?? (preview ? 'Charged Tk 50 over the locked fare' : ''));
-  const { data: me } = useSession();
+  const { data: me } = useSession(!preview);
   const update = useUpdateCase(item.id);
   const createStrike = useCreateStrike(item.subject_id ?? 0);
   const closed = CLOSED_CASE_STATUSES.includes(item.status);

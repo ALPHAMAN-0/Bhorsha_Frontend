@@ -40,9 +40,9 @@ export const identityKeys = {
  * Who is logged in, from this app's session cookie. Every page's header reads it first, so the rest of
  * the page starts as if it were still loading (see useHydrated).
  */
-export function useSession() {
+export function useSession(enabled = true) {
   const hydrated = useHydrated();
-  const { data, isPending, error, refetch } = useQuery({ queryKey: identityKeys.session, queryFn: fetchSession, staleTime: 5 * 60_000 });
+  const { data, isPending, error, refetch } = useQuery({ queryKey: identityKeys.session, queryFn: fetchSession, staleTime: 5 * 60_000, enabled });
   return hydrated ? { data, isPending, error, refetch } : { data: undefined, isPending: true, error: null, refetch };
 }
 

@@ -7,7 +7,7 @@ import { useStrikesOfUser } from '@/features/cases/hooks';
 import type { SupportCase } from '@/features/cases/types';
 
 export function SubjectHistory({ item, subjectName, profile, preview = false }: { item: SupportCase; subjectName: string; profile?: { trust: string; finishedRides: string; overchargeCases: string }; preview?: boolean }) {
-  const query = useStrikesOfUser(item.subject_id);
+  const query = useStrikesOfUser(preview ? null : item.subject_id);
   const active = (query.data ?? []).filter((strike) => strike.status === 'ACTIVE').length;
 
   return (

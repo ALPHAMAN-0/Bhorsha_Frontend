@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { FileText, Gauge, Gavel, Headset, History, Map, Siren, ShieldAlert, Car, ShieldCheck } from 'lucide-react';
+import { FileText, Gauge, Headset, Map, Siren, ShieldAlert, Car, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLogout, useSession } from '@/features/identity/hooks';
 import { ROLE_LABEL } from '@/lib/auth/roles';
@@ -19,13 +19,20 @@ const LINKS = [
   { href: '/ops/audit-logs', label: 'Audit log', icon: FileText },
 ] as const;
 
+const PREVIEW_LINKS: Readonly<Record<string, string>> = {
+  '/ops/sos': '/preview/sos',
+  '/ops/cases': '/preview/cases',
+  '/ops/strikes': '/preview/strikes',
+  '/ops/appeals': '/preview/strikes',
+};
+
 /** Standalone sidebar and frame for the support operations pages. */
 export function OpsShell({ children, previewOperator = false }: { children: ReactNode; previewOperator?: boolean }) {
   const pathname = usePathname();
   return (
     <div className="min-h-dvh bg-[#f7f9fa] md:flex">
       <aside className="z-30 flex w-full shrink-0 flex-col bg-[#0d4641] text-white md:fixed md:inset-y-0 md:left-0 md:w-[214px]">
-        <Link href="/ops" className="flex h-[74px] shrink-0 items-center px-5" aria-label="Bhorsha support home">
+        <Link href={previewOperator ? '/preview/cases' : '/ops'} className="flex h-[74px] shrink-0 items-center px-5" aria-label="Bhorsha support home">
           <span className="inline-flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-lg bg-white text-[#0d6d63]"><ShieldCheck className="size-6" aria-hidden /></span>
             <span className="leading-tight"><span className="block text-base font-semibold tracking-tight text-white">Bhorsha</span><span className="block text-[10px] font-medium text-teal-100/85">ভরসা</span></span>
@@ -34,14 +41,15 @@ export function OpsShell({ children, previewOperator = false }: { children: Reac
         <nav aria-label="Support navigation" className="min-w-0 flex-1 px-2 pb-2 md:overflow-y-auto">
           <ul className="flex gap-1 overflow-x-auto md:flex-col md:gap-1">
             {LINKS.map(({ href, label, icon: Icon }) => {
-              const active = href !== null && (pathname === href || pathname.startsWith(`${href}/`) || (href === '/ops/sos' && pathname.startsWith('/preview/sos')));
+              const target = href === null ? null : previewOperator ? PREVIEW_LINKS[href] ?? null : href;
+              const active = target !== null && (pathname === target || pathname.startsWith(`${target}/`));
               const classes = cn(
                 'flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
-                active ? 'bg-[#087f73] text-white' : href ? 'text-teal-50/90 hover:bg-white/10' : 'text-teal-100/75',
+                active ? 'bg-[#087f73] text-white' : target ? 'text-teal-50/90 hover:bg-white/10' : 'text-teal-100/75',
               );
               return (
                 <li key={label} className="shrink-0">
-                  {href ? <Link href={href} aria-current={active ? 'page' : undefined} className={classes}><Icon className="size-4 shrink-0" aria-hidden />{label}</Link> : <span className={classes} aria-disabled="true"><Icon className="size-4 shrink-0" aria-hidden />{label}</span>}
+                  {target ? <Link href={target} aria-current={active ? 'page' : undefined} className={classes}><Icon className="size-4 shrink-0" aria-hidden />{label}</Link> : <span className={classes} aria-disabled="true"><Icon className="size-4 shrink-0" aria-hidden />{label}</span>}
                 </li>
               );
             })}
@@ -57,7 +65,7 @@ export function OpsShell({ children, previewOperator = false }: { children: Reac
 }
 
 function OperatorMenu({ previewOperator }: { previewOperator: boolean }) {
-  const { data: user, isPending } = useSession();
+  const { data: user, isPending } = useSession(!previewOperator);
   const logout = useLogout();
   const name = user?.fullName ?? (previewOperator ? 'Mahbuba Nasrin' : null);
   const role = user?.role ? ROLE_LABEL[user.role] : previewOperator ? 'Support Officer' : null;

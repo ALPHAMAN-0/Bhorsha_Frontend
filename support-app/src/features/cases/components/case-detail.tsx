@@ -60,14 +60,14 @@ export function CaseDetail({ id, previewData }: { id: number; previewData?: Case
           <SubjectHistory item={item} subjectName={subjectName} profile={previewData?.profile} preview={!!previewData} />
         </div>
       </div>
-      <details className="mt-4 rounded-xl border border-slate-200 bg-white shadow-xs">
+      {!previewData && <details className="mt-4 rounded-xl border border-slate-200 bg-white shadow-xs">
         <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-slate-800">Evidence, strikes and activity log</summary>
         <div className="space-y-4 border-t border-slate-100 p-4">
           <CaseEvidence caseId={item.id} canAdd={!['UPHELD', 'DISMISSED', 'WITHDRAWN'].includes(item.status)} />
           <CaseStrikes item={item} />
           <CaseLog id={item.id} />
         </div>
-      </details>
+      </details>}
     </>
   );
 }

@@ -26,6 +26,13 @@ const preview: CasePreviewData = {
 
 export default async function CaseReviewPreviewPage({ params }: PageProps<'/preview/cases/[id]'>) {
   const { id } = await params;
-  if (id !== '11') notFound();
-  return <OpsShell previewOperator><Suspense fallback={<Skeleton className="h-96 w-full" />}><CaseDetail id={11} previewData={preview} /></Suspense></OpsShell>;
+  if (id !== '11' && id !== '12') notFound();
+  const data = id === '11' ? preview : {
+    ...preview,
+    item: { ...preview.item, id: 12, type: 'SAFETY' as const, status: 'OPEN' as const, reporter_id: 8, subject_id: 14, ride_id: 4, assigned_to: null, description: 'The ride left the planned route and the rider sent an SOS alert.', amount_claimed_tk: null, created_at: '2026-12-28T03:44:00.000Z', updated_at: '2026-12-28T03:44:00.000Z' },
+    reporterName: 'Nusrat Jahan',
+    subjectName: 'Jamal Hossain',
+    noteLines: [],
+  };
+  return <OpsShell previewOperator><Suspense fallback={<Skeleton className="h-96 w-full" />}><CaseDetail id={Number(id)} previewData={data} /></Suspense></OpsShell>;
 }
