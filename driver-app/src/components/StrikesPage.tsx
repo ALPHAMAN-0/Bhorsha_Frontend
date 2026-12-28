@@ -1,14 +1,10 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
-import { useAction } from '@/hooks/useAction';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
-import { serverClock } from '@/lib/clock';
 import { formatDateTime } from '@/lib/messages';
-import { appealWords, strikeWords } from '@/lib/strikes';
-import type { Strike, Suspension } from '@/lib/types';
-import { useDriver } from './DriverProvider';
+import type { Suspension } from '@/lib/types';
+import { StrikeItem } from './StrikeItem';
 import { ErrorText } from './ui';
 
 /** The driver's strikes, an appeal against one, and the suspensions they led to. */
@@ -65,69 +61,4 @@ export function StrikesPage() {
 function pastWords({ startsAt, endsAt, liftedAt }: Suspension): string {
   const end = formatDateTime(liftedAt ?? endsAt);
   return `${formatDateTime(startsAt)} to ${end}${liftedAt ? ', ended early' : ''}`;
-}
-
-function StrikeItem({
-  strike,
-  onAppealed,
-}: {
-  strike: Strike;
-  onAppealed: () => Promise<void>;
-}) {
-  return (
-    <li>
-      <strong>{strike.reason}</strong>
-      <span className="muted">
-        {formatDateTime(strike.issued_at)}.{' '}
-        {strikeWords(strike, serverClock.now())}
-      </span>
-      {strike.appeal && <p>{appealWords(strike.appeal)}</p>}
-      {!strike.appeal && strike.status === 'ACTIVE' && (
-        <AppealForm strikeId={strike.id} onSent={onAppealed} />
-      )}
-    </li>
-  );
-}
-
-function AppealForm({
-  strikeId,
-  onSent,
-}: {
-  strikeId: number;
-  onSent: () => Promise<void>;
-}) {
-  const { say } = useDriver();
-  const [statement, setStatement] = useState('');
-  const { busy, error, run } = useAction();
-
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(async () => {
-      await api.appeal(strikeId, statement.trim());
-      say('Your appeal is sent.');
-      await onSent();
-    });
-  }
-
-  return (
-    <details>
-      <summary>This is not fair</summary>
-      <form className="stack" onSubmit={send}>
-        <label>
-          Tell us what happened
-          <textarea
-            required
-            rows={4}
-            maxLength={4000}
-            value={statement}
-            onChange={(e) => setStatement(e.target.value)}
-          />
-        </label>
-        <ErrorText>{error}</ErrorText>
-        <button type="submit" disabled={busy}>
-          Send appeal
-        </button>
-      </form>
-    </details>
-  );
 }
