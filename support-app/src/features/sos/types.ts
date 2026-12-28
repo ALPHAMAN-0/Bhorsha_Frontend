@@ -23,3 +23,13 @@ export interface Sos {
   sms_status: 'PENDING' | 'SENT' | 'FAILED' | 'NO_CONTACT';
   sms_to: string | null;
 }
+
+/** Display-only extras for the offline SOS design preview. */
+export interface SosPreviewDetails {
+  driverPhone?: string;
+  caseId?: number;
+  vehicleName?: string;
+  emergencyContactName?: string;
+  people?: Array<{ name: string; subtitle: string }>;
+  activity?: Array<{ time: string; text: string }>;
+}

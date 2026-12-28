@@ -27,7 +27,7 @@ export function SosList() {
   const selectedId = positiveInt(searchParams.get('alert'));
   const selected = useMemo(() => list.data?.items.find((item) => item.id === selectedId), [list.data, selectedId]);
 
-  if (selectedId && selected) return <SosDetail sos={selected} now={now} backHref={page > 1 ? `/ops/sos?page=${page}` : '/ops/sos'} />;
+  if (selectedId && selected) return <SosDetail sos={selected} now={now} />;
 
   return (
     <Card>
