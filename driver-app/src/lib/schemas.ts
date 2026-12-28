@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { BREAKDOWN_REASONS } from './breakdown';
 import { toBdPhone } from './phone';
-import { PIN_LENGTH } from './rides';
 
 /**
  * What each form takes, with the same limits as the API's DTOs, so a mistake shows beside its
  * field before anything is sent. The API still checks everything again.
+ * Not to be imported from here: rides.ts, which reads places.ts, which reads this file.
  */
 
 /** Most letters the API takes in a field; the inputs stop there too. */
@@ -140,6 +140,8 @@ export const breakdownForm = z.object({
 export const messageForm = z.object({
   text: needed(MAX.message, 'Write a message first'),
 });
+
+export const PIN_LENGTH = 4;
 
 export const pinForm = z.object({
   pin: z
