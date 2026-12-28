@@ -7,6 +7,7 @@ import { api } from '@/lib/client';
 import { formatDateTime } from '@/lib/messages';
 import { formatTk } from '@/lib/rides';
 import type { Earnings, Payment } from '@/lib/types';
+import { Icon } from './Icon';
 import { ErrorText } from './ui';
 
 /** Who owes whom, and paying Bhorsha by bKash. */
@@ -18,32 +19,41 @@ export function BalanceCard({
   onPaid: () => void;
 }) {
   const { netTk, duesLimitTk, canGoOnline } = earnings;
-  const owed = netTk < 0 ? -netTk : 0;
+  if (netTk >= 0) {
+    return (
+      <div className="alert paid">
+        <Icon name="check" />
+        <div>
+          <strong>
+            {netTk === 0
+              ? 'You owe nothing'
+              : `Bhorsha owes you ${formatTk(netTk)}`}
+          </strong>
+        </div>
+      </div>
+    );
+  }
+  const owed = -netTk;
   return (
-    <section className="card">
-      <h2>
-        {netTk === 0
-          ? 'You owe nothing'
-          : owed > 0
-            ? 'You owe Bhorsha'
-            : 'Bhorsha owes you'}
-      </h2>
-      {netTk !== 0 && <p className="big">{formatTk(Math.abs(netTk))}</p>}
-      {owed > 0 && (
-        <>
-          <p className={canGoOnline ? 'muted' : 'notice'}>
+    <section>
+      <div className={canGoOnline ? 'alert cash' : 'alert'}>
+        <Icon name="warning" />
+        <div>
+          <strong>You owe Bhorsha {formatTk(owed)}</strong>
+          <p>
             {canGoOnline
               ? `Over ${formatTk(duesLimitTk)} you cannot go online until you pay.`
               : `This is over ${formatTk(duesLimitTk)}. Pay it to go online again.`}
           </p>
-          <PayDues key={owed} owed={owed} onPaid={onPaid} />
-        </>
-      )}
+        </div>
+      </div>
+      <PayDues key={owed} owed={owed} onPaid={onPaid} />
     </section>
   );
 }
 
 function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
+  const [asked, setAsked] = useState(false);
   const [amount, setAmount] = useState(String(owed));
   const { data: payments, reload } = useLoad(api.myPayments);
   const { busy, error, run } = useAction();
@@ -61,6 +71,14 @@ function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
           onPaid();
         }}
       />
+    );
+  }
+
+  if (!asked) {
+    return (
+      <button type="button" className="wide" onClick={() => setAsked(true)}>
+        Pay dues
+      </button>
     );
   }
 
@@ -91,7 +109,7 @@ function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
         />
       </label>
       <ErrorText>{error}</ErrorText>
-      <button type="submit" disabled={busy}>
+      <button type="submit" className="wide" disabled={busy}>
         Pay with bKash
       </button>
     </form>
