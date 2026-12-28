@@ -92,6 +92,7 @@ describe('the vehicle and paper forms', () => {
     expect(takes(file(2 * 1024 * 1024 + 1, 'application/pdf'))).toBe(false);
     expect(takes(file(10, 'image/gif'))).toBe(false);
     expect(takes(file(0, 'image/png'))).toBe(false);
+    expect(takes(file(10, ''))).toBe(true); // the API looks inside it
   });
 });
 

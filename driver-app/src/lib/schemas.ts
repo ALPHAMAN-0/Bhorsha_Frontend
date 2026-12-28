@@ -175,12 +175,16 @@ export const changeForm = z.object({
 export const pointForm = z.object({ lat: degrees(90), lng: degrees(180) });
 
 const MAX_PAPER_MB = 2;
+export const PAPER_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
 
-/** A paper after a big photo is shrunk. */
+/**
+ * A paper after a big photo is shrunk. Some phones do not say what a file is: the API looks inside
+ * it, so that one is let through.
+ */
 export const paperFile = z
   .file()
-  .mime(
-    ['image/jpeg', 'image/png', 'application/pdf'],
+  .refine(
+    ({ type }) => type === '' || PAPER_TYPES.includes(type),
     'Send a JPG or PNG photo, or a PDF',
   )
   .min(1, 'This file is empty')

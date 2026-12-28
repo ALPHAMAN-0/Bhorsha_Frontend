@@ -21,6 +21,7 @@ import {
   rejectedNews,
 } from '@/lib/papers';
 import { readyToSend } from '@/lib/photo';
+import { PAPER_TYPES, paperFile } from '@/lib/schemas';
 import type {
   PaperItem,
   Papers,
@@ -229,11 +230,11 @@ function SendPaper({
       return;
     }
     void run(async () => {
-      await api.uploadPaper(
-        item.type,
-        item.vehicle_id,
-        await readyToSend(file),
-      );
+      const checked = paperFile.safeParse(await readyToSend(file));
+      if (!checked.success) {
+        throw new Error(checked.error.issues[0].message);
+      }
+      await api.uploadPaper(item.type, item.vehicle_id, checked.data);
       await onSent();
     }).finally(() => {
       input.value = ''; // so the same file can be chosen again
@@ -247,7 +248,7 @@ function SendPaper({
         <input
           type="file"
           className="sr-only"
-          accept="image/jpeg,image/png,application/pdf"
+          accept={PAPER_TYPES.join(',')}
           disabled={busy}
           onChange={send}
         />
