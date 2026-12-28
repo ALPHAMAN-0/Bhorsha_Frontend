@@ -144,6 +144,29 @@ Every form is checked in the app before it is sent, and again by the API.
 
 When a limit changes in a DTO, change it in `lib/schemas.ts` too.
 
+## Speed
+
+A page fetches only what it shows. `pnpm size`, after `pnpm build`, lists the scripts and
+styles each page asks for, gzipped.
+
+| Page     | Scripts before | Scripts after | Styles before | Styles after |
+| -------- | -------------- | ------------- | ------------- | ------------ |
+| Account  | 207.6 kB       | 175.6 kB      | 10.0 kB       | 7.4 kB       |
+| Earnings | 209.0 kB       | 177.0 kB      | 10.0 kB       | 7.4 kB       |
+| Trust    | 207.5 kB       | 175.5 kB      | 10.0 kB       | 7.4 kB       |
+| Trips    | 206.9 kB       | 174.7 kB      | 10.0 kB       | 7.4 kB       |
+| Drive    | 216.2 kB       | 216.6 kB      | 10.0 kB       | 7.4 kB       |
+| Login    | 181.0 kB       | 184.0 kB      | 7.4 kB        | 7.4 kB       |
+
+- `next/dynamic` fetches the map only where it shows, and the contact, dues, appeal and
+  past-ride rating forms when they are opened: Zod comes with a form. The pages whose form
+  is always there (login, vehicles, floods, chat, documents) still start with Zod.
+- When such a part cannot be fetched, the page goes on: an SOS shows without its map.
+- `next/image` shows the photo of a paper in its real size, so nothing jumps. It does not
+  make the file smaller: a static site has no image server, and the photo is private. The
+  app shrinks a big photo before it sends it.
+- `next/font` puts the fonts in the build, so no other site is asked for them.
+
 ## Limits that come from the API
 
 - With dispatch on (the default) the API lists only the driver's own offers, so

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev -p 3003",
     "build": "next build",
+    "size": "node scripts/page-sizes.mjs",
     "test": "vitest run",
     "lint": "oxlint src",
     "typecheck": "tsc --noEmit",
