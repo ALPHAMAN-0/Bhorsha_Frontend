@@ -1,15 +1,21 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
-import { useForm } from '@/hooks/useForm';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
-import { contactForm, MAX } from '@/lib/schemas';
-import type { EmergencyContact } from '@/lib/types';
+import { FormNotLoaded } from './FormNotLoaded';
 import { Icon } from './Icon';
-import { TextField } from './TextField';
 import { ConfirmButton, ErrorText } from './ui';
+
+/** Fetched when it is first opened: Zod comes with it. */
+const ContactForm = dynamic(() =>
+  import('./ContactForm').then(
+    (form) => form.ContactForm,
+    () => FormNotLoaded,
+  ),
+);
 
 /** Who gets a text when the driver sends an SOS (S6). The row opens to add, change or remove them. */
 export function EmergencyContactRow() {
@@ -17,6 +23,8 @@ export function EmergencyContactRow() {
     contact: await api.emergencyContact(),
   }));
   const [open, setOpen] = useState(false);
+  /** Stays after the first opening, so closing the row does not lose what was typed. */
+  const [wasOpened, setWasOpened] = useState(false);
   const [editing, setEditing] = useState(false);
   const panelId = useId();
   const { busy, error: removeError, run } = useAction();
@@ -36,7 +44,10 @@ export function EmergencyContactRow() {
         className="doc"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open);
+          setWasOpened(true);
+        }}
       >
         <span className="tile">
           <Icon name="people" />
@@ -55,7 +66,7 @@ export function EmergencyContactRow() {
           Gets a text with a live link when you send an SOS.
         </p>
         <ErrorText>{error ?? removeError}</ErrorText>
-        {data && (contact === null || editing) && (
+        {wasOpened && data && (contact === null || editing) && (
           <ContactForm
             contact={contact}
             onCancel={contact && (() => setEditing(false))}
@@ -95,63 +106,5 @@ export function EmergencyContactRow() {
         )}
       </div>
     </div>
-  );
-}
-
-function ContactForm({
-  contact,
-  onCancel,
-  onSaved,
-}: {
-  contact: EmergencyContact | null;
-  onCancel: (() => void) | null;
-  onSaved: () => Promise<void>;
-}) {
-  const { field, submit, busy, error } = useForm(contactForm, {
-    name: contact?.name ?? '',
-    phone: contact?.phone ?? '',
-    relation: contact?.relation ?? '',
-  });
-
-  return (
-    <form
-      className="stack"
-      noValidate
-      onSubmit={submit(async (typed) => {
-        await api.saveEmergencyContact(typed);
-        await onSaved();
-      })}
-    >
-      <TextField
-        label="Name"
-        field={field('name')}
-        maxLength={MAX.contactName}
-        required
-      />
-      <TextField
-        label="Phone"
-        field={field('phone')}
-        type="tel"
-        placeholder="01XXXXXXXXX"
-        required
-      />
-      <TextField
-        label="Who are they to you? (optional)"
-        field={field('relation')}
-        maxLength={MAX.relation}
-        placeholder="Brother"
-      />
-      <ErrorText>{error}</ErrorText>
-      <div className="buttons">
-        {onCancel && (
-          <button type="button" className="secondary" onClick={onCancel}>
-            Go back
-          </button>
-        )}
-        <button type="submit" disabled={busy}>
-          Save contact
-        </button>
-      </div>
-    </form>
   );
 }
