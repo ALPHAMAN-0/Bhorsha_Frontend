@@ -1,3 +1,4 @@
+import { pointForm } from './schemas';
 import type { Place, Point } from './types';
 
 /**
@@ -61,13 +62,7 @@ export function areaInSentence(point: Point): string | null {
 
 /** A typed location, or null when it is not one. */
 export function typedPoint(lat: string, lng: string): Point | null {
-  const point = { lat: Number(lat), lng: Number(lng) };
-  const valid =
-    lat.trim() !== '' &&
-    lng.trim() !== '' &&
-    Math.abs(point.lat) <= 90 &&
-    Math.abs(point.lng) <= 180;
-  return valid ? point : null;
+  return pointForm.safeParse({ lat, lng }).data ?? null;
 }
 
 /** "250 m" or "3.2 km". */
