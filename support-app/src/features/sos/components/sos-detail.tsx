@@ -33,7 +33,7 @@ export function SosDetail({ sos, now, preview }: { sos: Sos; now: number; previe
             <h2 className="px-4 pt-3.5 text-sm font-semibold text-slate-900">What happened</h2>
             <ol className="px-4 pb-2">
               {activity.map((item, index) => (
-                <li key={`${item.time}-${index}`} className="flex gap-4 py-2.5 text-xs leading-5">
+                <li key={`${item.time}-${index}`} className="flex gap-4 py-2 text-xs leading-5">
                   <time className="w-9 shrink-0 font-medium tabular-nums text-slate-600">{item.time}</time>
                   <span className="text-slate-700">{item.text}</span>
                 </li>

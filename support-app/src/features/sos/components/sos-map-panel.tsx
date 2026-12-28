@@ -14,7 +14,7 @@ import type { Sos } from '../types';
 export function SosMapPanel({ position, visualPreview = false }: { position: Sos['position']; visualPreview?: boolean }) {
   return (
     <Card className="overflow-hidden rounded-2xl">
-      <div className="relative h-[330px] bg-slate-100 sm:h-[430px]">
+      <div className="relative h-[330px] bg-slate-100 sm:h-[437px]">
         {position ? (
           visualPreview ? <SosMapSketch /> : <MapsProvider><SosGoogleMap position={position} /></MapsProvider>
         ) : (
