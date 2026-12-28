@@ -47,15 +47,6 @@ export interface OtpSent {
   resendAfterSeconds: number;
 }
 
-export interface SignUp {
-  fullName: string;
-  phone: string;
-  email?: string;
-  password: string;
-  otp: string;
-  licenceNo: string;
-}
-
 /* --------------------------------------------------------- ride requests */
 
 /** One offer from dispatch: what a driver may know before accepting (FR-MA-2). */
