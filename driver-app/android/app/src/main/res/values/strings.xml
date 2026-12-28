@@ -4,4 +4,8 @@
     <string name="title_activity_main">Bhorsha Driver</string>
     <string name="package_name">app.bhorsha.driver</string>
     <string name="custom_url_scheme">app.bhorsha.driver</string>
+    <!-- The notification that shows while a driver is online: README of the background-geolocation plugin. -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Online</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_notification</string>
+    <string name="capacitor_background_geolocation_notification_color">#0B7266</string>
 </resources>
