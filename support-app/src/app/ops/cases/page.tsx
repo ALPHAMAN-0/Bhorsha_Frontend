@@ -6,11 +6,11 @@ import { CaseQueue } from '@support/features/cases/components/case-queue';
 
 export const metadata: Metadata = { title: 'Cases' };
 
-/** The complaint queue: newest cases first, filtered by status, category and assignee. */
+/** O07 support case queue. */
 export default function OpsCasesPage() {
   return (
     <>
-      <PageHeader title="Case queue" description="Complaints from riders and drivers. Open a case to assign it, review it and resolve it." />
+      <PageHeader title="Cases" description="Oldest safety cases come first" />
       {/* useSearchParams needs a Suspense boundary. */}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <CaseQueue />

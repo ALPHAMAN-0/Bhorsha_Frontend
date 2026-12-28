@@ -25,9 +25,9 @@ export const caseKeys = {
   strikes: (userId: number) => ['strikes', 'user', userId] as const,
 };
 
-export function useCases(filters: CaseFilters) {
+export function useCases(filters: CaseFilters, enabled = true) {
   const query = caseListQuery(filters);
-  return useQuery({ queryKey: caseKeys.list(query), queryFn: () => listCases(query), placeholderData: keepPreviousData });
+  return useQuery({ queryKey: caseKeys.list(query), queryFn: () => listCases(query), placeholderData: keepPreviousData, enabled });
 }
 
 export function useCase(id: number) {

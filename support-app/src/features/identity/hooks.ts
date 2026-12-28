@@ -117,11 +117,12 @@ export function useSaveEmergencyContact() {
   });
 }
 
-export function useUsers(filters: UserFilters) {
+export function useUsers(filters: UserFilters, enabled = true) {
   return useQuery({
     queryKey: identityKeys.userList(filters),
     queryFn: () => listUsers(filters),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
