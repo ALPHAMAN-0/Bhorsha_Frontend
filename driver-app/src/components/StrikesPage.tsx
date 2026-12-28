@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
 import { serverClock } from '@/lib/clock';
@@ -8,6 +7,7 @@ import { formatDateTime } from '@/lib/messages';
 import { countedStrikes } from '@/lib/strikes';
 import type { Suspension } from '@/lib/types';
 import { Icon } from './Icon';
+import { PapersRow } from './PapersRow';
 import { StrikeItem } from './StrikeItem';
 import { TrustCard } from './TrustCard';
 import { ErrorText } from './ui';
@@ -67,27 +67,6 @@ export function StrikesPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-/** How many papers are approved: without them all, a driver cannot go online. */
-function PapersRow() {
-  const { data: papers } = useLoad(api.papers);
-  return (
-    <Link href="/papers/" className="go-row">
-      <span className="tile">
-        <Icon name="file" />
-      </span>
-      <span className="doc-text">
-        Documents
-        <span>
-          {papers
-            ? `${papers.approved} of ${papers.required} approved`
-            : 'Licence, ID, vehicle papers'}
-        </span>
-      </span>
-      <Icon name="next" />
-    </Link>
   );
 }
 

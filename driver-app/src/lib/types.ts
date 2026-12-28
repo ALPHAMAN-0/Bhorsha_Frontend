@@ -22,7 +22,7 @@ export interface DriverProfile {
   lastLat: number | null;
   lastLng: number | null;
   lastLocationAt: string | null;
-  user?: { fullName: string };
+  user?: { fullName: string; phone: string };
 }
 
 /* ------------------------------------------------------------- the login */

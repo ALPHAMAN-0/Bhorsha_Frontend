@@ -1580,6 +1580,75 @@ button.wide {
   white-space: nowrap;
 }
 
+/* --------------------------------------------------------------- account */
+
+.shell:has(.account) {
+  padding: 20px 24px 24px;
+  background: var(--card);
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.account-owner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-owner .avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 1.125rem;
+}
+
+.account-owner h2 {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+/* On a narrow phone the badge goes under the name, so the number stays on one line. */
+@media (max-width: 359px) {
+  .account-owner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .account-owner .badge {
+    margin-left: 72px;
+  }
+
+  .account-owner .doc-text {
+    flex-basis: calc(100% - 72px);
+  }
+}
+
+.log-out {
+  align-self: center;
+  gap: 8px;
+  background: none;
+  color: var(--brand);
+}
+
+.go-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.go-rows .go-row {
+  min-height: 72px;
+}
+
+/* The line starts under the words, not under the icon. */
+.go-rows > li {
+  background: linear-gradient(var(--line), var(--line)) 56px 100% / 100% 1px
+    no-repeat;
+}
+
 /* ----------------------------------------------------------------- trust */
 
 .trust-card {
@@ -1849,8 +1918,7 @@ button.wide {
 }
 
 .list,
-.plain-list,
-.links {
+.plain-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1877,17 +1945,6 @@ button.wide {
 
 .plain-list > li > strong {
   white-space: nowrap;
-}
-
-.links a {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  text-decoration: none;
 }
 
 .sums {
