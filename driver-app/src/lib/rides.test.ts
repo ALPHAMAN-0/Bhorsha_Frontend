@@ -14,9 +14,12 @@ import {
   pinDigits,
   rideNews,
   riderLabel,
+  rideTotalTk,
   seatWords,
+  seatsTakenWords,
   statusNews,
   stopFirst,
+  stopsOf,
   takesJoinRequests,
   tripProgress,
 } from './rides';
@@ -54,6 +57,82 @@ describe('nextStop', () => {
     expect(nextStop(all)?.passenger.id).toBe(3);
     expect(stopFirst(all).map((p) => p.id)).toEqual([3, 1, 2]);
     expect(nextStop(ride({ passengers: [riding, far] }))?.passenger.id).toBe(2);
+  });
+
+  describe('the order of a shared ride', () => {
+    const at = (km: number) => ({ lat: 23.8 - km / 111, lng: 90.41 });
+    const words = (all: ReturnType<typeof stopsOf>) =>
+      all.map((s) => `${s.kind} ${s.passenger.id}`);
+    const first = passenger({
+      id: 1,
+      status: 'PICKED_UP',
+      arrived_at: ARRIVED,
+      pickup: at(0),
+      drop: at(5),
+    });
+
+    it('goes to the nearest stop, and never drops off before the pickup', () => {
+      const joined = passenger({ id: 2, pickup: at(1), drop: at(3) });
+      expect(words(stopsOf(ride({ passengers: [first, joined] })))).toEqual([
+        'pickup 2',
+        'drop 2',
+        'drop 1',
+      ]);
+    });
+
+    it('does not drive past a drop-off to a farther pickup', () => {
+      const joined = passenger({ id: 2, pickup: at(6), drop: at(8) });
+      expect(words(stopsOf(ride({ passengers: [first, joined] })))).toEqual([
+        'drop 1',
+        'pickup 2',
+        'drop 2',
+      ]);
+    });
+
+    it('counts from the last stop made', () => {
+      const gone = passenger({
+        id: 2,
+        status: 'DROPPED',
+        arrived_at: '2026-12-06T10:05:00Z',
+        dropped_at: '2026-12-06T10:20:00Z',
+        pickup: at(1),
+        drop: at(6),
+      });
+      const far = passenger({
+        id: 3,
+        status: 'PICKED_UP',
+        arrived_at: ARRIVED,
+        pickup: at(0),
+        drop: at(1),
+      });
+      expect(words(stopsOf(ride({ passengers: [far, first, gone] })))).toEqual([
+        'drop 1',
+        'drop 3',
+      ]);
+    });
+
+    it('keeps the pickups in the order of the API', () => {
+      const early = passenger({ id: 1, pickup: at(4), drop: at(5) });
+      const late = passenger({ id: 2, pickup: at(1), drop: at(9) });
+      expect(
+        words(stopsOf(ride({ passengers: [early, late] }))).filter((w) =>
+          w.startsWith('pickup'),
+        ),
+      ).toEqual(['pickup 1', 'pickup 2']);
+    });
+
+    it('adds up the seats and the fares, without who cancelled', () => {
+      const shared = ride({
+        seats_free: 1,
+        passengers: [
+          passenger({ id: 1, seats: 2, fare_bdt: 100 }),
+          passenger({ id: 2, seats: 1, fare_bdt: 50.5 }),
+          passenger({ id: 3, seats: 1, fare_bdt: 70, status: 'CANCELLED' }),
+        ],
+      });
+      expect(seatsTakenWords(shared)).toBe('3 of 4 seats');
+      expect(rideTotalTk(shared)).toBe(150.5);
+    });
   });
 
   it('is nothing for a broken-down ride or when nobody is left', () => {

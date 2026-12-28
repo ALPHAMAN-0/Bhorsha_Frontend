@@ -7,7 +7,7 @@ import { messageOf } from '@/lib/api';
 import { api } from '@/lib/client';
 import { secondsUntil, serverClock } from '@/lib/clock';
 import { minutesWords, rideKind } from '@/lib/offers';
-import { areaInSentence, areaWords, kmWords } from '@/lib/places';
+import { areaInSentence, areaWords, distanceKm, kmWords } from '@/lib/places';
 import {
   formatTk,
   initials,
@@ -77,17 +77,25 @@ function OfferCard({
 
   return (
     <AskCard
-      title={`${vehicleWords(offer.vehicleType)} · ${rideKind(offer)}`}
-      amount={formatTk(offer.fareTk)}
-      note={
-        offer.priority
-          ? 'Another driver cancelled, so this rider is served first.'
-          : null
+      label="Ride offer"
+      head={
+        <>
+          <h2 className="badge brand">
+            {vehicleWords(offer.vehicleType)} · {rideKind(offer)}
+          </h2>
+          <p className="fare">{formatTk(offer.fareTk)}</p>
+          {offer.priority && (
+            <p className="muted">
+              Another driver cancelled, so this rider is served first.
+            </p>
+          )}
+        </>
       }
       spoken={`New ride, ${formatTk(offer.fareTk)}. ${pickup}${area ? `, to ${area}` : ''}.`}
       secondsLeft={secondsLeft}
       accept="Accept ride"
       accepted="Ride accepted."
+      decline="Decline"
       onAccept={() => api.accept(offer.rideId)}
       onDecline={() => api.declineOffer(offer.offerId)}
       onAnswered={() => offers.close(offer.offerId)}
@@ -137,30 +145,32 @@ function JoinCard({
   request: JoinRequest;
   secondsLeft: number;
 }) {
-  const { joins } = useDriver();
+  const { joins, heartbeat } = useDriver();
   const name = riderName(request);
   const fare = formatTk(request.quoted_fare_bdt);
+  const cost = request.match ? matchWords(request.match) : null;
+  const awayKm = heartbeat.point && distanceKm(heartbeat.point, request.pickup);
 
   return (
     <AskCard
-      title={`${name} wants to join`}
-      amount={`+${fare}`}
-      note={request.match ? matchWords(request.match) : null}
-      spoken={`${name} wants to join, ${fare}. ${request.match ? matchWords(request.match) : ''}`}
+      label="Join request"
+      head={
+        <>
+          <h2 className="joiner">{name} wants to join</h2>
+          <p className="more">{fare} more in fares</p>
+          {cost && <p className="muted">{cost}</p>}
+        </>
+      }
+      spoken={`${name} wants to join, ${fare}. ${cost ?? ''}`}
       secondsLeft={secondsLeft}
-      accept={`Take ${name} along`}
+      accept={`Let ${name} join`}
       accepted={`${name} can join.`}
+      decline="Not this time"
       onAccept={() => api.acceptJoin(request.id)}
       onDecline={() => api.declineJoin(request.id)}
       onAnswered={() => joins.close(request.id)}
       onFailed={joins.poll}
     >
-      <Stops
-        from={areaWords(request.pickup) ?? 'Outside the areas we know'}
-        fromNote="Pickup"
-        to={areaWords(request.drop) ?? 'Outside the areas we know'}
-        toNote={`Drop-off · ${kmWords(request.distance_km)}`}
-      />
       <div className="asker">
         <span className="avatar" aria-hidden="true">
           {initials(name)}
@@ -172,15 +182,25 @@ function JoinCard({
           </span>
         </div>
       </div>
+      <Stops
+        from={areaWords(request.pickup) ?? 'Outside the areas we know'}
+        fromNote={
+          awayKm === null
+            ? 'Pickup'
+            : `Pickup · ${kmWords(awayKm)} from you in a straight line`
+        }
+        to={areaWords(request.drop) ?? 'Outside the areas we know'}
+        toNote={`Drop-off · ${kmWords(request.distance_km)} trip`}
+      />
     </AskCard>
   );
 }
 
 interface AskCardProps {
-  title: string;
-  /** The fare. */
-  amount: string;
-  note: string | null;
+  /** Names the card for screen readers. */
+  label: string;
+  /** Beside the time left: what is asked, and the money. */
+  head: ReactNode;
   /** Read out once when the card comes up. */
   spoken: string;
   secondsLeft: number;
@@ -189,6 +209,8 @@ interface AskCardProps {
   accept: string;
   /** Said after it. */
   accepted: string;
+  /** On the other button. */
+  decline: string;
   onAccept: () => Promise<unknown>;
   onDecline: () => Promise<unknown>;
   onAnswered: () => void;
@@ -197,14 +219,14 @@ interface AskCardProps {
 }
 
 function AskCard({
-  title,
-  amount,
-  note,
+  label,
+  head,
   spoken,
   secondsLeft,
   children,
   accept,
   accepted,
+  decline,
   onAccept,
   onDecline,
   onAnswered,
@@ -238,16 +260,12 @@ function AskCard({
   }
 
   return (
-    <section className="sheet" aria-label={title}>
+    <section className="sheet" aria-label={label}>
       <p className="sr-only" role="alert">
         {spoken}
       </p>
       <div className="ask-top">
-        <div>
-          <h2 className="badge brand">{title}</h2>
-          <p className="fare">{amount}</p>
-          {note && <p className="muted">{note}</p>}
-        </div>
+        <div>{head}</div>
         <TimeRing seconds={secondsLeft} of={total} />
       </div>
       {children}
@@ -265,7 +283,7 @@ function AskCard({
         disabled={busy !== null}
         onClick={() => void answer('decline')}
       >
-        {busy === 'decline' ? 'Declining…' : 'Decline'}
+        {busy === 'decline' ? 'Declining…' : decline}
       </button>
     </section>
   );

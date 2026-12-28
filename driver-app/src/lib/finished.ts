@@ -10,13 +10,14 @@ export interface FinishedSeat {
   rider: string;
   droppedAt: string;
   fareTk: number;
+  /** Not known when the answer to the drop-off got lost, or when two drivers share the fare. */
+  commissionTk?: number;
   cashTk: number;
   bkashTk: number;
   creditTk: number;
   feesTk: number;
   jamTk: number;
   changeTk?: number;
-  stars?: number;
 }
 
 const KEEP_HOURS = 12;
@@ -34,12 +35,30 @@ export function finishedSeat(
     rider: riderName(passenger),
     droppedAt: answer.droppedAt,
     fareTk: answer.fareTk,
+    commissionTk: payment.commissionTk,
     cashTk: payment.cashToCollectTk,
     bkashTk: payment.paidByBkashTk,
     creditTk: payment.creditUsedTk,
     feesTk: payment.feesCollectedTk,
     jamTk: answer.jamProtectionTk,
   };
+}
+
+/** Whole paisa again after adding and subtracting. */
+const roundTk = (tk: number) => Math.round(tk * 100) / 100;
+
+/** What the driver keeps of this trip, or null when the commission is not known. */
+export function earnedTk(seat: FinishedSeat): number | null {
+  return seat.commissionTk === undefined
+    ? null
+    : roundTk(seat.fareTk - seat.commissionTk + seat.jamTk);
+}
+
+/** What the driver owes Bhorsha for a trip paid in cash, or null when that is not known. */
+export function newDuesTk(seat: FinishedSeat): number | null {
+  return seat.commissionTk === undefined || seat.bkashTk > 0
+    ? null
+    : roundTk(seat.commissionTk + seat.feesTk);
 }
 
 /** The same from the ride itself, or null while the rider is still on board. */

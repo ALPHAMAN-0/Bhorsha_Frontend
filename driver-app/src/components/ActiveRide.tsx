@@ -11,28 +11,30 @@ import {
   canCancel,
   canReportBreakdown,
   formatTk,
+  hasManyRiders,
   isAloneOnBoard,
+  isBrokenDown,
   livePassengers,
   mapLink,
   nextPickup,
-  nextStop,
   riderName,
+  rideTotalTk,
   rideWords,
+  seatsTakenWords,
   seatWords,
   stopFirst,
+  stopsOf,
   takesJoinRequests,
   tripProgress,
   vehicleWords,
   type Stop,
 } from '@/lib/rides';
-import type { Point, Ride } from '@/lib/types';
+import type { Passenger, Point, Ride } from '@/lib/types';
 import { useDriver } from './DriverProvider';
-import {
-  BreakdownForm,
-  type ReportedBreakdown,
-  type TakenOver,
-} from './Handovers';
+import { BreakdownForm } from './BreakdownForm';
+import type { ReportedBreakdown, TakenOver } from './Handovers';
 import { PassengerItem } from './PassengerItem';
+import { SharedStops } from './SharedStops';
 import { ConfirmButton, ErrorText } from './ui';
 
 interface Props {
@@ -60,10 +62,13 @@ export function ActiveRide({
   const { busy, error, run } = useAction();
   const [tapped, setTapped] = useState<Spot>('arrive');
   const pickup = nextPickup(ride);
-  const stop = taken ? null : nextStop(ride);
+  const stops = taken ? [] : stopsOf(ride);
+  const stop = stops[0] ?? null;
+  const isListed = hasManyRiders(ride) && stops.length > 0;
+  const riders = stopFirst(ride);
   const alone = isAloneOnBoard(ride);
   const breakdown = canReportBreakdown(ride) && (
-    <BreakdownForm rideId={ride.id} onReported={onBrokenDown} />
+    <BreakdownForm ride={ride} onReported={onBrokenDown} />
   );
   /** A refusal shows where the driver tapped: the top of the card may be scrolled out of sight. */
   const errorAt = (spot: Spot) => (spot === tapped ? error : null);
@@ -86,40 +91,51 @@ export function ActiveRide({
     return ok;
   }
 
+  const item = (passenger: Passenger) => (
+    <PassengerItem
+      key={passenger.id}
+      ride={ride}
+      passenger={passenger}
+      busy={busy}
+      error={errorAt(passenger.id)}
+      act={(action, done) => act(passenger.id, action, done)}
+      onDropped={onDropped}
+      isListed={isListed}
+      isNext={passenger === stop?.passenger}
+    >
+      {alone && passenger.status === 'PICKED_UP' && breakdown}
+      {passenger === pickup && (
+        <>
+          <button
+            type="button"
+            className="wide"
+            disabled={busy}
+            onClick={() => void act('arrive', () => api.arrive(ride.id))}
+          >
+            I have arrived
+            <span className="sr-only"> for {riderName(passenger)}</span>
+          </button>
+          <ErrorText>{errorAt('arrive')}</ErrorText>
+        </>
+      )}
+    </PassengerItem>
+  );
+
   return (
     <section className="ride">
       <TripHead ride={ride} stop={stop} point={point} />
-      {taken && <WhereRidersWait taken={taken} />}
+      {taken && !isBrokenDown(ride) && <WhereRidersWait taken={taken} />}
 
-      <ul className="riders">
-        {stopFirst(ride).map((passenger) => (
-          <PassengerItem
-            key={passenger.id}
-            ride={ride}
-            passenger={passenger}
-            busy={busy}
-            error={errorAt(passenger.id)}
-            act={(action, done) => act(passenger.id, action, done)}
-            onDropped={onDropped}
-          >
-            {alone && passenger.status === 'PICKED_UP' && breakdown}
-            {passenger === pickup && (
-              <>
-                <button
-                  type="button"
-                  className="wide"
-                  disabled={busy}
-                  onClick={() => void act('arrive', () => api.arrive(ride.id))}
-                >
-                  I have arrived
-                  <span className="sr-only"> for {riderName(passenger)}</span>
-                </button>
-                <ErrorText>{errorAt('arrive')}</ErrorText>
-              </>
-            )}
-          </PassengerItem>
-        ))}
-      </ul>
+      {isListed ? (
+        <>
+          {/* What to do now comes before the list, within reach while driving. */}
+          <ul className="riders">{riders.slice(0, 1).map(item)}</ul>
+          <SharedStops stops={stops} totalTk={rideTotalTk(ride)} />
+          <ul className="riders">{riders.slice(1).map(item)}</ul>
+        </>
+      ) : (
+        <ul className="riders">{riders.map(item)}</ul>
+      )}
 
       {(takesJoinRequests(ride) || canAskToShare(ride)) && (
         <Link className="button secondary" href="/share/">
@@ -161,6 +177,22 @@ interface HeadProps {
 function TripHead({ ride, stop, point }: HeadProps) {
   const awayKm =
     point && stop && !stop.isHere ? distanceKm(point, stop.point) : null;
+  if (stop && hasManyRiders(ride)) {
+    const where = stop.isHere
+      ? `You are at ${riderName(stop.passenger)}’s pickup`
+      : awayKm !== null && `Next stop ${kmWords(awayKm)} in a straight line`;
+    return (
+      <div className="trip-head">
+        <div className="row">
+          <h2>Shared ride</h2>
+          <span className="badge brand">{seatsTakenWords(ride)}</span>
+        </div>
+        <p className="muted">
+          {[where, `Ride ${ride.id}`].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+    );
+  }
   const isDrop = stop?.kind === 'drop';
   const progress = isDrop ? tripProgress(point, stop.passenger) : null;
   const fare = isAloneOnBoard(ride) ? stop?.passenger.fare_bdt : undefined;
@@ -179,7 +211,9 @@ function TripHead({ ride, stop, point }: HeadProps) {
         <h2>
           {isDrop && awayKm !== null
             ? `${kmWords(awayKm)} left`
-            : rideWords(ride.status)}
+            : isBrokenDown(ride)
+              ? 'Your riders' // the card above says what happens now
+              : rideWords(ride.status)}
         </h2>
         {fare !== undefined && <strong>{formatTk(fare)}</strong>}
       </div>

@@ -2,15 +2,19 @@
 
 import { useEffect } from 'react';
 import { useKept } from '@/hooks/useKept';
+import { useNow } from '@/hooks/useNow';
+import { serverClock } from '@/lib/clock';
 import { type FinishedSeat, withSeat } from '@/lib/finished';
 import {
   directionsLink,
+  hasManyRiders,
   isBrokenDown,
-  nextStop,
   riderName,
   type Stop,
+  stopsOf,
 } from '@/lib/rides';
 import { areaWords } from '@/lib/places';
+import { requestsToAnswer } from '@/lib/sharing';
 import type { Point } from '@/lib/types';
 import { ActiveRide } from './ActiveRide';
 import { useDriver } from './DriverProvider';
@@ -37,6 +41,7 @@ export function DrivePage() {
     online,
     heartbeat,
     offers,
+    joins,
     error,
     wantLocation,
   } = useDriver();
@@ -53,6 +58,7 @@ export function DrivePage() {
 
   const keepSeat = (seat: FinishedSeat) =>
     changeFinished((seats) => withSeat(seats ?? [], seat, Date.now()));
+  const isTripOver = !ride && !!finished?.length;
   const isWaiting = online && !ride && heartbeat.lastSentAt !== null;
 
   // Reported on another phone: keep it here too, to tell how it ended once the ride is gone.
@@ -77,6 +83,7 @@ export function DrivePage() {
 
       <FinishedSeats
         seats={finished ?? []}
+        isTripOver={isTripOver}
         onChange={keepSeat}
         onDone={(done) =>
           changeFinished((seats) =>
@@ -97,7 +104,14 @@ export function DrivePage() {
           ride={ride}
           point={heartbeat.point}
           taken={taken?.rideId === ride.id ? taken : null}
-          onDropped={keepSeat}
+          onDropped={(seat) =>
+            // After a takeover the first driver gets a part of the fare: how much is not told.
+            keepSeat(
+              taken?.rideId === ride.id
+                ? { ...seat, commissionTk: undefined }
+                : seat,
+            )
+          }
           onBrokenDown={(reported) => changeBreakdown(() => reported)}
         />
       )}
@@ -116,7 +130,10 @@ export function DrivePage() {
       ? { lat: profile.lastLat, lng: profile.lastLng }
       : null;
   // Riders of a ride taken over wait where it broke down, not at a stop: their card says where.
-  const stop = ride && taken?.rideId !== ride.id ? nextStop(ride) : null;
+  const stops = ride && taken?.rideId !== ride.id ? stopsOf(ride) : [];
+  const stop = stops[0] ?? null;
+  const now = useNow(serverClock.now, joins.requests.length > 0);
+  const [asking] = requestsToAnswer(joins.requests, driverId, now);
   return (
     <div
       className={
@@ -124,17 +141,25 @@ export function DrivePage() {
           ? stop?.isHere
             ? 'home riding here'
             : 'home riding'
-          : online
-            ? 'home online'
-            : 'home'
+          : isTripOver
+            ? 'home done'
+            : online
+              ? 'home online'
+              : 'home'
       }
     >
-      <DriverMap
-        point={heartbeat.point ?? lastSeen}
-        area={offers.held?.offer.destinationArea}
-        stop={stop}
-      />
-      {stop && !stop.isHere && <Way from={heartbeat.point} stop={stop} />}
+      {!isTripOver && (
+        <DriverMap
+          point={heartbeat.point ?? lastSeen}
+          area={offers.held?.offer.destinationArea}
+          asking={asking}
+          stop={stop}
+          later={ride && hasManyRiders(ride) ? stops.slice(1) : undefined}
+        />
+      )}
+      {stop && !stop.isHere && !asking && (
+        <Way from={heartbeat.point} stop={stop} />
+      )}
       <div className="home-sheet">{page}</div>
     </div>
   );

@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/client';
 import type { SosAnswer } from '@/lib/types';
 import { useDriver } from './DriverProvider';
+import { Icon } from './Icon';
+import { SosSent } from './SosSent';
 import { ErrorText } from './ui';
 
 /** Help in two taps on every page: call 999, or text the emergency contact a live link. */
@@ -17,6 +18,8 @@ export function Sos() {
   const { busy, error, setError, run } = useAction();
 
   useEffect(() => (open ? wantLocation() : undefined), [open, wantLocation]);
+
+  const close = () => dialog.current?.close();
 
   function show() {
     setSent(null);
@@ -32,17 +35,22 @@ export function Sos() {
       </button>
       <dialog
         ref={dialog}
+        className={sent ? 'full' : undefined}
         aria-labelledby="sos-title"
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          setSent(null);
+        }}
       >
-        <h2 id="sos-title">Do you need help?</h2>
-        <a className="button danger" href="tel:999">
-          Call 999
-        </a>
         {sent ? (
-          <SentCard answer={sent} onLeave={() => dialog.current?.close()} />
+          <SosSent answer={sent} point={heartbeat.point} onClose={close} />
         ) : (
           <>
+            <h2 id="sos-title">Do you need help?</h2>
+            <a className="button danger" href="tel:999">
+              <Icon name="phone" />
+              Call 999
+            </a>
             <button
               type="button"
               className="danger"
@@ -59,51 +67,13 @@ export function Sos() {
               SOS tells the Bhorsha team, and texts your emergency contact a
               link to follow you live.
             </p>
+            <ErrorText>{error}</ErrorText>
+            <button type="button" className="secondary" onClick={close}>
+              Close
+            </button>
           </>
         )}
-        <ErrorText>{error}</ErrorText>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => dialog.current?.close()}
-        >
-          Close
-        </button>
       </dialog>
     </>
-  );
-}
-
-function SentCard({
-  answer: { sms, tracking_url },
-  onLeave,
-}: {
-  answer: SosAnswer;
-  onLeave: () => void;
-}) {
-  return (
-    <div role="status">
-      <p>
-        <strong>SOS sent.</strong> The Bhorsha team knows.{' '}
-        {sms.status === 'SENT' && `We texted ${sms.to ?? 'your contact'}.`}
-        {sms.status === 'FAILED' &&
-          'The text to your emergency contact did not go out.'}
-        {sms.status === 'NO_CONTACT' && (
-          <>
-            Nobody got a text: you have no emergency contact.{' '}
-            <Link href="/account/" onClick={onLeave}>
-              Add one
-            </Link>
-          </>
-        )}
-      </p>
-      <p>
-        <a
-          href={`sms:?body=${encodeURIComponent(`I need help. Follow me live: ${tracking_url}`)}`}
-        >
-          Text the live link to someone yourself
-        </a>
-      </p>
-    </div>
   );
 }

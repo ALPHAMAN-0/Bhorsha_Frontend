@@ -1,6 +1,7 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { api } from '@/lib/client';
 import { dropOff, type FinishedSeat } from '@/lib/finished';
 import { areaWords } from '@/lib/places';
@@ -18,7 +19,6 @@ import {
   seatWords,
 } from '@/lib/rides';
 import type { Passenger, Ride } from '@/lib/types';
-import { ChatPanel } from './ChatPanel';
 import { useDriver } from './DriverProvider';
 import { Icon } from './Icon';
 import { NoShowButton, PinForm } from './PickupPin';
@@ -33,6 +33,10 @@ interface ItemProps {
   /** Resolves to false when the API refused. */
   act: (action: () => Promise<unknown>, done?: string) => Promise<boolean>;
   onDropped: (seat: FinishedSeat) => void;
+  /** The stops of every rider are in one list above, so not here again. */
+  isListed: boolean;
+  /** The next stop is this rider's. */
+  isNext: boolean;
   /** Between the rider and the button: what else the driver can do at this stop. */
   children: ReactNode;
 }
@@ -45,10 +49,11 @@ export function PassengerItem({
   error,
   act,
   onDropped,
+  isListed,
+  isNext,
   children,
 }: ItemProps) {
   const { chats } = useDriver();
-  const [chatting, setChatting] = useState(false);
   const isLive = livePassengers(ride).includes(passenger);
   const unread = chats.unreadOf(passenger.rider_id);
   const name = riderName(passenger);
@@ -59,30 +64,26 @@ export function PassengerItem({
   /** Where they wait matters until they are on board; later, only what is new. */
   const showsSaid =
     isLive &&
-    !chatting &&
     said?.from === 'RIDER' &&
     (passenger.status === 'CONFIRMED' || unread > 0);
 
   const chatButton = (
-    <button
-      type="button"
-      className={alone ? 'pill' : 'chat-button'}
-      aria-expanded={chatting}
+    <Link
+      href={`/chat/?rider=${passenger.rider_id}`}
+      className={alone ? 'button pill' : 'button chat-button'}
       aria-label={
         unread > 0 ? `Message ${name}, ${unread} new` : `Message ${name}`
       }
-      onClick={() => setChatting(!chatting)}
     >
       <Icon name="chat" />
       {alone && 'Message'}
-      {unread > 0 && !chatting && (
+      {unread > 0 && (
         <span className="count" aria-hidden="true">
           {unread}
         </span>
       )}
-    </button>
+    </Link>
   );
-  const chat = isLive && chatting && <ChatPanel passenger={passenger} />;
   const news = showsSaid && (
     <p className="said">
       <strong>{said.text}</strong>
@@ -93,7 +94,7 @@ export function PassengerItem({
     <>
       <button
         type="button"
-        className="wide"
+        className={isListed && !isNext ? 'wide secondary' : 'wide'}
         disabled={busy}
         onClick={() =>
           void act(async () =>
@@ -116,7 +117,6 @@ export function PassengerItem({
           {chatButton}
           {children}
         </div>
-        {chat}
         {dropOffButton}
       </li>
     );
@@ -143,10 +143,11 @@ export function PassengerItem({
         </div>
         {isLive && chatButton}
       </div>
-      {chat}
       {news}
-      {isOnBoard && <DropStop passenger={passenger} />}
-      {isLive && !isHere && !isOnBoard && <Stops passenger={passenger} />}
+      {isOnBoard && !isListed && <DropStop passenger={passenger} />}
+      {isLive && !isHere && !isOnBoard && !isListed && (
+        <Stops passenger={passenger} />
+      )}
       {children}
 
       {isHere && (
@@ -176,7 +177,7 @@ export function PassengerItem({
               )
             }
           />
-          <Stops passenger={passenger} />
+          {!isListed && <Stops passenger={passenger} />}
         </>
       )}
 

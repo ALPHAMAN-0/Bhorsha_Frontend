@@ -1,4 +1,4 @@
-import type { ChatMessage } from './types';
+import type { ChatMessage, Passenger } from './types';
 
 /** Both sources (the socket and GET /rides/:id/chat) merged: oldest first, each message once. */
 export function mergeMessages(
@@ -18,4 +18,14 @@ export function lastId(messages: ChatMessage[]): number {
 /** Messages from the rider that the driver has not opened yet. */
 export function unreadCount(messages: ChatMessage[], readUpTo: number): number {
   return messages.filter((m) => m.from === 'RIDER' && m.id > readUpTo).length;
+}
+
+/** Messages the driver sends with one tap, while the rider still waits for them. */
+export function quickReplies(passenger: Passenger): string[] {
+  if (passenger.status !== 'CONFIRMED') {
+    return [];
+  }
+  return passenger.arrived_at
+    ? ['I have arrived', 'Where are you?']
+    : ['I am on my way', '5 more minutes', 'Where are you?'];
 }
