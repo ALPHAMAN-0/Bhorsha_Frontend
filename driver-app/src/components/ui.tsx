@@ -153,3 +153,40 @@ export function ConfirmButton({
     </div>
   );
 }
+
+interface ChoicesProps<T extends string | number> {
+  legend: string;
+  look: 'boxes' | 'segments';
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}
+
+/** One of a few, all in sight: quicker to tap than a list that opens. */
+export function Choices<T extends string | number>({
+  legend,
+  look,
+  options,
+  value,
+  onChange,
+}: ChoicesProps<T>) {
+  return (
+    <fieldset className={`choices ${look}`}>
+      <legend>{legend}</legend>
+      <div>
+        {options.map((option) => (
+          <label key={option.value}>
+            <input
+              type="radio"
+              className="sr-only"
+              name={legend}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
