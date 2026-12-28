@@ -111,7 +111,7 @@ function Notices() {
 const SUB_PAGES: Record<string, string> = {
   '/papers': 'Documents',
   '/vehicles': 'Your vehicles',
-  '/strikes': 'Strikes',
+  '/strikes': 'Trust',
   '/trips': 'Past rides',
 };
 

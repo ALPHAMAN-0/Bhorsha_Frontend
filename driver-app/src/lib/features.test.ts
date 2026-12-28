@@ -14,6 +14,7 @@ import {
   balanceWords,
   checkoutStatus,
   entryWords,
+  lastSevenDays,
   periodStart,
   returnedPayment,
   signedTk,
@@ -43,7 +44,12 @@ import {
   matchWords,
   requestsToAnswer,
 } from './sharing';
-import { appealWords, strikeWords } from './strikes';
+import {
+  appealWords,
+  countedStrikes,
+  strikeBadge,
+  strikeWords,
+} from './strikes';
 import { initials } from './rides';
 import { joinRequest, offer, passenger, ride } from './testing';
 import type {
@@ -57,6 +63,7 @@ import type {
   Payment,
   RouteOffer,
   Strike,
+  Suspension,
 } from './types';
 
 describe('dispatch offers', () => {
@@ -531,6 +538,26 @@ describe('earnings', () => {
     expect(periodStart('all', now)).toEqual({});
   });
 
+  it('split the week into days that follow each other, today last', () => {
+    const days = lastSevenDays(now);
+    expect(days.map((day) => day.label)).toEqual([
+      'Fri',
+      'Sat',
+      'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+    ]);
+    expect(days[0].from).toBe(periodStart('week', now).from);
+    expect(days[6]).toMatchObject({
+      date: '24 Dec',
+      from: periodStart('today', now).from,
+      to: '2026-12-24T18:00:00.000Z',
+    });
+    days.slice(1).forEach((day, i) => expect(day.from).toBe(days[i].to));
+  });
+
   it('name every entry and show its sign', () => {
     const entry = (kind: string) => ({
       id: 1,
@@ -564,6 +591,33 @@ describe('strikes', () => {
     ...more,
   });
 
+  it('count towards a suspension only while they can lead to one', () => {
+    const now = Date.parse('2026-12-24T00:00:00Z');
+    const suspension = (more: Partial<Suspension> = {}): Suspension => ({
+      id: 7,
+      reason: '3 strikes',
+      strikeCount: 3,
+      startsAt: '2026-12-01T10:00:00Z',
+      endsAt: '2026-12-08T10:00:00Z',
+      liftedAt: null,
+      liftedReason: null,
+      active: false,
+      ...more,
+    });
+    const strikes = [
+      strike(),
+      strike({ issued_at: '2026-12-10T10:00:00Z' }),
+      strike({ status: 'REVOKED' }),
+      strike({ expires_at: '2026-12-20T10:00:00Z' }),
+      strike({ appeal: appeal() }),
+      strike({ appeal: appeal({ status: 'REJECTED' }) }),
+    ];
+    expect(countedStrikes(strikes, [], now)).toBe(3);
+    expect(countedStrikes(strikes, [suspension()], now)).toBe(1);
+    const lifted = suspension({ liftedAt: '2026-12-03T10:00:00Z' });
+    expect(countedStrikes(strikes, [lifted], now)).toBe(3);
+  });
+
   it('say whether they still count', () => {
     const inDecember = Date.parse('2026-12-24T00:00:00Z');
     const nextApril = Date.parse('2027-04-01T00:00:00Z');
@@ -572,6 +626,17 @@ describe('strikes', () => {
     for (const status of ['REVOKED', 'OVERTURNED'] as const) {
       expect(strikeWords(strike({ status }), inDecember)).toBe('Taken back.');
     }
+  });
+
+  it('do not count while an appeal is read', () => {
+    const now = Date.parse('2026-12-24T00:00:00Z');
+    const appealed = strike({ appeal: appeal() });
+    expect(strikeWords(appealed, now)).toMatch(/^Does not count/);
+    expect(strikeBadge(appealed, now).label).toBe('Appeal sent');
+    expect(strikeBadge(strike(), now).label).toBe('Counts');
+    expect(strikeBadge(strike({ status: 'OVERTURNED' }), now).label).toBe(
+      'Taken back',
+    );
   });
 
   it('tell what came of an appeal, and why', () => {
