@@ -15,11 +15,13 @@ import {
 import { formatTk } from '@/lib/rides';
 import type { Earnings, LedgerEntry, RideEarnings } from '@/lib/types';
 import { BalanceCard } from './BalanceCard';
-import { ErrorText } from './ui';
+import { RecentTrips } from './RecentTrips';
+import { Choices, ErrorText } from './ui';
+import { WeekChart } from './WeekChart';
 
 /** What the driver made, what they owe Bhorsha, and paying it by bKash. */
 export function EarningsPage() {
-  const [period, setPeriod] = useState<PeriodName>('today');
+  const [period, setPeriod] = useState<PeriodName>('week');
   // The balance is the same for every period: it stays while another period loads.
   const [balance, setBalance] = useState<Earnings | null>(null);
   const { data, error, reload } = useLoad(
@@ -31,28 +33,36 @@ export function EarningsPage() {
     { key: period },
   );
 
+  const earned = data?.earnings.rideEarnings;
   return (
-    <>
+    <div className="earnings">
       <h1>Earnings</h1>
+      <Choices
+        legend="Show earnings for"
+        look="segments"
+        options={PERIODS.map(({ name, label }) => ({ value: name, label }))}
+        value={period}
+        onChange={setPeriod}
+      />
       <ErrorText>{error}</ErrorText>
+      {!data && !error && <p className="muted">Loading…</p>}
+      {earned && (
+        <div className="kept">
+          <p className="huge">{formatTk(earned.netCashEarningsTk)}</p>
+          <p className="muted">
+            Cash you keep · {earned.cashRideCount} cash{' '}
+            {earned.cashRideCount === 1 ? 'ride' : 'rides'}
+          </p>
+        </div>
+      )}
+      {period === 'week' && <WeekChart />}
       {balance && (
         <BalanceCard earnings={balance} onPaid={() => void reload()} />
       )}
-      <div className="chips" role="group" aria-label="Show earnings for">
-        {PERIODS.map(({ name, label }) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={period === name}
-            onClick={() => setPeriod(name)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {data ? (
+      <RecentTrips />
+      {earned && data && (
         <>
-          <RidesCard earned={data.earnings.rideEarnings} />
+          <RidesCard earned={earned} />
           <Entries
             key={period}
             first={data.earnings.entries}
@@ -60,10 +70,8 @@ export function EarningsPage() {
             period={period}
           />
         </>
-      ) : (
-        !error && <p className="muted">Loading…</p>
       )}
-    </>
+    </div>
   );
 }
 
@@ -78,7 +86,7 @@ function RidesCard({ earned }: { earned: RideEarnings }) {
     ['Cancellation fees', earned.cancellationFeesEarnedTk],
   ];
   return (
-    <section className="card">
+    <section>
       <h2>From your rides</h2>
       <dl className="sums">
         {lines.map(([label, amount]) => (
@@ -125,7 +133,7 @@ function Entries({
   }
 
   return (
-    <section className="card">
+    <section>
       <h2>Between you and Bhorsha</h2>
       {entries.length === 0 ? (
         <p className="muted">Nothing in this time.</p>
