@@ -18,8 +18,8 @@ const preview: CasePreviewData = {
   reporterName: 'Tanvir Rahman',
   subjectName: 'Karim Mia',
   noteLines: [
-    { by: 'Farhana Islam', time: '09:30', text: 'Took this case and called Tanvir. Tanvir has a photo of the money given.' },
-    { by: 'Farhana Islam', time: '09:52', text: 'Karim says the extra was for waiting time. The app shows no waiting.' },
+    { by: 'Mahbuba Nasrin', time: '09:30', text: 'Took this case and called Tanvir. Tanvir has a photo of the money given.' },
+    { by: 'Mahbuba Nasrin', time: '09:52', text: 'Karim says the extra was for waiting time. The app shows no waiting.' },
   ],
   profile: { trust: '92 of 100', finishedRides: '412', overchargeCases: '2, both dismissed' },
 };

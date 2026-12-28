@@ -17,7 +17,7 @@ function sampleLog(log: PreviewLog): PreviewLog {
 
 const auditPreview: AuditPreviewData = {
   selectedId: 6,
-  people: { 1: 'Bhorsha Admin', 20: 'Farhana Islam', 21: 'Mahmud Hasan' },
+  people: { 1: 'Bhorsha Admin', 20: 'Mahbuba Nasrin', 21: 'Mahmud Hasan' },
   logs: [
     sampleLog({ id: 1, user_id: 20, action: 'strike.issued', entity: 'strikes', entity_id: '8', summary: 'Gave strike 8 to Karim Mia', old_value: null, new_value: { reason: 'Asked for Tk 50 extra' }, ip_address: null, request_id: 'req_a14bd2', created_at: '2026-12-28T03:58:00.000Z' }),
     sampleLog({ id: 2, user_id: 20, action: 'case.upheld', entity: 'support_cases', entity_id: '11', summary: 'Upheld case 11', old_value: { status: 'UNDER_REVIEW' }, new_value: { status: 'UPHELD' }, ip_address: null, request_id: 'req_b25ce3', created_at: '2026-12-28T03:57:00.000Z' }),

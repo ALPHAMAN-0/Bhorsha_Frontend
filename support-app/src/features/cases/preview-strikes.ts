@@ -24,5 +24,5 @@ export const appealsPreview: AppealWithStrike[] = [
 ];
 
 export const strikePreviewPeople: Record<number, string> = {
-  4: 'Jamal Hossain', 6: 'Karim Mia', 7: 'Sadia Afrin', 8: 'Abul Kalam', 11: 'Rafiq Ahmed', 20: 'Farhana Islam', 21: 'Mahmud Hasan',
+  4: 'Jamal Hossain', 6: 'Karim Mia', 7: 'Sadia Afrin', 8: 'Abul Kalam', 11: 'Rafiq Ahmed', 20: 'Mahbuba Nasrin', 21: 'Mahmud Hasan',
 };
