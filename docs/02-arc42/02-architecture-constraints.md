@@ -22,7 +22,7 @@ This section lists the limits that the code and the team must work within.
 | Google Maps JavaScript API, Places API (New) and Routes API, with region `BD`, when a key is set. Free public map servers when not. | README, `src/features/geo/config.ts`, `src/features/trips/components/dhaka-map.tsx`, [ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md) |
 | Phone numbers follow the Bangladesh mobile pattern (`+8801`, then a digit from 3 to 9, then eight digits) | `src/lib/phone.ts` |
 | Money is in Tk, and times are shown in the Asia/Dhaka time zone | `src/lib/format.ts` |
-| Google Fonts (Geist and Geist Mono) are loaded with `next/font/google` | `src/app/layout.tsx`. The build needs network access to fetch them (inferred). |
+| Google Fonts (Plus Jakarta Sans, Hind Siliguri and Geist Mono) are loaded with `next/font/google` | `src/app/layout.tsx`. The build needs network access to fetch them (inferred). |
 
 ## Organisational constraints
 

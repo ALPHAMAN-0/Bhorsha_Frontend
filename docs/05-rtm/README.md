@@ -29,7 +29,7 @@ The matrix was traced against commit `2551d0c` on 2026-12-24. FR-01 to FR-25 and
 | FR-15 | A driver sees earnings and dues, and can settle dues with bKash | README.md | [§5](../02-arc42/05-building-block-view.md) | `src/app/driver/earnings/page.tsx`, `src/features/ledger/components/earnings-summary.tsx`, `src/features/ledger/components/settle-dues-button.tsx` | `src/features/ledger/components/ledger-entries.test.ts` (the texts of the entries) | Implemented |
 | FR-16 | Support Officers and Admins see all payments and one payment, and can refund | README.md | [§5](../02-arc42/05-building-block-view.md) | `src/features/ledger/components/ops-payments.tsx`, `src/features/ledger/components/ops-payment.tsx`, `src/features/ledger/components/refund-dialog.tsx` | `src/features/ledger/filters.test.ts` (filters and the amount of a refund) | Implemented |
 | FR-17 | A rider pays for a booked ride with bKash, and the return page shows the result | README.md | [§6.8](../02-arc42/06-runtime-view.md#68-pay-a-ride-with-bkash) | `src/features/ledger/components/pay-button.tsx`, `src/features/ledger/components/payment-result.tsx`, `src/features/ledger/hooks.ts` | None (no automated test) | Unverified |
-| FR-18 | Each role sees only its own menu. Pages for Admins only are hidden from Support Officers. | README.md | [§5](../02-arc42/05-building-block-view.md), [§8](../02-arc42/08-crosscutting-concepts.md#authorization-in-the-ui) | `src/components/layout/nav-config.ts`, `src/components/layout/area-nav.tsx`, `src/features/ops/ops-tiles.tsx` | `src/features/ops/ops-tiles.test.ts` (the overview, not the menu) | Implemented |
+| FR-18 | Each role sees only its own menu. Pages for Admins only are hidden from Support Officers. | README.md | [§5](../02-arc42/05-building-block-view.md), [§8](../02-arc42/08-crosscutting-concepts.md#authorization-in-the-ui) | `src/components/layout/nav-config.ts`, `src/components/layout/area-nav.tsx`, `src/features/ops/ops-tiles.tsx` | `src/components/layout/area-nav.test.tsx`, `src/features/ops/ops-tiles.test.ts` | Implemented |
 | FR-19 | The rider, driver, ops and account pages listed in the menus exist | README.md | [§5](../02-arc42/05-building-block-view.md) | `src/components/layout/nav-config.ts`, `src/app/rider/page.tsx`, `src/app/driver/page.tsx`, `src/app/ops/page.tsx`, `src/app/account/page.tsx` | None (no automated test) | Implemented |
 | FR-20 | A rider sees a 4-digit pickup PIN and tells it to the driver. The driver types it in the driver app. | Landing page promise, `src/app/page.tsx` | [§5](../02-arc42/05-building-block-view.md), [§12](../02-arc42/12-glossary.md) | `src/features/trips/components/active-ride-panel.tsx` | `src/features/trips/__tests__/rider-flows.test.tsx` | Implemented |
 | FR-21 | A user sees their strikes and when each one expires, and can appeal each strike once | Landing page promise, `src/app/page.tsx` | [§5](../02-arc42/05-building-block-view.md), [§12](../02-arc42/12-glossary.md) | `src/features/account/components/my-strikes.tsx` | `src/features/account/account.test.tsx`, `src/features/cases/strikes.test.ts` | Implemented |
@@ -83,7 +83,7 @@ The matrix was traced against commit `2551d0c` on 2026-12-24. FR-01 to FR-25 and
 | NFR-04 | API data is reused for 15 seconds, and 4xx errors are not retried | Inferred from code | [§10](../02-arc42/10-quality-requirements.md#quality-scenarios), [ADR-0005](../04-adr/0005-tanstack-query-for-server-state.md) | `src/app/providers.tsx` | None (no automated test) | Implemented |
 | NFR-05 | The Google Maps check page is not served in production, to protect the Maps quota | Inferred from code | [§10](../02-arc42/10-quality-requirements.md#quality-scenarios) | `src/app/map-check/page.tsx` | None (no automated test) | Implemented |
 | NFR-06 | The code is linted and type checked with `pnpm lint` and `pnpm typecheck` | README.md | [§10](../02-arc42/10-quality-requirements.md#quality-scenarios) | `eslint.config.mjs`, `tsconfig.json`, `package.json` | `.github/workflows/ci.yml` runs both | Implemented |
-| NFR-07 | Layouts adapt to phone and desktop screens | Inferred from code | [§10](../02-arc42/10-quality-requirements.md#quality-scenarios) | `src/components/layout/app-shell.tsx`, `src/components/ui/table.tsx` | None (no automated test) | Unverified |
+| NFR-07 | Layouts adapt to phone and desktop screens | Inferred from code | [§10](../02-arc42/10-quality-requirements.md#quality-scenarios) | `src/components/layout/app-shell.tsx`, `src/components/layout/ops-shell.tsx`, `src/components/ui/table.tsx` | None (no automated test) | Unverified |
 | NFR-08 | The Google browser key must be restricted to the app's address and to the three Maps APIs | README.md | [§7](../02-arc42/07-deployment-view.md), [ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md) | `.env.example`, `src/features/geo/components/maps-provider.tsx` | None (no automated test) | Unverified |
 | NFR-09 | A route request is made to Google only when a coordinate changes, to limit billed requests | Inferred from code | [§10](../02-arc42/10-quality-requirements.md#quality-scenarios) | `src/features/geo/components/route-line.tsx` | None (no automated test) | Implemented |
 | NFR-10 | A write from another site is refused | Inferred from code | [§8](../02-arc42/08-crosscutting-concepts.md#calls-from-other-sites) | `src/lib/security/same-origin.ts`, `src/app/api/v1/[...path]/route.ts` | `src/lib/security/same-origin.test.ts`, `src/app/api/session/session-routes.test.ts`, `src/app/api/realtime/ticket/route.test.ts` (not in the gateway) | Implemented |
@@ -123,7 +123,7 @@ Partly there:
 - FR-42. Zones and deep water are not drawn on the Google map ([R-19](../02-arc42/11-risks-and-technical-debt.md)).
 - FR-45. Only the SOS tile has live data. The other tiles are links with a fixed sentence. (Corrected on 2026-12-28: the row said that each page has a number.)
 - FR-46. The map needs a Google key. Without one the page shows tables ([R-20](../02-arc42/11-risks-and-technical-debt.md)).
-- FR-60. The shared components are there. The colours and fonts of the v2 design are not ([R-35](../02-arc42/11-risks-and-technical-debt.md)).
+- FR-60. The colours, fonts and components of the v2 design are there. The layouts of its screens are not, and the maps have their own colours ([R-35](../02-arc42/11-risks-and-technical-debt.md)).
 
 Not built:
 
@@ -133,7 +133,7 @@ Unverified, because reading the code cannot show it:
 
 - FR-10. Nobody has tried the Google place search with a real key. The Google part of FR-11 is not tried either; its other part, the road from OSRM, does not need a key.
 - FR-17. Nobody has made a payment with the real bKash ([R-31](../02-arc42/11-risks-and-technical-debt.md)).
-- NFR-07. Whether the layout works on a phone or a desktop needs a device.
+- NFR-07. On 2026-12-28 the pages were opened in a browser at 390, 1024 and 1440 px, and none was wider than the screen. Nobody has tried them on a real phone.
 - NFR-08. The key restrictions are set in Google Cloud, outside the repository.
 
 Implemented, with a limit that a reader should know:

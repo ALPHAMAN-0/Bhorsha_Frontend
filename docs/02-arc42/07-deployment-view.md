@@ -29,7 +29,7 @@ The README gives these commands. The `package.json` scripts match them. `pnpm te
 | Develop | `pnpm dev` | Development server at port 3001 |
 | Build | `pnpm build` | Production build (`next build`) |
 | Serve | `pnpm start` | Serves the production build at port 3001 |
-| Test | `pnpm test` | Vitest: 232 tests in 35 files on 2026-12-24. No API and no database are needed. |
+| Test | `pnpm test` | Vitest: 237 tests in 36 files on 2026-12-28. No API and no database are needed. |
 | Lint | `pnpm lint` | ESLint |
 | Type check | `pnpm typecheck` | Generates the route types (`next typegen`), then runs `tsc --noEmit` |
 
@@ -72,6 +72,6 @@ The backend's guide also loads the demo accounts into the online database. Their
 - Set `WEB_GATEWAY_SECRET` only on a host that writes the header `X-Forwarded-For` itself. Otherwise a visitor can choose the address that the API sees.
 - Real riders need a Google key or own map servers ([R-18](11-risks-and-technical-debt.md)).
 - The Google key is public in the browser. Restrict it by website and by API, as `.env.example` and the README describe. See [R-08](11-risks-and-technical-debt.md).
-- The build fetches the Geist fonts from Google through `next/font/google` (inferred). The build machine needs network access.
+- The build fetches the fonts from Google through `next/font/google` (inferred). The build machine needs network access.
 
 **Evidence:** `package.json`, `.env.example`, `.gitignore`, `README.md`, `src/lib/env.ts`, `src/features/geo/config.ts`, `src/features/realtime/config.ts`, `src/lib/api/backend.ts`, `.github/workflows/ci.yml`, `src/lib/auth/session.ts`, `src/app/map-check/page.tsx`, `src/app/layout.tsx`, `driver-app/README.md`, `driver-app/next.config.ts`

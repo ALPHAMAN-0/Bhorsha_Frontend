@@ -11,7 +11,7 @@ The app has two running parts, the browser code and the Next.js server, and a sm
 | Routes (pages and route handlers) | 35 pages, the login routes, the ticket route and the API gateway | `src/app/` |
 | Page guard | Sends visitors to login and each role to its own area | `src/proxy.ts` |
 | Feature folders | API calls, hooks and components of one subject | `src/features/` |
-| Layout components | App shell, area menus, user menu, page header, login frame, logo | `src/components/layout/` |
+| Layout components | App shell, ops shell, area menus, user menu, page header, login frame, logo | `src/components/layout/` |
 | UI kit | Buttons, cards, badges, alerts, dialog, form fields, table, file preview and download | `src/components/ui/` |
 | Shared library | API client, login renewal, auth helpers, environment, formatting, places and distance | `src/lib/` |
 | Service worker | The offline page of the installed app | `public/sw.js` |
@@ -85,7 +85,7 @@ The last column names the module of the backend that answers the calls. The name
 | `geo` | Google Maps: provider, place search, map, route line | None |
 | `identity` | Login, sign-up, password reset, the session, users as API calls | identity, trust |
 | `ledger` | Payments, refunds, earnings, dues and the nightly checks | ledger |
-| `ops` | Shared parts of the ops pages: lists, filters, dialogs and the overview | None |
+| `ops` | Shared parts of the ops pages: lists, filters, dialogs and the dashboard | None |
 | `realtime` | The live connection, the live state and the live map | realtime |
 | `safety` | The SOS button of a rider | safety |
 | `sos` | SOS alerts and the SOS list for officers | safety |

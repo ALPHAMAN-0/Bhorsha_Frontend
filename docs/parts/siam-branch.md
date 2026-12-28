@@ -1,23 +1,23 @@
 # The `siam` part: shared design, sign-up, Admin pages and hosting
 
-This page documents one part of the web app: the work of the branch `siam`. The list of pages comes from the team's work distribution of 2026-12-25. The look comes from the Penpot file "Bhorsha v2". Both are outside this repository. The code was read at commit `a1275ec`, and the design on 2026-12-28.
+This page documents one part of the web app: the work of the branch `siam`. The list of pages comes from the team's work distribution of 2026-12-25. The look comes from the Penpot file "Bhorsha v2". Both are outside this repository. The pages were read at commit `a1275ec`, the shared design and the ops menu at `401b192`, and the design on 2026-12-28.
 
 In short:
 
-- Every page of this part is built. No page has the v2 design yet.
-- The shared design comes first, because the pages of the other parts use it too.
+- The [shared design](#the-shared-design) is built: the v2 colours, fonts and components, the ops menu and the frame of the login pages. Every page of the web app shows it.
+- Every page of this part works. Apart from the menu and the frame, no page has the layout of its v2 screen yet.
 - Three pages do less than the list asks. The dashboard shows links instead of numbers, the live map needs a Google key, and users cannot be searched by name or phone.
 - The design shows some things that the API does not have, or leaves out things that the API needs. The table [What the v2 design changes](#what-the-v2-design-changes) lists them. Settle these points before the pages are restyled.
 - The web app and the driver app are not online yet. The API is.
 
 ## What is in this part
 
-"Built" means that the code is complete and CI passes. It says nothing about the design. The pages were not opened in a browser for this document.
+"Built" means that the code is complete and CI passes. It says nothing about the design. On 2026-12-28 the pages were opened in a browser with demo data, at 390, 1024 and 1440 px. None was wider than the screen.
 
 | Screen | Item | Address | Who | State | Automated test |
 |--------|------|---------|-----|-------|----------------|
-| – | [Shared design](#the-shared-design) | All pages | Everyone | Partly: the components work, the v2 look is missing | `src/components/ui/dialog.test.tsx`, `src/features/ops/list.test.tsx` |
-| – | [Ops menu and layout](#ops-menu-and-layout) | `/ops/*` | Support Officer, Admin | Built | `src/proxy.test.ts`, `src/features/ops/ops-tiles.test.ts` |
+| – | [Shared design](#the-shared-design) | All pages | Everyone | Built | `src/components/ui/dialog.test.tsx`, `src/features/ops/list.test.tsx` |
+| – | [Ops menu and layout](#ops-menu-and-layout) | `/ops/*` | Support Officer, Admin | Built | `src/components/layout/area-nav.test.tsx`, `src/proxy.test.ts`, `src/features/ops/ops-tiles.test.ts` |
 | R01 | [Welcome](#r01-welcome) | `/` | Visitor | Built | None |
 | R02 | [Sign up](#r02-sign-up-and-r03-enter-code) | `/register` | Visitor | Built | `src/lib/phone.test.ts` (the phone rule only) |
 | R03 | [Enter code](#r02-sign-up-and-r03-enter-code) | `/register`, second step | Visitor | Built | None |
@@ -46,58 +46,75 @@ These components are ready for every page. Use them instead of new ones. Then a 
 
 | Need | Use | File |
 |------|-----|------|
-| A button, or a link that looks like one | `Button`, `ButtonLink`. Four variants: primary, secondary, danger, ghost. `loading` blocks a second press. | `src/components/ui/button.tsx` |
+| A button, or a link that looks like one | `Button`, `ButtonLink`. Five variants: primary, secondary, soft, danger, ghost. Three sizes: 36, 44 and 56 px high. `loading` blocks a second press. | `src/components/ui/button.tsx` |
 | A box with a title | `Card`, `CardHeader`, `CardBody`, `DetailList` | `src/components/ui/card.tsx` |
 | A form field | `Field` around `Input`, `Select` or `Textarea`. It shows the label, and the hint or the error. `Segmented` for a choice between a few options. | `src/components/ui/field.tsx` |
 | A table | `Table`, `THead`, `TBody`, `TH`, `TD`, `Pagination`. It scrolls sideways on a small screen. | `src/components/ui/table.tsx` |
-| A status | `StatusBadge` picks the colour from the status word of the API. `Badge` is for everything else. | `src/components/ui/badge.tsx` |
+| A status | `StatusBadge` picks the colour from the status word of the API: blue waits, teal is going on, green ended well, amber needs a look, red is a problem, grey is over. `Badge` is for everything else. | `src/components/ui/badge.tsx` |
 | A message | `Alert`, and `ErrorAlert` for an error of the API, with the reference for support | `src/components/ui/alert.tsx` |
 | A dialog | `Dialog` | `src/components/ui/dialog.tsx` |
 | Loading, or nothing to show | `Spinner`, `Skeleton`, `PageSkeleton`, `EmptyState` | `src/components/ui/feedback.tsx` |
 | A private photo or PDF | `FilePreview`, `DownloadButton` | `src/components/ui/file-preview.tsx`, `src/components/ui/download-button.tsx` |
-| The frame of a page | `AppShell` after the login, `AuthFrame` before it, `PageHeader` for the title | `src/components/layout/` |
+| The frame of a page | `OpsShell` for the ops console, `AppShell` for riders, drivers and the account, `AuthFrame` before the login. `PageHeader` for the title. | `src/components/layout/` |
+| The logo | `Logo`, with `dark` on a dark background | `src/components/layout/logo.tsx` |
 | A list in the ops console | `ListState`, `FilterBar`, `FilterSelect`, `FilterNumber`, `FilterDay`, `ConfirmDialog`, `ReasonDialog`, `UserRef`, `useUrlFilters` | `src/features/ops/` |
 
 ### The v2 values
 
-The values were read from the ops console and the rider app in the Penpot file. The right column is what the web app has now.
+The values come from the ops console and the rider app in the Penpot file. They are in the `@theme` block of `src/app/globals.css`, and Tailwind makes classes from them: `--color-brand` gives `bg-brand`, `text-brand` and `border-brand` ([Tailwind docs](https://tailwindcss.com/docs/theme)). Use the names in the right column, not the values.
 
-| Use | v2 design | Web app today |
-|-----|-----------|---------------|
-| Font | Plus Jakarta Sans, and Hind Siliguri for Bangla | Geist |
-| Brand: buttons, links, the active link of the menu | `#0b7266` | `teal-700`, `teal-800` |
-| Sidebar of the ops console | `#0c3e3a`, with the user's box in `#0b4b45` | White |
-| Background of the page | `#fafbfb` in the ops console, `#ffffff` in the rider app | `slate-50` |
-| Text | `#131a1a`, and `#4d5757` for less important text | `slate-900`, and `slate-500` or `slate-600` |
-| Lines | `#eaeeee` between rows, `#dce1e1` around fields and white buttons | `slate-100` to `slate-300` |
-| Head of a table | `#f3f5f5`, normal letters | `slate-50`, capital letters |
-| Good | `#146938` on `#eef9f1` | `emerald` |
-| Information | `#1d4b9a` on `#eef5fe` | `sky` |
-| Warning | `#a2500a` on `#fff7e8` | `amber` |
-| Danger | `#a3231b` on `#fdf2f1` | `rose` |
-| Buttons | Fully round, 44 or 56 px high | 8 px corners, 32, 40 or 48 px high |
-| Fields | 12 px corners, 48 px high in the ops console and 55 px in the rider app | 8 px corners, 40 px high |
-| Cards | 12 px corners in the ops console, 16 px in the rider app | 12 px corners |
-| Filters | Round chips, 36 px high. The chosen one is `#eef8f6` with the line `#1a8c7c`. | Select boxes |
-| Title of a page | 24 px, bold | Set in `src/components/layout/page-header.tsx` |
+| Use | v2 design | In the web app |
+|-----|-----------|----------------|
+| Font | Plus Jakarta Sans, and Hind Siliguri for Bangla | The same, as `font-sans` |
+| Brand: buttons and links | `#0b7266` | `brand`, and `brand-dark` for text on a pale box |
+| The chosen one of some options | `#eef8f6` with the line `#1a8c7c` | `brand-pale` and `focus` |
+| Sidebar of the ops console | `#0c3e3a`, with the user's box in `#0b4b45` | `menu`, `menu-box`, `menu-text`, `menu-icon`, `menu-label` |
+| Background of the page | `#fafbfb` in the ops console, `#ffffff` in the rider app | `page` (`#fafbfb`) after the login and on the login pages |
+| Text | `#131a1a`, and `#4d5757` for less important text | `ink` and `muted`. `faint` is for icons and for the example text in a field. |
+| Lines | `#eaeeee` between rows, `#dce1e1` around fields and white buttons | `line` and `edge`. Fields have their own `field`, see below. |
+| Head of a table | `#f3f5f5`, normal letters | `subtle` |
+| Good | `#146938` on `#eef9f1` | `good` on `good-pale` |
+| Information | `#1d4b9a` on `#eef5fe` | `info` on `info-pale` |
+| Warning | `#a2500a` on `#fff7e8` | `warn` on `warn-pale` |
+| Danger | `#a3231b` on `#fdf2f1` | `danger` on `danger-pale`, and `danger-solid` for buttons |
+| Buttons | Fully round, 44 or 56 px high | The same, and a small one of 36 px |
+| Fields | 12 px corners, 48 px high in the ops console and 56 px in the rider app | 12 px corners, 48 px high in every area |
+| Cards | 16 px corners | The same |
+| Filters | Round chips, 36 px high | `Segmented` has round chips, 40 px high. The filters of the ops lists are still select boxes. |
+| Title of a page | 24 px, bold | The same (`PageHeader`) |
+| Other sizes of text | 13, 15, 17 and 28 px | `text-note`, `text-body`, `text-card`, `text-figure` |
 
-The rider screens are drawn for a phone (390 × 844), and the ops screens for a wide screen (1440 × 900). The web app has to work on both sizes, so the other size needs a choice of its own.
+The rider screens are drawn for a phone (390 × 844), and the ops screens for a wide screen (1440 × 900). The web app has to work on both sizes, so the other size has a look of its own.
+
+In four places the web app leaves the design on purpose:
+
+- **The line of a field** is `#8a9595`, as in the driver app. The design has `#dce1e1`. Its contrast on white is only 1.3:1, and a field needs 3:1 to be easy to find ([WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)).
+- **The text in a field** is 16 px on a phone, because an iPhone zooms in on a field with smaller text.
+- **The ops menu** has a link to every page, and a button to log out. The design leaves out some pages and has no such button, see [What the v2 design changes](#what-the-v2-design-changes).
+- **The panel beside the login form** has the words of the welcome screen (R01), not those of the ops login (O01), because every role uses `/login`.
+
+### Rules for using it
+
+- Use the new names in new code. `slate-500`, `teal-700` and the other old names show the v2 colours too, but only so that a page looks right until it is restyled.
+- `cn()` only joins class names. When two classes set the same thing, the order in the stylesheet decides, not the order in the code. So do not change the height or the text size of a button or a field with a class. Use the `size` of the button, or put the class on a box around it. The padding of a `CardBody` can be changed, for example `p-0` around a table.
+- A new colour goes into the `@theme` block first, and gets a name for its use.
 
 ### What is missing
 
-- There are no colour tokens. `src/app/globals.css` has only the two fonts. The colours are typed into the components as Tailwind names: 82 files under `src/` do this, and 15 of them are shared components ([R-35](../02-arc42/11-risks-and-technical-debt.md)).
+- 57 files under `src/` still use the old colour names of Tailwind. None of them is a shared component ([R-35](../02-arc42/11-risks-and-technical-debt.md)).
 - The maps have their own hex colours, in `src/features/geo/components/ride-map.tsx`, `src/features/geo/components/route-line.tsx`, `src/features/realtime/components/live-map.tsx`, `src/features/trips/components/dhaka-map.tsx` and `src/features/zones/components/zone-map.tsx`.
-- The driver app already has the v2 fonts and its own tokens in `driver-app/src/app/globals.css`. The brand, text and line colours are the v2 values. Its page background and its danger and warning colours are not the ones in the table above.
-
-A first step that changes no page (suggestion): put the v2 colours as `--color-…` variables into an `@theme` block of `src/app/globals.css`. Tailwind makes classes from them, for example `bg-brand` from `--color-brand` ([Tailwind docs](https://tailwindcss.com/docs/theme)). Then change the shared components, and the pages last.
+- Codes, times and some amounts are in Geist Mono (`font-mono`), which the design does not have.
+- The icon of the installed app and of the browser tab still shows the old logo (`public/icon-512.png`, `src/app/favicon.ico`). The design has no app icon.
+- The menu at the bottom of the rider's screens is not built. A rider has the links in the header.
+- The driver app has the v2 fonts and its own tokens in `driver-app/src/app/globals.css`. The brand, text and line colours are the v2 values. Its page background and its danger and warning colours are not the ones in the table above.
 
 ## How each page works today
 
 ### Ops menu and layout
 
-- `src/app/ops/layout.tsx` gives every ops page the same frame, one shared live connection and the SOS alerts.
-- All links are in one list, `src/components/layout/nav-config.ts`. A Support Officer gets 11 links and an Admin 14. Users, Drivers and Fare rules are for Admins only.
-- The menu is a sidebar on a wide screen, and a row in the header on a small one (`src/components/layout/app-shell.tsx`).
+- `src/app/ops/layout.tsx` gives every ops page the same frame (`OpsShell`), one shared live connection and the SOS alerts.
+- All links are in one list, `src/components/layout/nav-config.ts`. A Support Officer gets 11 links and an Admin 14. Drivers, Users and Fare rules are for Admins only, and have a group of their own.
+- From 1024 px the menu is a dark sidebar, with the user and the button to log out at its foot. On a smaller screen it is a bar at the top, with the links in one row. Both bring the link of the current page into sight (`src/components/layout/ops-shell.tsx`, `src/components/layout/area-nav.tsx`).
 - The page guard sends a Support Officer away from an Admin page ([§6.4](../02-arc42/06-runtime-view.md#64-open-a-protected-page)). The API checks the role again on every call.
 
 ### R01 Welcome
@@ -215,7 +232,6 @@ This table compares the screens in Penpot with the code. The last column says wh
 
 | Screen | The design shows | The app today | Needs |
 |--------|------------------|---------------|-------|
-| Menu | A dark green sidebar from top to bottom, with the user at its foot and a group "Admin only" | A white menu below a header | Page |
 | Menu | 7 links for a Support Officer and 11 for an Admin. None for Payments and Dispatch. Strikes and appeals are one link. | 11 and 14 links | Decision: where Payments and Dispatch go |
 | Menu, O17 | Flood reports are in the group "Admin only". No screen shows the no-entry zones. | A Support Officer can open both, and can make a zone | Decision: who sees them, and where the zones go |
 | R01 | A map with a route, one sentence, "Create account" and "I already have an account" | Promises, an example fare, and links for drivers and staff | Decision: where drivers and staff start |
@@ -241,7 +257,7 @@ This table compares the screens in Penpot with the code. The last column says wh
 
 This order is a suggestion. Only the first step comes from the work distribution.
 
-1. **Shared design.** Put the v2 colours and fonts into `src/app/globals.css` and `src/app/layout.tsx`. Then change the shared components, the ops menu and `AuthFrame`. Tell the other parts when it is on `main`.
+1. **Shared design.** Done on the branch `siam`. Merge it, and tell the other parts when it is on `main`.
 2. **Open points.** Settle the rows marked "Decision", and ask early for the rows marked "API".
 3. **Hosting.** Put the web app and the driver app online. This does not need the new design, and problems with cookies, addresses and payments show up early.
 4. **Pages.** R01 to R03 and the login first, then the dashboard, the live map and the Admin pages.

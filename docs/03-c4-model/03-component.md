@@ -75,7 +75,7 @@ flowchart TB
         rider["<b>Rider Pages</b><br/>[Component: trips, safety, flood]<br/>Booking, the ride, sharing, chat, SOS and deep water"]
         account["<b>Login and Account Pages</b><br/>[Component: identity, account]<br/>Login, sign-up, profile, reports, strikes"]
         money["<b>Payment Pages</b><br/>[Component: ledger]<br/>Payments, refunds, earnings and dues"]
-        ops["<b>Ops Pages</b><br/>[Component: ops, sos, cases and others]<br/>Overview, SOS alerts, cases, lists and admin pages"]
+        ops["<b>Ops Pages</b><br/>[Component: ops, sos, cases and others]<br/>Dashboard, SOS alerts, cases, lists and admin pages"]
         live["<b>Live Connection</b><br/>[Component: realtime]<br/>Socket, live state and the live map"]
         googlemap["<b>Google Map Components</b><br/>[Component: geo]<br/>Place search, map and route line"]
         leaflet["<b>Leaflet Map Components</b><br/>[Component: trips, zones]<br/>Map, place search and road without a key"]
@@ -113,7 +113,7 @@ The Layout Shell and UI Kit has no arrows, because every page uses it.
 
 | Element | Source path | Responsibility |
 |---------|-------------|-----------------|
-| Layout Shell and UI Kit | `src/components/layout/`, `src/components/ui/` | `AppShell`, `AreaNav`, `UserMenu`, `PageHeader`, and the shared buttons, cards, alerts, dialog, fields, table and previews |
+| Layout Shell and UI Kit | `src/components/layout/`, `src/components/ui/` | `AppShell`, `OpsShell`, `AuthFrame`, `AreaNav`, `UserMenu`, `PageHeader`, `Logo`, and the shared buttons, cards, alerts, dialog, fields, table and previews |
 | Rider Pages | `src/features/trips/`, `src/features/safety/`, `src/features/flood/` | Quote and booking, the ride as it happens, shared rides, chat, receipt, history, SOS button, deep water reports |
 | Login and Account Pages | `src/features/identity/`, `src/features/account/` | Login, sign-up, password reset, profile, emergency contact, own reports, strikes and appeals |
 | Payment Pages | `src/features/ledger/` | bKash payments, the return page, ride credit, earnings, dues, refunds and nightly checks |
