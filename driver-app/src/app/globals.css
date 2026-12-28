@@ -1610,6 +1610,13 @@ button.wide {
   overflow-wrap: anywhere;
 }
 
+.log-out {
+  align-self: center;
+  gap: 8px;
+  background: none;
+  color: var(--brand);
+}
+
 .go-rows {
   list-style: none;
   margin: 0;

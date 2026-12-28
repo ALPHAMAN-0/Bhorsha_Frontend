@@ -9,6 +9,7 @@ import { initials } from '@/lib/rides';
 import { useDriver } from './DriverProvider';
 import { EmergencyContactRow } from './EmergencyContactRow';
 import { GoRow } from './GoRow';
+import { Icon } from './Icon';
 import { PapersRow } from './PapersRow';
 import { ConfirmButton, ErrorText } from './ui';
 
@@ -110,9 +111,11 @@ function LogOut() {
         }
         yes="Yes, log out"
         no="No, stay"
+        className="log-out"
         disabled={busy}
         onConfirm={logOut}
       >
+        <Icon name="logOut" />
         Log out
       </ConfirmButton>
     </>
