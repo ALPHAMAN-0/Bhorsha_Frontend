@@ -1622,6 +1622,67 @@ button.wide {
   font-weight: 700;
 }
 
+.shell:has(.trust) {
+  padding: 20px 24px 24px;
+  background: var(--card);
+}
+
+.trust {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.trust > section:not(.trust-card) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trust > section > h2 {
+  font-size: 1.125rem;
+}
+
+.trust > .trust-card > h2 {
+  font-size: 0.9375rem;
+}
+
+.strikes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.strikes > li {
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.strikes > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.strikes .row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.go-row {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.go-row > svg {
+  flex: none;
+  color: var(--field);
+}
+
 .marks {
   display: grid;
   grid-auto-flow: column;
