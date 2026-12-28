@@ -38,7 +38,7 @@ import type {
 import { useDriver } from './DriverProvider';
 import { Icon } from './Icon';
 import { PlacePicker } from './PlacePicker';
-import { ErrorText, TimeLeft } from './ui';
+import { Choices, ErrorText, TimeLeft } from './ui';
 
 /** More riders in one car: on the running ride, or on the driver's own way somewhere. */
 export function SharePage() {
@@ -357,37 +357,6 @@ function RouteOfferForm({ vehicles, ride, from }: FormProps) {
       </button>
       {!to && <p className="muted hint">Choose where you are going first.</p>}
     </form>
-  );
-}
-
-interface ChoicesProps {
-  legend: string;
-  look: 'boxes' | 'segments';
-  options: { value: number; label: string }[];
-  value: number;
-  onChange: (value: number) => void;
-}
-
-/** One of a few, all in sight: quicker to tap than a list that opens. */
-function Choices({ legend, look, options, value, onChange }: ChoicesProps) {
-  return (
-    <fieldset className={`choices ${look}`}>
-      <legend>{legend}</legend>
-      <div>
-        {options.map((option) => (
-          <label key={option.value}>
-            <input
-              type="radio"
-              className="sr-only"
-              name={legend}
-              checked={option.value === value}
-              onChange={() => onChange(option.value)}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }
 

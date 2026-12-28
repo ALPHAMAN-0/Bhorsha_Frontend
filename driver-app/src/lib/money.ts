@@ -23,6 +23,35 @@ export function periodStart(name: PeriodName, now: number): { from?: string } {
   return { from: new Date(today - days * DAY_MS).toISOString() };
 }
 
+export interface WeekDay {
+  /** "Mon". */
+  label: string;
+  /** "28 Dec". */
+  date: string;
+  from: string;
+  to: string;
+}
+
+const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** The last seven Dhaka days, today last: together they are the "week" of periodStart. */
+export function lastSevenDays(now: number): WeekDay[] {
+  const today = Math.floor((now + DHAKA_MS) / DAY_MS);
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = today - 6 + i;
+    return {
+      label: WEEK_DAYS[new Date(day * DAY_MS).getUTCDay()],
+      date: new Date(day * DAY_MS).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      }),
+      from: new Date(day * DAY_MS - DHAKA_MS).toISOString(),
+      to: new Date((day + 1) * DAY_MS - DHAKA_MS).toISOString(),
+    };
+  });
+}
+
 const ENTRY_WORDS: Record<string, string> = {
   CASH_FARE: 'Commission on a cash fare',
   DIGITAL_FARE: 'bKash fare',
