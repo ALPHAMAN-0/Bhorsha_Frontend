@@ -1550,6 +1550,10 @@ button.wide {
   background: #8accc1;
 }
 
+.bars .none {
+  background: var(--line);
+}
+
 .bars button[aria-pressed='true'] {
   color: var(--brand);
   font-weight: 700;

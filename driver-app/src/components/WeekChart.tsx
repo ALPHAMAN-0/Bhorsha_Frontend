@@ -43,7 +43,7 @@ export function WeekChart() {
             onClick={() => setPicked(i)}
           >
             <span
-              className="bar"
+              className={day.keptTk > 0 ? 'bar' : 'bar none'}
               style={
                 {
                   '--part': most > 0 ? Math.max(0, day.keptTk) / most : 0,
