@@ -1902,8 +1902,7 @@ button.wide {
 }
 
 .list,
-.plain-list,
-.links {
+.plain-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1930,17 +1929,6 @@ button.wide {
 
 .plain-list > li > strong {
   white-space: nowrap;
-}
-
-.links a {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  text-decoration: none;
 }
 
 .sums {
