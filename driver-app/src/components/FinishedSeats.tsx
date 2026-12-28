@@ -1,12 +1,13 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
-import { useAction } from '@/hooks/useAction';
+import { useForm } from '@/hooks/useForm';
 import { api } from '@/lib/client';
 import { earnedTk, type FinishedSeat, newDuesTk } from '@/lib/finished';
 import { formatTk } from '@/lib/rides';
 import { Icon } from './Icon';
 import { RateRider } from './RateRider';
+import { changeForm } from '@/lib/schemas';
+import { TextField } from './TextField';
 import { ErrorText } from './ui';
 
 interface Props {
@@ -147,37 +148,30 @@ function OwedChange({
   seat: FinishedSeat;
   onChange: (seat: FinishedSeat) => void;
 }) {
-  const [amount, setAmount] = useState('');
-  const { busy, error, run } = useAction();
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(async () => {
-      const { changeTk } = await api.recordChange(
-        seat.rideId,
-        seat.passengerId,
-        Number(amount),
-      );
-      onChange({ ...seat, changeTk });
-    });
-  }
+  const { field, submit, busy, error } = useForm(changeForm, { changeTk: '' });
 
   return (
     <details>
       <summary>No change to give back?</summary>
-      <form className="stack" onSubmit={save}>
-        <label>
-          How much do you still owe {seat.rider}? (Tk)
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0.01"
-            step="0.01"
-            required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </label>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={submit(async (typed) => {
+          const { changeTk } = await api.recordChange(
+            seat.rideId,
+            seat.passengerId,
+            typed.changeTk,
+          );
+          onChange({ ...seat, changeTk });
+        })}
+      >
+        <TextField
+          label={`How much do you still owe ${seat.rider}? (Tk)`}
+          field={field('changeTk')}
+          inputMode="decimal"
+          autoComplete="off"
+          required
+        />
         <p className="muted">
           {seat.rider} gets it as credit for a next ride, and you pay it to
           Bhorsha Ride.
