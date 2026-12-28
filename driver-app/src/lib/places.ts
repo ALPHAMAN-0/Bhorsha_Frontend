@@ -1,4 +1,3 @@
-import { pointForm } from './schemas';
 import type { Place, Point } from './types';
 
 /**
@@ -58,11 +57,6 @@ export function areaWords(point: Point): string | null {
 /** The same inside a sentence: "near Banani". */
 export function areaInSentence(point: Point): string | null {
   return areaWords(point)?.replace(/^Near/, 'near') ?? null;
-}
-
-/** A typed location, or null when it is not one. */
-export function typedPoint(lat: string, lng: string): Point | null {
-  return pointForm.safeParse({ lat, lng }).data ?? null;
 }
 
 /** "250 m" or "3.2 km". */

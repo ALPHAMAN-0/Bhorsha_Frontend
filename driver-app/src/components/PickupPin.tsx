@@ -3,8 +3,8 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { useNow } from '@/hooks/useNow';
 import { formatWait, serverClock } from '@/lib/clock';
-import { noShowSecondsLeft, pinDigits } from '@/lib/rides';
-import { PIN_LENGTH, pinForm } from '@/lib/schemas';
+import { noShowSecondsLeft, PIN_LENGTH, pinDigits } from '@/lib/rides';
+import { pinForm } from '@/lib/schemas';
 import { ConfirmButton, ErrorText } from './ui';
 
 interface Props {

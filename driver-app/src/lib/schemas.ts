@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { BREAKDOWN_REASONS } from './breakdown';
 import { toBdPhone } from './phone';
+import { PIN_LENGTH } from './rides';
+import type { Point } from './types';
 
 /**
  * What each form takes, with the same limits as the API's DTOs, so a mistake shows beside its
  * field before anything is sent. The API still checks everything again.
- * Not to be imported from here: rides.ts, which reads places.ts, which reads this file.
+ * Only forms import this file: Zod is big, and every page reads rides.ts and places.ts.
  */
 
 /** Most letters the API takes in a field; the inputs stop there too. */
@@ -141,8 +143,6 @@ export const messageForm = z.object({
   text: needed(MAX.message, 'Write a message first'),
 });
 
-export const PIN_LENGTH = 4;
-
 export const pinForm = z.object({
   pin: z
     .string()
@@ -175,6 +175,11 @@ export const changeForm = z.object({
 });
 
 export const pointForm = z.object({ lat: degrees(90), lng: degrees(180) });
+
+/** A typed location, or null when it is not one. */
+export function typedPoint(lat: string, lng: string): Point | null {
+  return pointForm.safeParse({ lat, lng }).data ?? null;
+}
 
 const MAX_PAPER_MB = 2;
 export const PAPER_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];

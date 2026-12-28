@@ -1,7 +1,8 @@
 import { secondsUntil } from './clock';
 import { distanceKm } from './places';
-import { PIN_LENGTH } from './schemas';
 import type { DriverStatus, Passenger, Point, Ride, RideStatus } from './types';
+
+export const PIN_LENGTH = 4;
 
 /** A ride that still holds the driver, a broken-down one waiting for another driver included. */
 export const ACTIVE_STATUSES: readonly RideStatus[] = [

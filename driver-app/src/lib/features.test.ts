@@ -1,3 +1,4 @@
+import { typedPoint } from './schemas';
 import { describe, expect, it } from 'vitest';
 import { lastId, mergeMessages, quickReplies, unreadCount } from './chat';
 import { ApiError } from './api';
@@ -28,13 +29,7 @@ import {
   paperGroups,
   rejectedNews,
 } from './papers';
-import {
-  areaInSentence,
-  areaWords,
-  distanceWords,
-  kmWords,
-  typedPoint,
-} from './places';
+import { areaInSentence, areaWords, distanceWords, kmWords } from './places';
 import {
   invitable,
   inviteWords,

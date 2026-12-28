@@ -1,8 +1,8 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { PLACES, typedPoint } from '@/lib/places';
-import { pointForm } from '@/lib/schemas';
+import { PLACES } from '@/lib/places';
+import { pointForm, typedPoint } from '@/lib/schemas';
 import type { Place } from '@/lib/types';
 import { TextField } from './TextField';
 
