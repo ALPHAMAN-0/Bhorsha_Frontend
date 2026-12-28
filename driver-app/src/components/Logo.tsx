@@ -17,8 +17,8 @@ export function Logo() {
         />
       </svg>
       <span className="logo-name">
-        Bhorsha
-        <span lang="bn">ভরসা</span>
+        Bhorsha Ride
+        <span lang="bn">ভরসা রাইড</span>
       </span>
     </div>
   );

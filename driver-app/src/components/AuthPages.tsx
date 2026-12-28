@@ -22,7 +22,7 @@ async function logIn(phone: string, password: string, next = '/') {
   const result = await api.login(phone, password);
   if (result.user.role !== 'DRIVER') {
     throw new Error(
-      'This app is for drivers. Riders use the Bhorsha rider app.',
+      'This app is for drivers. Riders use the Bhorsha Ride app.',
     );
   }
   saveSession({
@@ -81,7 +81,7 @@ export function LoginPage() {
         {busy ? 'Signing in…' : 'Sign in'}
       </button>
       <div className="other">
-        <p className="lead">New to Bhorsha?</p>
+        <p className="lead">New to Bhorsha Ride?</p>
         <Link href="/signup/" className="button outline">
           Create a driver account
         </Link>
@@ -292,7 +292,7 @@ export function SignUpPage() {
   const code = useTextedCode('SIGN_UP');
   return (
     <div className="auth-form">
-      <h1>Drive with Bhorsha</h1>
+      <h1>Drive with Bhorsha Ride</h1>
       {code.phone === null ? (
         <>
           <p className="muted">

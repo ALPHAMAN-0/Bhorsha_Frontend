@@ -16,7 +16,10 @@ const bangla = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'Bhorsha Driver', template: '%s · Bhorsha Driver' },
+  title: {
+    default: 'Bhorsha Ride Driver',
+    template: '%s · Bhorsha Ride Driver',
+  },
   description: 'Go online, take rides and see what you earn.',
 };
 
