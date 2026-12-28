@@ -35,13 +35,19 @@ export type AppealDetailPreviewData = {
   decisionReason: string;
 };
 
+let clockSnapshot = 0;
+
 function subscribeToClock(onChange: () => void) {
-  const timer = window.setInterval(onChange, 60_000);
+  clockSnapshot = Date.now();
+  const timer = window.setInterval(() => {
+    clockSnapshot = Date.now();
+    onChange();
+  }, 60_000);
   return () => window.clearInterval(timer);
 }
 
 function getClockSnapshot() {
-  return Date.now();
+  return clockSnapshot;
 }
 
 function getServerClockSnapshot() {
