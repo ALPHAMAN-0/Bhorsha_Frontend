@@ -1,0 +1,49 @@
+import type { NextRequest } from 'next/server';
+import { cookies } from 'next/headers';
+import { callBackend, failure, unreachable } from '@/lib/api/backend';
+import { parseProfile, USER_COOKIE } from '@/lib/auth/cookies';
+import { endSession, getRefreshToken, type SessionTokens, startSession } from '@/lib/auth/session';
+import { readClaims } from '@/lib/auth/token';
+import { forbiddenOrigin, isSameOriginRequest } from '@/lib/security/same-origin';
+
+/**
+ * POST /api/session/refresh: swaps the refresh token for a new pair (POST /auth/refresh).
+ *
+ * A refresh token works once, and the API ends the login when one is used twice. So only the
+ * browser calls this, one tab at a time (lib/api/keep-alive.ts); no page or other route does.
+ * 401 means the login is over, with the API's reason; the cookies are gone by then.
+ */
+export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request.headers, request.nextUrl.origin)) return forbiddenOrigin();
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) {
+    await endSession();
+    return failure(401, 'UNAUTHORIZED', 'Log in to continue');
+  }
+
+  const upstream = await callBackend(request, '/auth/refresh', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+  if (!upstream) return unreachable();
+  const json = (await upstream.json().catch(() => null)) as
+    | { success: true; data: SessionTokens }
+    | { success: false; error: { message: string } }
+    | null;
+
+  if (upstream.status === 401) {
+    await endSession();
+    return failure(401, 'UNAUTHORIZED', json?.success === false ? json.error.message : 'Log in to continue');
+  }
+  const claims = json?.success ? readClaims(json.data.accessToken) : null;
+  if (!upstream.ok || !json?.success || !claims) {
+    // Not an answer about the login (the API is starting, or too busy): the cookies stay for a retry.
+    return failure(502, 'BAD_GATEWAY', 'Could not renew the login. Try again in a moment.');
+  }
+
+  const profile = parseProfile((await cookies()).get(USER_COOKIE)?.value);
+  const user = profile ?? { id: claims.sub, fullName: `User ${claims.sub}`, phone: '', email: null, role: claims.role };
+  const expiresInSeconds = await startSession(json.data, user);
+  return Response.json({ expiresInSeconds }, { headers: { 'cache-control': 'no-store' } });
+}
