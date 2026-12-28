@@ -44,7 +44,7 @@ import {
   matchWords,
   requestsToAnswer,
 } from './sharing';
-import { appealWords, strikeWords } from './strikes';
+import { appealWords, countedStrikes, strikeWords } from './strikes';
 import { initials } from './rides';
 import { joinRequest, offer, passenger, ride } from './testing';
 import type {
@@ -58,6 +58,7 @@ import type {
   Payment,
   RouteOffer,
   Strike,
+  Suspension,
 } from './types';
 
 describe('dispatch offers', () => {
@@ -583,6 +584,33 @@ describe('strikes', () => {
     decision_reason: null,
     created_at: '2026-12-02T10:00:00Z',
     ...more,
+  });
+
+  it('count towards a suspension only while they can lead to one', () => {
+    const now = Date.parse('2026-12-24T00:00:00Z');
+    const suspension = (more: Partial<Suspension> = {}): Suspension => ({
+      id: 7,
+      reason: '3 strikes',
+      strikeCount: 3,
+      startsAt: '2026-12-01T10:00:00Z',
+      endsAt: '2026-12-08T10:00:00Z',
+      liftedAt: null,
+      liftedReason: null,
+      active: false,
+      ...more,
+    });
+    const strikes = [
+      strike(),
+      strike({ issued_at: '2026-12-10T10:00:00Z' }),
+      strike({ status: 'REVOKED' }),
+      strike({ expires_at: '2026-12-20T10:00:00Z' }),
+      strike({ appeal: appeal() }),
+      strike({ appeal: appeal({ status: 'REJECTED' }) }),
+    ];
+    expect(countedStrikes(strikes, [], now)).toBe(3);
+    expect(countedStrikes(strikes, [suspension()], now)).toBe(1);
+    const lifted = suspension({ liftedAt: '2026-12-03T10:00:00Z' });
+    expect(countedStrikes(strikes, [lifted], now)).toBe(3);
   });
 
   it('say whether they still count', () => {

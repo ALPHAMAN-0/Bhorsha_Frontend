@@ -1,5 +1,32 @@
 import { formatDateTime } from './messages';
-import type { Appeal, Strike } from './types';
+import type { Appeal, Strike, Suspension } from './types';
+
+/** This many strikes that count at the same time suspend a driver (STRIKES_TO_SUSPEND). */
+export const STRIKES_TO_SUSPEND = 3;
+
+/**
+ * How many strikes count towards the next suspension, as the API counts them: not one that ended,
+ * one whose appeal is being read, or one that already led to a suspension.
+ */
+export function countedStrikes(
+  strikes: Strike[],
+  suspensions: Suspension[],
+  now: number,
+): number {
+  const usedUntil = Math.max(
+    0,
+    ...suspensions
+      .filter((suspension) => !suspension.liftedAt)
+      .map((suspension) => Date.parse(suspension.startsAt)),
+  );
+  return strikes.filter(
+    (strike) =>
+      strike.status === 'ACTIVE' &&
+      strike.appeal?.status !== 'PENDING' &&
+      Date.parse(strike.expires_at) > now &&
+      Date.parse(strike.issued_at) > usedUntil,
+  ).length;
+}
 
 /** Whether a strike still counts towards a suspension. */
 export function strikeWords(strike: Strike, now: number): string {
