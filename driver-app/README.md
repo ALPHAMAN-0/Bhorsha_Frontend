@@ -129,6 +129,21 @@ src/
                   (Idempotency-Key), rides.ts, offers.ts, sharing.ts, money.ts, types.ts …
 ```
 
+## Forms
+
+Every form is checked in the app before it is sent, and again by the API.
+
+- `lib/schemas.ts` holds one Zod schema for each form, with the same limits as the
+  API's DTOs, and the types of what is sent.
+- `hooks/useForm.ts` runs the schema. Nothing is sent until every field passes. Each
+  problem shows under its field, and the first wrong field gets the focus.
+- `lib/refusals.ts` puts what the API refuses beside the field it is about: a 400 that
+  names fields, a wrong code, or a 409 for a phone, email, licence or plate that is
+  taken. Any other refusal shows above the button.
+- The button is off while the form is being sent, so nothing goes twice.
+
+When a limit changes in a DTO, change it in `lib/schemas.ts` too.
+
 ## Limits that come from the API
 
 - With dispatch on (the default) the API lists only the driver's own offers, so
