@@ -1,16 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useAction } from '@/hooks/useAction';
+import { useForm } from '@/hooks/useForm';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
 import { seatWords, vehicleWords } from '@/lib/rides';
+import { PLATE_EXAMPLE, plateForm } from '@/lib/schemas';
 import type { Vehicle, VehicleType } from '@/lib/types';
+import { TextField } from './TextField';
 import { ConfirmButton, ErrorText } from './ui';
 
 const TYPES: VehicleType[] = ['CAR', 'CNG', 'BIKE'];
-const PLATE_EXAMPLE = 'DHAKA METRO-GA 11-2345';
 
 export function VehiclesPage() {
   const { data: vehicles, error, reload } = useLoad(api.vehicles);
@@ -47,12 +49,10 @@ function VehicleItem({
   const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
 
-  function change(regNo: string) {
-    void run(async () => {
-      await api.changePlate(vehicle.id, regNo);
-      await onChanged();
-      setEditing(false);
-    });
+  async function change(regNo: string) {
+    await api.changePlate(vehicle.id, regNo);
+    await onChanged();
+    setEditing(false);
   }
 
   function remove() {
@@ -74,7 +74,6 @@ function VehicleItem({
         <PlateForm
           initial={vehicle.regNo}
           submit="Save"
-          busy={busy}
           onSubmit={change}
           onCancel={() => setEditing(false)}
         />
@@ -106,14 +105,11 @@ function VehicleItem({
 function AddVehicle({ onAdded }: { onAdded: () => Promise<void> }) {
   const [type, setType] = useState<VehicleType>('CAR');
   const [added, setAdded] = useState(0);
-  const { busy, error, run } = useAction();
 
-  function add(regNo: string) {
-    void run(async () => {
-      await api.addVehicle(type, regNo);
-      await onAdded();
-      setAdded((n) => n + 1); // a new, empty form
-    });
+  async function add(regNo: string) {
+    await api.addVehicle(type, regNo);
+    await onAdded();
+    setAdded((n) => n + 1); // a new, empty form
   }
 
   return (
@@ -132,8 +128,7 @@ function AddVehicle({ onAdded }: { onAdded: () => Promise<void> }) {
           ))}
         </select>
       </label>
-      <PlateForm key={added} submit="Add vehicle" busy={busy} onSubmit={add} />
-      <ErrorText>{error}</ErrorText>
+      <PlateForm key={added} submit="Add vehicle" onSubmit={add} />
       {added > 0 && (
         <p role="status">
           Added. Now <Link href="/papers/">send its papers</Link>.
@@ -146,42 +141,41 @@ function AddVehicle({ onAdded }: { onAdded: () => Promise<void> }) {
 function PlateForm({
   initial = '',
   submit,
-  busy,
   onSubmit,
   onCancel,
 }: {
   initial?: string;
   submit: string;
-  busy: boolean;
-  onSubmit: (regNo: string) => void;
+  onSubmit: (regNo: string) => Promise<void>;
   onCancel?: () => void;
 }) {
-  const [regNo, setRegNo] = useState(initial);
-
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSubmit(regNo.trim());
-  }
+  const form = useForm(plateForm, { regNo: initial });
+  const plate = form.field('regNo');
 
   return (
-    <form className="stack" onSubmit={send}>
-      <label>
-        Number plate, in English
-        <input
-          required
-          autoCapitalize="characters"
-          placeholder={PLATE_EXAMPLE}
-          value={regNo}
-          onChange={(e) => setRegNo(e.target.value.toUpperCase())}
-        />
-      </label>
+    <form
+      className="stack"
+      noValidate
+      onSubmit={form.submit(({ regNo }) => onSubmit(regNo))}
+    >
+      <TextField
+        label="Number plate, in English"
+        field={{
+          ...plate,
+          onChange: (typed) => plate.onChange(typed.toUpperCase()),
+        }}
+        autoCapitalize="characters"
+        placeholder={PLATE_EXAMPLE}
+        required
+      />
+      <ErrorText>{form.error}</ErrorText>
       <div className="buttons">
         {onCancel && (
           <button type="button" className="secondary" onClick={onCancel}>
             Go back
           </button>
         )}
-        <button type="submit" disabled={busy}>
+        <button type="submit" disabled={form.busy}>
           {submit}
         </button>
       </div>
