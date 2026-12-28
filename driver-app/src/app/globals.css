@@ -1610,6 +1610,22 @@ button.wide {
   overflow-wrap: anywhere;
 }
 
+/* On a narrow phone the badge goes under the name, so the number stays on one line. */
+@media (max-width: 359px) {
+  .account-owner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .account-owner .badge {
+    margin-left: 72px;
+  }
+
+  .account-owner .doc-text {
+    flex-basis: calc(100% - 72px);
+  }
+}
+
 .log-out {
   align-self: center;
   gap: 8px;
