@@ -1474,6 +1474,59 @@ button.wide {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
 }
 
+/* -------------------------------------------------------------- earnings */
+
+.week {
+  min-height: 188px;
+}
+
+.week p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.week strong {
+  color: var(--text);
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+/* The whole column is the button: a short bar is as easy to tap as a tall one. */
+.bars button {
+  min-width: 0;
+  height: 156px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.bars .bar {
+  width: 100%;
+  height: calc(4px + 116px * var(--part));
+  border-radius: 6px 6px 0 0;
+  background: #8accc1;
+}
+
+.bars button[aria-pressed='true'] {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.bars button[aria-pressed='true'] .bar {
+  background: var(--brand);
+}
+
 /* ------------------------------------------------------------- breakdown */
 
 .problem {
