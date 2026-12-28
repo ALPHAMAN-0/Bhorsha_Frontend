@@ -1,8 +1,8 @@
 # Bhorsha Driver App
 
 The driver's screens for Bhorsha (README §10, FR-DR). A Next.js app built as a
-static export (ADR-003), so the same `out/` folder can later be wrapped with
-Capacitor for Android (ADR-004).
+static export (ADR-003). Capacitor wraps the same `out/` folder as an Android app
+(ADR-004).
 
 The API decides everything: who may go online, who may join, what a ride costs.
 The app asks, shows the answer, and says a refusal in plain words
@@ -58,6 +58,28 @@ book a ride there as a rider.
 Locally no text is really sent and no money moves: the codes are in the API's
 log (`SMS_PROVIDER=console`), and the test checkout pays as soon as it opens
 (`PAYMENT_PROVIDER=fake`).
+
+## The Android app
+
+`android/` is the Android project. It needs Node 24, a JDK and the Android SDK
+(Android Studio brings both).
+
+```bash
+pnpm android:sync     # builds the pages and copies them into android/
+pnpm android:open     # opens it in Android Studio: Run puts it on a phone
+```
+
+- **The API address** is built in: `NEXT_PUBLIC_API_URL` in `.env.local`. A phone
+  cannot reach `localhost` on your laptop, so use the laptop's address on the same
+  Wi-Fi, such as `http://192.168.0.10:3000/api/v1`. Only the debug build may use
+  `http`; a release needs `https`.
+- **`CORS_ORIGINS` of the API** needs the app's own address: `http://localhost` with
+  an `http` API, `https://localhost` with an `https` one.
+- **While the driver is online** a notification stays up, and the location goes out
+  with the phone locked (`lib/position.ts`, `lib/phoneFetch.ts`). A ride offer comes
+  as a notification when the app is not on screen (`lib/alerts.ts`).
+- **`PagesClient.java`** opens each page at its own address. Without it Capacitor
+  answers `/login/` and every other page with the first one.
 
 ## Check it
 
@@ -120,9 +142,11 @@ src/
 
 ## Not in this version
 
-- The Android build with Capacitor, and with it: location and offers while the
-  phone is locked, push messages, and the login in the phone's secure storage
-  (now `localStorage`). Until then the page must stay open.
+- In a browser the page must stay open: only the Android app goes on in the
+  background.
+- In the Android app: push messages (when Android has closed the app, no offer comes
+  in), the login in the phone's secure storage (now `localStorage`), opening a paper
+  that is a PDF, and coming back from the bKash checkout by itself.
 - The route on the map: it shows the driver and the next stop, and the way there
   opens in OpenStreetMap. The map uses OpenStreetMap's own free tiles, which are for
   light use only: a real launch needs a paid map or our own tile server.
