@@ -59,7 +59,7 @@ export function OpsShell({ children, previewOperator = false }: { children: Reac
 function OperatorMenu({ previewOperator }: { previewOperator: boolean }) {
   const { data: user, isPending } = useSession();
   const logout = useLogout();
-  const name = user?.fullName ?? (previewOperator ? 'Farhana Islam' : null);
+  const name = user?.fullName ?? (previewOperator ? 'Mahbuba Nasrin' : null);
   const role = user?.role ? ROLE_LABEL[user.role] : previewOperator ? 'Support Officer' : null;
   if (isPending && !previewOperator) return <span className="block h-14 animate-pulse rounded-xl bg-white/10" />;
   if (!name || !role) return <Link href="/login" className="block rounded-xl bg-[#0b514b] px-3 py-3 text-sm text-white">Log in to support</Link>;
