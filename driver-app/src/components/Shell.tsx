@@ -11,16 +11,18 @@ import { Sos } from './Sos';
 
 /** Everything around the pages of the logged-in app. */
 export function Shell({ children }: { children: ReactNode }) {
+  // The chat has its own top bar, and leaves the room of the tabs to the keyboard.
+  const isChat = plain(usePathname()) === '/chat';
   return (
     <DriverProvider>
-      <TopBar />
+      {!isChat && <TopBar />}
       <main className="shell">
         <Notices />
         {children}
       </main>
       <div className="dock">
         <AskSheet />
-        <BottomNav />
+        {!isChat && <BottomNav />}
       </div>
     </DriverProvider>
   );

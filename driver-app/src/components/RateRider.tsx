@@ -12,10 +12,12 @@ interface Props {
   riderId: number;
   rider: string;
   onRated: (stars: number) => void;
+  /** With this the form ends in "Done", which also works without a rating. */
+  onSkip?: () => void;
 }
 
 /** One to five stars for a rider after their trip. */
-export function RateRider({ rideId, riderId, rider, onRated }: Props) {
+export function RateRider({ rideId, riderId, rider, onRated, onSkip }: Props) {
   const [stars, setStars] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const { busy, error, run } = useAction();
@@ -23,6 +25,7 @@ export function RateRider({ rideId, riderId, rider, onRated }: Props) {
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (stars === null) {
+      onSkip?.();
       return;
     }
     void run(async () => {
@@ -50,21 +53,31 @@ export function RateRider({ rideId, riderId, rider, onRated }: Props) {
         ))}
       </fieldset>
       {stars !== null && (
-        <>
-          <label>
-            Anything to add? (optional)
-            <input
-              maxLength={500}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-            />
-          </label>
-          <button type="submit" className="secondary" disabled={busy}>
-            Send rating
-          </button>
-        </>
+        <label>
+          Anything to add? (optional)
+          <input
+            maxLength={500}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
+        </label>
+      )}
+      {!onSkip && stars !== null && (
+        <button type="submit" className="secondary" disabled={busy}>
+          Send rating
+        </button>
       )}
       <ErrorText>{error}</ErrorText>
+      {onSkip && (
+        <button type="submit" className="wide" disabled={busy}>
+          Done
+        </button>
+      )}
+      {onSkip && error && (
+        <button type="button" className="secondary" onClick={onSkip}>
+          Finish without a rating
+        </button>
+      )}
     </form>
   );
 }

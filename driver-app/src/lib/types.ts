@@ -311,6 +311,10 @@ export interface FloodReport {
 
 export interface SosAnswer {
   id: number;
+  ride_id: number | null;
+  /** Where it was sent; null when the phone gave no location. */
+  lat: number | null;
+  sent_at: string;
   sms: { status: 'SENT' | 'FAILED' | 'NO_CONTACT'; to: string | null };
   tracking_url: string;
 }

@@ -14,10 +14,14 @@ import {
   pinDigits,
   rideNews,
   riderLabel,
+  rideTotalTk,
   seatWords,
+  seatsTakenWords,
   statusNews,
   stopFirst,
+  stopsOf,
   takesJoinRequests,
+  tripProgress,
 } from './rides';
 import { passenger, ride } from './testing';
 
@@ -55,6 +59,82 @@ describe('nextStop', () => {
     expect(nextStop(ride({ passengers: [riding, far] }))?.passenger.id).toBe(2);
   });
 
+  describe('the order of a shared ride', () => {
+    const at = (km: number) => ({ lat: 23.8 - km / 111, lng: 90.41 });
+    const words = (all: ReturnType<typeof stopsOf>) =>
+      all.map((s) => `${s.kind} ${s.passenger.id}`);
+    const first = passenger({
+      id: 1,
+      status: 'PICKED_UP',
+      arrived_at: ARRIVED,
+      pickup: at(0),
+      drop: at(5),
+    });
+
+    it('goes to the nearest stop, and never drops off before the pickup', () => {
+      const joined = passenger({ id: 2, pickup: at(1), drop: at(3) });
+      expect(words(stopsOf(ride({ passengers: [first, joined] })))).toEqual([
+        'pickup 2',
+        'drop 2',
+        'drop 1',
+      ]);
+    });
+
+    it('does not drive past a drop-off to a farther pickup', () => {
+      const joined = passenger({ id: 2, pickup: at(6), drop: at(8) });
+      expect(words(stopsOf(ride({ passengers: [first, joined] })))).toEqual([
+        'drop 1',
+        'pickup 2',
+        'drop 2',
+      ]);
+    });
+
+    it('counts from the last stop made', () => {
+      const gone = passenger({
+        id: 2,
+        status: 'DROPPED',
+        arrived_at: '2026-12-06T10:05:00Z',
+        dropped_at: '2026-12-06T10:20:00Z',
+        pickup: at(1),
+        drop: at(6),
+      });
+      const far = passenger({
+        id: 3,
+        status: 'PICKED_UP',
+        arrived_at: ARRIVED,
+        pickup: at(0),
+        drop: at(1),
+      });
+      expect(words(stopsOf(ride({ passengers: [far, first, gone] })))).toEqual([
+        'drop 1',
+        'drop 3',
+      ]);
+    });
+
+    it('keeps the pickups in the order of the API', () => {
+      const early = passenger({ id: 1, pickup: at(4), drop: at(5) });
+      const late = passenger({ id: 2, pickup: at(1), drop: at(9) });
+      expect(
+        words(stopsOf(ride({ passengers: [early, late] }))).filter((w) =>
+          w.startsWith('pickup'),
+        ),
+      ).toEqual(['pickup 1', 'pickup 2']);
+    });
+
+    it('adds up the seats and the fares, without who cancelled', () => {
+      const shared = ride({
+        seats_free: 1,
+        passengers: [
+          passenger({ id: 1, seats: 2, fare_bdt: 100 }),
+          passenger({ id: 2, seats: 1, fare_bdt: 50.5 }),
+          passenger({ id: 3, seats: 1, fare_bdt: 70, status: 'CANCELLED' }),
+        ],
+      });
+      expect(seatsTakenWords(shared)).toBe('3 of 4 seats');
+      expect(rideTotalTk(shared)).toBe(150.5);
+    });
+  });
+
   it('is nothing for a broken-down ride or when nobody is left', () => {
     expect(
       nextStop(ride({ status: 'AWAITING_HANDOVER', passengers: [waiting] })),
@@ -67,6 +147,28 @@ describe('nextStop', () => {
       'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=23.78,90.42;23.8,90.41',
     );
     expect(directionsLink(null, pickup)).toBe(mapLink(pickup));
+  });
+});
+
+describe('tripProgress', () => {
+  const pickup = { lat: 23.8, lng: 90.4 };
+  const drop = { lat: 23.7, lng: 90.4 };
+  const rider = passenger({ status: 'PICKED_UP', pickup, drop });
+
+  it('goes from the pickup to the drop-off', () => {
+    expect(tripProgress(pickup, rider)).toBeCloseTo(0);
+    expect(tripProgress({ lat: 23.75, lng: 90.4 }, rider)).toBeCloseTo(0.5);
+    expect(tripProgress(drop, rider)).toBeCloseTo(1);
+  });
+
+  it('never goes below 0 when the way leads away first', () => {
+    expect(tripProgress({ lat: 23.9, lng: 90.4 }, rider)).toBe(0);
+  });
+
+  it('is not known without the places, or for a trip back to the start', () => {
+    expect(tripProgress(null, rider)).toBeNull();
+    expect(tripProgress(pickup, passenger())).toBeNull();
+    expect(tripProgress(pickup, { ...rider, drop: pickup })).toBeNull();
   });
 });
 

@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import type { Stop } from '@/lib/rides';
-import type { Point } from '@/lib/types';
+import type { JoinRequest, Point } from '@/lib/types';
 import { Icon } from './Icon';
 
 /**
@@ -38,23 +38,43 @@ const PIN = {
 </svg>`,
 };
 
+/** What the card of an offer or a join request leaves of the screen for the map. */
+const LEFT_BY_CARD = 0.4;
+
+const NO_STOPS: never[] = [];
+
 interface Shown {
   leaflet: typeof Leaflet;
   map: Leaflet.Map;
 }
 
+function pinsOf(key: string): { kind: Stop['kind']; at: [number, number] }[] {
+  return key
+    ? key.split(';').map((pin) => {
+        const [kind, lat, lng] = pin.split(',');
+        return { kind: kind as Stop['kind'], at: [Number(lat), Number(lng)] };
+      })
+    : [];
+}
+
 /**
  * Where the driver is. The map follows them until they drag it; the round button follows again.
- * While a ride is offered it shows the area of the drop-off too, and on a ride the next stop.
+ * While a ride is offered it shows the area of the drop-off too, while a rider asks to join their
+ * pickup, and on a ride the next stop.
  */
 export function DriverMap({
   point,
   area = null,
+  asking,
   stop = null,
+  later = NO_STOPS,
 }: {
   point: Point | null;
   area?: Point | null;
+  asking?: Pick<JoinRequest, 'pickup' | 'match'>;
   stop?: Omit<Stop, 'passenger'> | null;
+  /** On a shared ride: the stops after the next one. */
+  later?: Pick<Stop, 'kind' | 'point'>[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const car = useRef<Leaflet.Marker | null>(null);
@@ -169,9 +189,65 @@ export function DriverMap({
     };
   }, [shown, stopKind, stopLat, stopLng]);
 
+  const askLat = asking?.pickup.lat;
+  const askLng = asking?.pickup.lng;
+  const addedMinutes = asking?.match?.added_minutes;
+  useEffect(() => {
+    if (!shown || askLat === undefined || askLng === undefined) {
+      return;
+    }
+    const label =
+      addedMinutes === undefined
+        ? ''
+        : `<span class="added">+${addedMinutes} min</span>`;
+    const pin = shown.leaflet
+      .marker([askLat, askLng], {
+        icon: shown.leaflet.divIcon({
+          html: PIN.pickup + label,
+          className: 'asking-pin',
+          iconSize: [36, 46],
+          iconAnchor: [18, 45],
+        }),
+        interactive: false,
+        keyboard: false,
+        zIndexOffset: 1000,
+      })
+      .addTo(shown.map);
+    return () => {
+      pin.remove();
+    };
+  }, [shown, askLat, askLng, addedMinutes]);
+
+  // As text: the ride is read again every few seconds, mostly with the same stops.
+  const laterKey = later
+    .map((s) => [s.kind, s.point.lat, s.point.lng].join())
+    .join(';');
+  useEffect(() => {
+    if (!shown || !laterKey) {
+      return;
+    }
+    const pins = pinsOf(laterKey).map(({ kind, at }) =>
+      shown.leaflet
+        .marker(at, {
+          icon: shown.leaflet.divIcon({
+            html: PIN[kind],
+            className: 'later-pin',
+            iconSize: [36, 46],
+            iconAnchor: [18, 45],
+          }),
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: -1000, // the next stop lies on top
+        })
+        .addTo(shown.map),
+    );
+    return () => pins.forEach((pin) => pin.remove());
+  }, [shown, laterKey]);
+
   // What the map shows: the offer's area, the way to the stop, or only the driver.
   useEffect(() => {
-    if (!shown || (!following && !area)) {
+    const isAsked = askLat !== undefined && askLng !== undefined;
+    if (!shown || (!following && !area && !isAsked)) {
       return;
     }
     const { leaflet, map } = shown;
@@ -188,6 +264,15 @@ export function DriverMap({
         maxZoom: STREET_ZOOM,
         animate: false, // seconds count: show it at once
       });
+    } else if (isAsked) {
+      const there = leaflet.latLng(askLat, askLng);
+      const covered = map.getSize().y - window.innerHeight * LEFT_BY_CARD;
+      map.fitBounds(leaflet.latLngBounds(there, here ?? there), {
+        paddingTopLeft: [40, 148],
+        paddingBottomRight: [96, Math.max(24, covered)], // right: the added minutes
+        maxZoom: STREET_ZOOM,
+        animate: false,
+      });
     } else if (stopLat !== undefined && stopLng !== undefined) {
       const there = leaflet.latLng(stopLat, stopLng);
       if (isHere) {
@@ -195,7 +280,9 @@ export function DriverMap({
         return;
       }
       // Below: the link to directions.
-      map.fitBounds(leaflet.latLngBounds(there, here ?? there), {
+      const bounds = leaflet.latLngBounds(there, here ?? there);
+      pinsOf(laterKey).forEach(({ at }) => bounds.extend(at));
+      map.fitBounds(bounds, {
         paddingTopLeft: [40, 124],
         paddingBottomRight: [40, 140],
         maxZoom: STREET_ZOOM,
@@ -206,7 +293,20 @@ export function DriverMap({
         animate: false,
       });
     }
-  }, [shown, height, lat, lng, following, area, isHere, stopLat, stopLng]);
+  }, [
+    shown,
+    height,
+    lat,
+    lng,
+    following,
+    area,
+    askLat,
+    askLng,
+    isHere,
+    stopLat,
+    stopLng,
+    laterKey,
+  ]);
 
   return (
     <div className="map">

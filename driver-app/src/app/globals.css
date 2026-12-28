@@ -130,6 +130,7 @@ a {
   padding: 0;
   display: flex;
   align-items: center;
+  background: none;
   color: var(--text);
 }
 
@@ -199,6 +200,14 @@ a {
   stroke: var(--brand);
 }
 
+.ring.hurry {
+  color: #a3231b;
+}
+
+.ring.hurry .left {
+  stroke: #c9281f;
+}
+
 .ask-stops {
   list-style: none;
   margin: 0;
@@ -254,8 +263,15 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+}
+
+.joiner {
+  font-size: 1.25rem;
+}
+
+.more {
+  color: var(--brand);
+  font-weight: 600;
 }
 
 button.decline {
@@ -729,6 +745,137 @@ button.decline {
   font-size: 1.25rem;
 }
 
+.trip-head strong {
+  font-size: 1.25rem;
+}
+
+/* The stops of a shared ride, numbered; the next one in green. */
+.trip-stops {
+  list-style: none;
+  counter-reset: stop;
+  margin: 0;
+  padding: 0;
+}
+
+.trip-stops li {
+  position: relative;
+  counter-increment: stop;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding-left: 48px;
+}
+
+.trip-stops li::before {
+  content: counter(stop);
+  position: absolute;
+  left: 0;
+  top: 14px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--line);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 32px;
+  text-align: center;
+}
+
+.trip-stops li:first-child::before {
+  background: var(--brand);
+  color: #fff;
+}
+
+.trip-stops li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 46px;
+  width: 2px;
+  height: 28px;
+  background: #c3caca;
+}
+
+.trip-stops a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 4px;
+  font-size: 0.875rem;
+}
+
+.shared .total {
+  margin-top: 8px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+
+.total span {
+  color: var(--muted);
+}
+
+.total strong {
+  font-size: 1.25rem;
+}
+
+.later-pin {
+  opacity: 0.8;
+}
+
+.asking-pin .added {
+  position: absolute;
+  top: 4px;
+  left: 40px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: #131a1a;
+  color: #fff;
+  font-family: var(--font-latin), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Two choices of the same weight, side by side; an open form takes the whole width. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pills > * {
+  flex: 1 0 130px;
+}
+
+.pills > form {
+  flex-basis: 100%;
+}
+
+.pill,
+.button.pill {
+  position: relative;
+  gap: 8px;
+  border-radius: 24px;
+  background: #eef8f6;
+  color: #0b4b45;
+}
+
+.drop-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.drop-stop > svg {
+  flex: none;
+  color: var(--muted);
+}
+
 .riders {
   list-style: none;
   margin: 0;
@@ -759,7 +906,7 @@ button.decline {
   margin-top: 4px;
 }
 
-.chat-button {
+.button.chat-button {
   position: relative;
   flex: none;
   width: 48px;
@@ -947,6 +1094,95 @@ button.wide {
   font-weight: 700;
 }
 
+/* Trip complete: no map, the money first. */
+.done .home-sheet {
+  margin-top: 0;
+  padding-top: calc(84px + env(safe-area-inset-top));
+  border-radius: 0;
+}
+
+.trip-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.trip-done > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #ebf7ef;
+  color: #17693a;
+}
+
+.trip-done h2 {
+  font-size: 1.5rem;
+}
+
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.receipt + .receipt {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.receipt h3 {
+  text-align: center;
+}
+
+.earned {
+  color: var(--muted);
+  text-align: center;
+}
+
+.earned strong {
+  display: block;
+  color: var(--brand);
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+
+.rows {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: #f3f5f5;
+}
+
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.rows dt {
+  color: var(--muted);
+}
+
+.rows dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.receipt .stars {
+  justify-content: center;
+}
+
+.receipt .stars legend {
+  margin: 0 auto 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
 /* ------------------------------------------------------------- documents */
 
 .shell:has(.docs) {
@@ -965,7 +1201,8 @@ button.wide {
   font-size: 1.25rem;
 }
 
-.docs-progress progress {
+.docs-progress progress,
+.trip-head progress {
   appearance: none;
   display: block;
   width: 100%;
@@ -977,16 +1214,19 @@ button.wide {
   background: var(--line);
 }
 
-.docs-progress progress::-webkit-progress-bar {
+.docs-progress progress::-webkit-progress-bar,
+.trip-head progress::-webkit-progress-bar {
   background: var(--line);
 }
 
-.docs-progress progress::-webkit-progress-value {
+.docs-progress progress::-webkit-progress-value,
+.trip-head progress::-webkit-progress-value {
   border-radius: 4px;
   background: var(--brand);
 }
 
-.docs-progress progress::-moz-progress-bar {
+.docs-progress progress::-moz-progress-bar,
+.trip-head progress::-moz-progress-bar {
   border-radius: 4px;
   background: var(--brand);
 }
@@ -1005,6 +1245,21 @@ button.wide {
   background: #fdf2f1;
   color: #a3231b;
   font-size: 0.875rem;
+}
+
+.alert.cash {
+  background: #fff6e6;
+  color: #9a4a06;
+}
+
+.alert.info {
+  background: #eef4ff;
+  color: #1d4796;
+}
+
+.alert.paid {
+  background: #ebf7ef;
+  color: #17693a;
 }
 
 .alert > svg {
@@ -1108,6 +1363,202 @@ button.wide {
 .docs-next .button {
   min-height: 56px;
   gap: 10px;
+}
+
+/* ----------------------------------------------------------------- share */
+
+.shell:has(.share) {
+  padding: 20px 24px 24px;
+  background: var(--card);
+}
+
+.share,
+.offer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.share > section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.share > * + section,
+.share > section + form {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.share > h1 + * {
+  padding-top: 0;
+  border-top: none;
+}
+
+.share h2 {
+  font-size: 1.25rem;
+}
+
+.share .alert h2 {
+  font-size: 1rem;
+}
+
+.offer-form .hint {
+  margin-top: -12px;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices > div {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+
+.choices label {
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--field);
+  border-radius: 16px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--brand);
+  background: #eef8f6;
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.choices label:has(:focus-visible) {
+  outline: 3px solid #1d4ed8;
+}
+
+.choices.segments > div {
+  gap: 0;
+  padding: 4px;
+  border-radius: 28px;
+  background: #e8ecec;
+}
+
+.choices.segments label {
+  min-height: var(--tap);
+  border: none;
+  border-radius: 24px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.choices.segments label:has(:checked) {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+/* ------------------------------------------------------------- breakdown */
+
+.problem {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.problem > * {
+  flex: none;
+}
+
+.problem h2 {
+  font-size: 1.5rem;
+}
+
+.reasons {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.reasons label {
+  min-height: 88px;
+  padding: 14px 16px;
+  position: relative;
+  justify-content: space-between;
+  border: 1px solid var(--field);
+  border-radius: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reasons label:last-child {
+  grid-column: 1 / -1;
+  min-height: 56px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.reasons label:has(:checked) {
+  border-color: var(--brand);
+  background: #eef8f6;
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.reasons label:has(:focus-visible) {
+  outline: 3px solid #1d4ed8;
+}
+
+/* In sight whatever the height of the phone. */
+.problem .send {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--card);
+}
+
+.handover {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.handover h2 {
+  font-size: 1.25rem;
+}
+
+.handover .alert h2 {
+  font-size: 1rem;
 }
 
 /* ---------------------------------------------------------------- blocks */
@@ -1528,48 +1979,186 @@ summary {
 
 /* ------------------------------------------------------------------ chat */
 
-.chat {
+/* As high as the screen: the messages scroll, the field stays above the keyboard. */
+body:has(.chat-page) {
+  height: 100dvh;
+}
+
+.shell:has(.chat-page) {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.shell:has(.chat-page) .notices {
+  position: absolute;
+  inset: calc(80px + env(safe-area-inset-top)) 16px auto;
+  z-index: 1;
+  margin: 0;
+}
+
+.chat-page {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.chat-top {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  min-height: 72px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+
+.chat-top h1 {
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-top .back {
+  flex: none;
+  width: 36px;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  color: var(--text);
+}
+
+.chat-closed {
+  padding: 24px;
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .chat .log {
-  padding: 8px;
-  max-height: 45vh;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 16px 24px;
   overflow-y: auto;
-  background: var(--page);
-  border-radius: 8px;
+  background: #fafcfb;
 }
 
 .chat ol {
   list-style: none;
-  margin: 0;
+  margin: 16px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
 }
 
 .chat li {
   align-self: flex-start;
   max-width: 85%;
-  padding: 8px 10px;
-  border-radius: 4px 12px 12px 12px;
+}
+
+.chat li p {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
   background: var(--card);
+  overflow-wrap: anywhere;
 }
 
 .chat li.mine {
   align-self: flex-end;
-  border-radius: 12px 4px 12px 12px;
-  background: var(--brand-pale);
+}
+
+.chat li.mine p {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
 }
 
 .chat time {
   display: block;
+  margin: 4px 4px 0;
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+.chat .mine time {
   text-align: right;
+}
+
+.private {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #edf4fe;
+  color: #1c4490;
+  font-size: 0.875rem;
+}
+
+.private svg {
+  flex: none;
+}
+
+.private p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+/* One line that scrolls sideways, so it never pushes the messages away. */
+.replies {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.replies button {
+  flex: none;
+  padding: 0 16px;
+  border-radius: 24px;
+  font-size: 0.875rem;
+}
+
+.composer form {
+  display: flex;
+  gap: 8px;
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 24px;
+  padding-inline: 18px;
+}
+
+.composer form button {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
 }
 
 /* ------------------------------------------------------------------- SOS */
@@ -1594,5 +2183,103 @@ dialog::backdrop {
 
 dialog .danger {
   min-height: 56px;
+  gap: 8px;
+  border-radius: 28px;
   font-size: 1.125rem;
+}
+
+/* After an SOS: the whole screen, with the map above. */
+dialog.full {
+  width: 100%;
+  max-width: 480px;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  gap: 0;
+  border-radius: 0;
+}
+
+/* Short on a small phone, so that Call 999 is in sight. */
+.full .map {
+  flex: 1 0 112px;
+  min-height: 0;
+}
+
+.sos-sheet {
+  position: relative;
+  margin-top: -24px;
+  padding: 24px 24px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 24px 24px 0 0;
+  background: var(--card);
+}
+
+.sos-sheet .outline,
+.sos-sheet .secondary {
+  border-radius: 28px;
+}
+
+.sos-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.sos-head > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: #fdf2f1;
+  color: #a3231b;
+}
+
+.sos-head h2 {
+  color: #a3231b;
+  font-size: 1.5rem;
+  outline: none;
+}
+
+.sos-head p {
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.sos-sheet li a {
+  font-size: 0.875rem;
+}
+
+.sos-sheet ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sos-sheet li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.sos-sheet li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sos-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eef8f6;
+  color: var(--brand);
 }

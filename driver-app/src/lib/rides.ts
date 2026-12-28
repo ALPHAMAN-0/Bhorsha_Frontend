@@ -1,4 +1,5 @@
 import { secondsUntil } from './clock';
+import { distanceKm } from './places';
 import type { DriverStatus, Passenger, Point, Ride, RideStatus } from './types';
 
 /** A ride that still holds the driver, a broken-down one waiting for another driver included. */
@@ -38,6 +39,14 @@ export function livePassengers(ride: Ride): Passenger[] {
   );
 }
 
+/** One rider, on board: the whole trip is theirs. */
+export function isAloneOnBoard(ride: Ride): boolean {
+  const live = livePassengers(ride);
+  return (
+    live.length === 1 && live[0].status === 'PICKED_UP' && !isBrokenDown(ride)
+  );
+}
+
 /** Whom "I've arrived" goes to: the first rider the driver has not reached yet. */
 export function nextPickup(ride: Ride): Passenger | undefined {
   return isBrokenDown(ride)
@@ -53,23 +62,125 @@ export interface Stop {
   isHere: boolean;
 }
 
-/** Where to drive now: the rider at the door, then who still waits, then the first drop-off. */
-export function nextStop(ride: Ride): Stop | null {
+/** The place of the last stop the driver made, or null when it is not known. */
+function lastStopMade(ride: Ride): Point | null {
+  const made = ride.passengers.flatMap((p) => [
+    ...(p.pickup && p.arrived_at
+      ? [{ at: p.arrived_at, point: p.pickup }]
+      : []),
+    ...(p.drop && p.dropped_at ? [{ at: p.dropped_at, point: p.drop }] : []),
+  ]);
+  return (
+    made.reduce<(typeof made)[number] | null>(
+      (last, stop) =>
+        !last || Date.parse(stop.at) > Date.parse(last.at) ? stop : last,
+      null,
+    )?.point ?? null
+  );
+}
+
+/**
+ * The stops still to make, in the order to drive them: the rider at the door first, then always the
+ * nearest stop, as the API assumes when it lets a rider join. It counts from the last stop made, not
+ * from the car, so the order does not jump while driving. Pickups keep the API's own order: that is
+ * whom "I have arrived" goes to.
+ */
+export function stopsOf(ride: Ride): Stop[] {
   if (isBrokenDown(ride)) {
-    return null;
+    return [];
   }
-  const here = ride.passengers.find(isWaitingAtPickup);
-  const waiting = here ?? nextPickup(ride);
-  const passenger =
-    waiting ?? ride.passengers.find((p) => p.status === 'PICKED_UP');
-  const point = waiting ? waiting.pickup : passenger?.drop;
-  return passenger && point
-    ? {
-        passenger,
-        kind: waiting ? 'pickup' : 'drop',
-        point,
-        isHere: here !== undefined,
+  const pickups: Stop[] = [];
+  const drops: Stop[] = [];
+  for (const passenger of livePassengers(ride)) {
+    const isHere = isWaitingAtPickup(passenger);
+    if (passenger.status === 'PICKED_UP') {
+      if (passenger.drop) {
+        drops.push({
+          passenger,
+          kind: 'drop',
+          point: passenger.drop,
+          isHere: false,
+        });
       }
+    } else if (passenger.pickup) {
+      const stop: Stop = {
+        passenger,
+        kind: 'pickup',
+        point: passenger.pickup,
+        isHere,
+      };
+      if (isHere) {
+        pickups.unshift(stop);
+      } else {
+        pickups.push(stop);
+      }
+    }
+  }
+
+  const order: Stop[] = [];
+  let from = lastStopMade(ride);
+  while (pickups.length > 0 || drops.length > 0) {
+    const ready = [...pickups.slice(0, 1), ...drops];
+    const start = from;
+    const next =
+      ready[0].isHere || !start
+        ? ready[0]
+        : ready.reduce((near, stop) =>
+            distanceKm(start, stop.point) < distanceKm(start, near.point)
+              ? stop
+              : near,
+          );
+    order.push(next);
+    from = next.point;
+    if (next.kind === 'drop') {
+      drops.splice(drops.indexOf(next), 1);
+    } else {
+      pickups.shift();
+      const { passenger } = next;
+      if (passenger.drop) {
+        drops.push({
+          passenger,
+          kind: 'drop',
+          point: passenger.drop,
+          isHere: false,
+        });
+      }
+    }
+  }
+  return order;
+}
+
+/** Where to drive now. */
+export function nextStop(ride: Ride): Stop | null {
+  return stopsOf(ride)[0] ?? null;
+}
+
+/** More than one rider still on the ride: the driver needs the order of the stops. */
+export function hasManyRiders(ride: Ride): boolean {
+  return livePassengers(ride).length > 1 && !isBrokenDown(ride);
+}
+
+/** What the riders pay together, those already dropped off included. */
+export function rideTotalTk(ride: Ride): number {
+  return ride.passengers
+    .filter((p) => ['CONFIRMED', 'PICKED_UP', 'DROPPED'].includes(p.status))
+    .reduce((sum, p) => sum + (p.fare_bdt ?? 0), 0);
+}
+
+/** "3 of 4 seats". */
+export function seatsTakenWords(ride: Ride): string {
+  const taken = livePassengers(ride).reduce((sum, p) => sum + p.seats, 0);
+  return `${taken} of ${seatWords(taken + ride.seats_free)}`;
+}
+
+/** How much of a rider's trip is done, from 0 to 1 and in straight lines. */
+export function tripProgress(
+  point: Point | null,
+  { pickup, drop }: Passenger,
+): number | null {
+  const whole = pickup && drop ? distanceKm(pickup, drop) : 0;
+  return point && drop && whole > 0
+    ? Math.max(0, 1 - distanceKm(point, drop) / whole)
     : null;
 }
 

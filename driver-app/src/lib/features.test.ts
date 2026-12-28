@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { lastId, mergeMessages, unreadCount } from './chat';
+import { lastId, mergeMessages, quickReplies, unreadCount } from './chat';
 import { ApiError } from './api';
-import { dropOff, finishedSeat, seatsEndedSince, withSeat } from './finished';
+import { contactWords, liveLinkSms, placeWords } from './sos';
+import {
+  dropOff,
+  earnedTk,
+  finishedSeat,
+  newDuesTk,
+  seatsEndedSince,
+  withSeat,
+} from './finished';
 import {
   balanceWords,
   checkoutStatus,
@@ -30,6 +38,8 @@ import {
   invitable,
   inviteWords,
   isOfferOpen,
+  seatChoices,
+  shareableVehicles,
   matchWords,
   requestsToAnswer,
 } from './sharing';
@@ -162,6 +172,25 @@ describe('invites', () => {
   });
 });
 
+describe('seats to offer', () => {
+  const car = { id: 1, type: 'CAR', regNo: 'A', seats: 4 } as const;
+  const cng = { id: 2, type: 'CNG', regNo: 'B', seats: 2 } as const;
+  const bike = { id: 3, type: 'BIKE', regNo: 'C', seats: 1 } as const;
+
+  it('come from a car or a CNG, and during a ride only from the one on it', () => {
+    const all = [car, cng, bike];
+    expect(shareableVehicles(all, null)).toEqual([car, cng]);
+    expect(shareableVehicles(all, ride({ vehicle_id: 2 }))).toEqual([cng]);
+  });
+
+  it('are never more than 3, than the vehicle has or than are free', () => {
+    expect(seatChoices(car, null)).toEqual([1, 2, 3]);
+    expect(seatChoices(cng, null)).toEqual([1, 2]);
+    expect(seatChoices(car, ride({ seats_free: 1 }))).toEqual([1]);
+    expect(seatChoices(car, ride({ seats_free: 0 }))).toEqual([]);
+  });
+});
+
 describe('the open route offer', () => {
   it('counts until it ends', () => {
     const now = Date.parse('2026-12-23T10:00:00Z');
@@ -232,8 +261,12 @@ describe('finished seats', () => {
       10,
       passenger(),
     );
-    // The same card as with the answer; only the jam protection is not on the ride.
-    expect(seat).toEqual({ ...finishedSeat(passenger(), answer), jamTk: 0 });
+    // The same card as with the answer; the commission and jam protection are not on the ride.
+    expect(seat).toEqual({
+      ...finishedSeat(passenger(), answer),
+      commissionTk: undefined,
+      jamTk: 0,
+    });
 
     await expect(
       dropOff(
@@ -259,11 +292,59 @@ describe('finished seats', () => {
     expect(seats.map((s) => s.passengerId)).toEqual([2]);
   });
 
+  it('earn the fare without the commission, plus the jam protection', () => {
+    const seat = finishedSeat(passenger(), answer);
+    expect(earnedTk(seat)).toBe(168);
+    expect(earnedTk({ ...seat, fareTk: 58.04, commissionTk: 8.71 })).toBe(
+      64.33,
+    );
+    expect(earnedTk({ ...seat, commissionTk: undefined })).toBeNull();
+  });
+
+  it('add the commission and an old fee to the dues when paid in cash', () => {
+    const seat = finishedSeat(passenger(), answer);
+    expect(newDuesTk(seat)).toBe(57);
+    // Bhorsha takes its part from a bKash payment; how much of it is not told apart.
+    expect(newDuesTk({ ...seat, bkashTk: 100 })).toBeNull();
+    expect(newDuesTk({ ...seat, commissionTk: undefined })).toBeNull();
+  });
+
   it('are kept once each, and not for ever', () => {
     const seat = finishedSeat(passenger(), answer);
     const old = { ...seat, passengerId: 2, droppedAt: '2026-12-22T10:00:00Z' };
     const seats = withSeat([seat, old], { ...seat, changeTk: 10 }, now);
     expect(seats).toEqual([{ ...seat, changeTk: 10 }]);
+  });
+});
+
+describe('after an SOS', () => {
+  const answer = {
+    id: 1,
+    ride_id: null,
+    lat: 23.79,
+    sent_at: '2026-12-28T10:00:00Z',
+    sms: { status: 'SENT', to: '+88017*****003' },
+    tracking_url: 'http://localhost:3000/t/a?b',
+  } as const;
+
+  it('says the car is followed only when it is', () => {
+    expect(placeWords({ ...answer, ride_id: 8 })).toContain('live');
+    expect(placeWords(answer)).not.toContain('live');
+    expect(placeWords({ ...answer, lat: null })).toContain('Call 999');
+  });
+
+  it('never says the contact was told when no text went out', () => {
+    expect(contactWords(answer.sms).badge).toBe('Told');
+    expect(contactWords({ status: 'FAILED', to: null }).badge).toBe('Not told');
+    expect(contactWords({ status: 'NO_CONTACT', to: null }).badge).toBe(
+      'No contact',
+    );
+  });
+
+  it('puts the whole live link in the text message', () => {
+    expect(liveLinkSms(answer.tracking_url)).toContain(
+      encodeURIComponent(answer.tracking_url),
+    );
   });
 });
 
@@ -288,6 +369,14 @@ describe('ride chat', () => {
     const merged = mergeMessages([one, three], [two, three]);
     expect(merged.map((m) => m.id)).toEqual([1, 2, 3]);
     expect(lastId(merged)).toBe(3);
+  });
+
+  it('offers replies that fit the moment', () => {
+    expect(quickReplies(passenger())).toContain('5 more minutes');
+    expect(
+      quickReplies(passenger({ arrived_at: '2026-12-23T10:00:00Z' })),
+    ).toContain('I have arrived');
+    expect(quickReplies(passenger({ status: 'PICKED_UP' }))).toEqual([]);
   });
 
   it('keeps the same list when nothing is new', () => {

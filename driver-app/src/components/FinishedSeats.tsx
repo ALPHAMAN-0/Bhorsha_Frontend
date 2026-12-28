@@ -3,48 +3,114 @@
 import { type FormEvent, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/client';
-import type { FinishedSeat } from '@/lib/finished';
+import { earnedTk, type FinishedSeat, newDuesTk } from '@/lib/finished';
 import { formatTk } from '@/lib/rides';
+import { Icon } from './Icon';
 import { RateRider } from './RateRider';
 import { ErrorText } from './ui';
 
 interface Props {
   seats: FinishedSeat[];
+  /** The ride is over: the page is about the money. Otherwise the ride goes on below. */
+  isTripOver: boolean;
   onChange: (seat: FinishedSeat) => void;
   onDone: (seat: FinishedSeat) => void;
 }
 
-/** After a drop-off: the cash to take, change that couldn't be given, and the rating. */
-export function FinishedSeats({ seats, onChange, onDone }: Props) {
-  return seats.map((seat) => (
-    <section key={seat.passengerId} className="card strong">
-      <h2>{seat.rider} is dropped off</h2>
-      <CashToTake seat={seat} />
-      {seat.changeTk === undefined ? (
-        <OwedChange seat={seat} onChange={onChange} />
-      ) : (
-        <p>
-          {formatTk(seat.changeTk)} change went to {seat.rider}&apos;s Bhorsha
-          credit. You owe it to Bhorsha instead.
-        </p>
+/** After a drop-off: the cash to take, what the driver earned, and the rating. */
+export function FinishedSeats({ seats, isTripOver, onChange, onDone }: Props) {
+  return (
+    <>
+      {isTripOver && seats.length > 0 && (
+        <div className="trip-done">
+          <span>
+            <Icon name="check" />
+          </span>
+          <h2>Trip complete</h2>
+        </div>
       )}
-      {seat.stars === undefined ? (
-        <RateRider
-          rideId={seat.rideId}
-          riderId={seat.riderId}
-          rider={seat.rider}
-          onRated={(stars) => onChange({ ...seat, stars })}
-        />
-      ) : (
-        <p>
-          You gave {seat.rider} {'★'.repeat(seat.stars)}
-        </p>
-      )}
-      <button type="button" onClick={() => onDone(seat)}>
-        Done
-      </button>
-    </section>
-  ));
+      {seats.map((seat) => (
+        <section
+          key={seat.passengerId}
+          className={isTripOver ? 'receipt' : 'card strong'}
+        >
+          {(!isTripOver || seats.length > 1) && (
+            <h3>{seat.rider} is dropped off</h3>
+          )}
+          {isTripOver ? <Receipt seat={seat} /> : <CashToTake seat={seat} />}
+          {seat.changeTk === undefined ? (
+            seat.cashTk >= SMALLEST_COIN_TK && (
+              <OwedChange seat={seat} onChange={onChange} />
+            )
+          ) : (
+            <p>
+              {formatTk(seat.changeTk)} change went to {seat.rider}&apos;s
+              Bhorsha credit. You owe it to Bhorsha instead.
+            </p>
+          )}
+          <RateRider
+            rideId={seat.rideId}
+            riderId={seat.riderId}
+            rider={seat.rider}
+            onRated={() => onDone(seat)}
+            onSkip={() => onDone(seat)}
+          />
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** What the trip brought, how it was paid, and the cash to take. */
+function Receipt({ seat }: { seat: FinishedSeat }) {
+  const earned = earnedTk(seat);
+  const dues = newDuesTk(seat);
+  const hasCash = seat.cashTk >= SMALLEST_COIN_TK;
+  const rows: [string, string][] = [['Fare', formatTk(seat.fareTk)]];
+  if (seat.commissionTk !== undefined) {
+    rows.push(['Commission', `– ${formatTk(seat.commissionTk)}`]);
+  }
+  if (seat.jamTk > 0) {
+    rows.push(['Traffic jam, from Bhorsha', `+ ${formatTk(seat.jamTk)}`]);
+  }
+  if (seat.bkashTk > 0) {
+    rows.push(['Paid by bKash', formatTk(seat.bkashTk)]);
+  }
+  if (seat.creditTk > 0) {
+    rows.push(['Paid with ride credit', formatTk(seat.creditTk)]);
+  }
+  if (seat.feesTk > 0) {
+    rows.push(['Old fee to collect', formatTk(seat.feesTk)]);
+  }
+  return (
+    <>
+      <p className="earned">
+        {earned === null ? 'Fare' : 'You earned'}
+        <strong>{formatTk(earned ?? seat.fareTk)}</strong>
+      </p>
+      <dl className="rows">
+        {rows.map(([name, amount]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{amount}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className={hasCash ? 'alert cash' : 'alert paid'} role="status">
+        <Icon name={hasCash ? 'warning' : 'check'} />
+        <div>
+          <strong>
+            {hasCash
+              ? `Collect ${formatTk(seat.cashTk)} in cash`
+              : 'No cash to take'}
+          </strong>
+          {dues !== null && dues > 0 && (
+            <p>{formatTk(dues)} is added to what you owe Bhorsha.</p>
+          )}
+        </div>
+      </div>
+    </>
+  );
 }
 
 /** A ride that broke down before it got going costs almost nothing: nobody can hand over Tk 0.01. */

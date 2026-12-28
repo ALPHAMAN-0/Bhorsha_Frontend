@@ -1,6 +1,6 @@
 import { secondsUntil } from './clock';
 import { riderName } from './rides';
-import type { JoinRequest, OpenRide, Ride, RouteOffer } from './types';
+import type { JoinRequest, OpenRide, Ride, RouteOffer, Vehicle } from './types';
 
 /** Riders waiting for this driver's answer, the one that ends first on top. */
 export function requestsToAnswer(
@@ -64,6 +64,31 @@ export function invitable(rides: OpenRide[], ride: Ride): OpenRide[] {
       open.rideId !== ride.id &&
       open.vehicleType === ride.vehicle_type,
   );
+}
+
+/** The most seats one offer may have (the API's rule). */
+const MAX_OFFER_SEATS = 3;
+
+/** Vehicles whose seats can be offered: never a bike, and during a ride only the one on it. */
+export function shareableVehicles(
+  vehicles: Vehicle[],
+  ride: Ride | null,
+): Vehicle[] {
+  return vehicles.filter(
+    (vehicle) =>
+      vehicle.type !== 'BIKE' &&
+      (ride?.vehicle_id == null || vehicle.id === ride.vehicle_id),
+  );
+}
+
+/** 1, 2, 3: as many as the vehicle has, and during a ride as are still free. */
+export function seatChoices(vehicle: Vehicle, ride: Ride | null): number[] {
+  const most = Math.min(
+    MAX_OFFER_SEATS,
+    vehicle.seats,
+    ride?.seats_free ?? MAX_OFFER_SEATS,
+  );
+  return Array.from({ length: Math.max(0, most) }, (_, i) => i + 1);
 }
 
 /** The offer as the API last gave it, unless its time has run out since. */

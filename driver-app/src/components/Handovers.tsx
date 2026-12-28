@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { useLoad } from '@/hooks/useLoad';
 import { useNow } from '@/hooks/useNow';
@@ -12,7 +12,11 @@ import { mapLink, vehicleWords } from '@/lib/rides';
 import type { Handover, Point } from '@/lib/types';
 import { useDriver } from './DriverProvider';
 import { CashToTake } from './FinishedSeats';
-import { ErrorText, TimeLeft } from './ui';
+import { Icon } from './Icon';
+import { ErrorText, TimeRing } from './ui';
+
+/** How long the API looks for another driver (HANDOVER_MINUTES). */
+const WINDOW_SECONDS = 10 * 60;
 
 /** Kept on the phone: the ride this driver could not finish. */
 export interface ReportedBreakdown {
@@ -26,78 +30,6 @@ export interface TakenOver {
   rideId: number;
   point: Point;
   note: string | null;
-}
-
-/** "My vehicle broke down": another driver is asked to take the riders on. */
-export function BreakdownForm({
-  rideId,
-  onReported,
-}: {
-  rideId: number;
-  onReported: (breakdown: ReportedBreakdown) => void;
-}) {
-  const { heartbeat, refresh, clearNews } = useDriver();
-  const { point } = heartbeat;
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState('');
-  const { busy, error, run } = useAction();
-
-  function report(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!point) {
-      return;
-    }
-    void run(async () => {
-      const handover = await api.reportBreakdown(
-        rideId,
-        point,
-        note.trim() || undefined,
-      );
-      onReported({ rideId, told: handover.drivers_told ?? 0 });
-      clearNews();
-      await refresh();
-    });
-  }
-
-  if (!open) {
-    return (
-      <button type="button" className="secondary" onClick={() => setOpen(true)}>
-        My vehicle broke down
-      </button>
-    );
-  }
-  return (
-    <form className="ask" onSubmit={report}>
-      <p>
-        We ask drivers near you to take your riders on. You are paid for the
-        part you drove.
-      </p>
-      <label>
-        What happened? (optional)
-        <input
-          autoFocus
-          maxLength={200}
-          placeholder="Flat tyre, near the petrol pump"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </label>
-      {!point && <p className="notice">Looking for your location…</p>}
-      <ErrorText>{error}</ErrorText>
-      <div className="buttons">
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setOpen(false)}
-        >
-          No, go back
-        </button>
-        <button type="submit" className="danger" disabled={busy || !point}>
-          Ask drivers
-        </button>
-      </div>
-    </form>
-  );
 }
 
 /** After the report: the wait for another driver, and how it ended. */
@@ -133,21 +65,24 @@ export function HandoverWatch({
     return <Waiting handover={handover} told={told} />;
   }
   return (
-    <section className="card">
-      <div role="status">
-        <h2>
-          {failed ? 'No driver could come' : 'Another driver took your ride'}
-        </h2>
-        <p>
-          {failed
-            ? `Ride ${rideId} ended here. Riders pay only for the part they rode.`
-            : 'Your riders go on with them. You are paid for the part you drove.'}
-        </p>
+    <section className="handover">
+      <div role="status" className={failed ? 'alert cash' : 'alert paid'}>
+        <Icon name={failed ? 'warning' : 'check'} />
+        <div>
+          <h2>
+            {failed ? 'No driver could come' : 'Another driver took your ride'}
+          </h2>
+          <p>
+            {failed
+              ? `Ride ${rideId} ended here. Riders pay only for the part they rode.`
+              : 'Your riders go on with them. You are paid for the part you drove.'}
+          </p>
+        </div>
       </div>
       {failed && brokeDownAt && (
         <CashAtBreakdown rideId={rideId} at={brokeDownAt} />
       )}
-      <button type="button" onClick={onClose}>
+      <button type="button" className="wide" onClick={onClose}>
         OK
       </button>
     </section>
@@ -163,18 +98,26 @@ function Waiting({
 }) {
   const now = useNow(serverClock.now);
   return (
-    <section className="card strong">
-      <div className="row">
-        <h2>Waiting for another driver</h2>
+    <section className="handover">
+      <div className="ask-top">
+        <div>
+          <h2>Finding another driver</h2>
+          <p className="muted">
+            {told !== null && told > 0
+              ? `We told ${told} ${told === 1 ? 'driver' : 'drivers'} near you.`
+              : 'We show your ride to every driver who comes near.'}
+          </p>
+        </div>
         {handover.deadline && (
-          <TimeLeft seconds={secondsUntil(handover.deadline, now)} />
+          <TimeRing
+            seconds={secondsUntil(handover.deadline, now)}
+            of={WINDOW_SECONDS}
+          />
         )}
       </div>
       <p>
-        {told !== null && told > 0
-          ? `We told ${told} ${told === 1 ? 'driver' : 'drivers'} near you. `
-          : 'We show your ride to every driver who comes near. '}
-        Stay with your riders. If nobody comes in time, the ride ends here.
+        Stay with your riders. If nobody comes in time, the ride ends here and
+        they pay only for the part they rode.
       </p>
     </section>
   );
@@ -232,7 +175,7 @@ export function OpenHandovers({
     return <ErrorText>{error}</ErrorText>;
   }
   return (
-    <section className="card strong">
+    <section className="handover">
       <h2>Riders stuck near you</h2>
       <p className="muted">
         Their vehicle broke down. Take them on for the rest of the trip.
@@ -257,6 +200,7 @@ export function OpenHandovers({
             </span>
             <button
               type="button"
+              className="wide"
               disabled={busy}
               onClick={() => takeOver(handover.ride_id)}
             >

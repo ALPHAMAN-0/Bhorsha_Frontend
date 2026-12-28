@@ -20,7 +20,14 @@ import {
   takesJoinRequests,
   vehicleWords,
 } from '@/lib/rides';
-import { invitable, invitesFor, inviteWords, isOfferOpen } from '@/lib/sharing';
+import {
+  invitable,
+  invitesFor,
+  inviteWords,
+  isOfferOpen,
+  seatChoices,
+  shareableVehicles,
+} from '@/lib/sharing';
 import type {
   Place,
   Ride,
@@ -29,6 +36,7 @@ import type {
   Vehicle,
 } from '@/lib/types';
 import { useDriver } from './DriverProvider';
+import { Icon } from './Icon';
 import { PlacePicker } from './PlacePicker';
 import { ErrorText, TimeLeft } from './ui';
 
@@ -38,19 +46,20 @@ export function SharePage() {
   const now = useNow(serverClock.now, routeOffer != null);
   const mayOffer = !ride || takesJoinRequests(ride);
   return (
-    <>
-      <h1>Share</h1>
+    <div className="share">
+      <h1>Fill empty seats</h1>
       {ride && canAskToShare(ride) && <AskToShare key={ride.id} ride={ride} />}
       {ride?.is_shared && !isBrokenDown(ride) && <FillSeats ride={ride} />}
       {isOfferOpen(routeOffer, now) ? (
         <OpenRouteOffer offer={routeOffer} />
       ) : (
-        mayOffer && routeOffer !== undefined && <NewRouteOffer />
+        mayOffer &&
+        routeOffer !== undefined && <NewRouteOffer ride={ride ?? null} />
       )}
       {ride && !ride.is_shared && !canAskToShare(ride) && (
         <p className="muted">This ride cannot be shared.</p>
       )}
-    </>
+    </div>
   );
 }
 
@@ -106,7 +115,7 @@ function AskToShare({ ride }: { ride: Ride }) {
   }
   const { prompt, endsAt } = data;
   return (
-    <section className="card">
+    <section>
       <h2>Ask {name} to share</h2>
       {prompt === null && (
         <>
@@ -114,7 +123,7 @@ function AskToShare({ ride }: { ride: Ride }) {
             If {name} says yes, they pay less and other riders can join. You can
             ask once.
           </p>
-          <button type="button" disabled={busy} onClick={ask}>
+          <button type="button" className="wide" disabled={busy} onClick={ask}>
             Ask {name}
           </button>
         </>
@@ -156,7 +165,7 @@ function FillSeats({ ride }: { ride: Ride }) {
     );
 
   return (
-    <section className="card">
+    <section>
       <h2>{seatWords(ride.seats_free)} free on your ride</h2>
       {ride.seats_free > 0 && (
         <p className="muted">
@@ -222,22 +231,27 @@ function FillSeats({ ride }: { ride: Ride }) {
 /* ----------------------------------------------- seats on the driver's way */
 
 const HOW_LONG = [
-  { minutes: 30, label: '30 minutes' },
-  { minutes: 60, label: '1 hour' },
-  { minutes: 120, label: '2 hours' },
-  { minutes: 240, label: '4 hours' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 hour' },
+  { value: 120, label: '2 hours' },
+  { value: 240, label: '4 hours' },
 ];
 
-function NewRouteOffer() {
+function NewRouteOffer({ ride }: { ride: Ride | null }) {
   const { online, heartbeat } = useDriver();
   const { data: vehicles, error: loadError } = useLoad(api.vehicles);
-  const shareable = vehicles?.filter((vehicle) => vehicle.type !== 'BIKE');
+  const shareable = vehicles && shareableVehicles(vehicles, ride);
 
+  if (online && shareable && shareable.length > 0) {
+    return (
+      <RouteOfferForm vehicles={shareable} ride={ride} from={heartbeat.point} />
+    );
+  }
   return (
-    <section className="card">
-      <h2>Offer seats on your way</h2>
+    <section>
+      <h2>Going somewhere?</h2>
       <p className="muted">
-        Going somewhere? Riders on the same way can ask to join.
+        Riders on your way can ask to join. You decide who gets in.
       </p>
       <ErrorText>{loadError}</ErrorText>
       {shareable?.length === 0 && (
@@ -246,30 +260,31 @@ function NewRouteOffer() {
         </p>
       )}
       {!online && (
-        <p>
-          You are offline. <Link href="/">Go online first</Link>
-        </p>
-      )}
-      {online && shareable && shareable.length > 0 && (
-        <RouteOfferForm vehicles={shareable} from={heartbeat.point} />
+        <Link className="button secondary" href="/">
+          Go online first
+        </Link>
       )}
     </section>
   );
 }
 
-function RouteOfferForm({
-  vehicles,
-  from,
-}: {
+interface FormProps {
   vehicles: Vehicle[];
+  ride: Ride | null;
   from: { lat: number; lng: number } | null;
-}) {
+}
+
+function RouteOfferForm({ vehicles, ride, from }: FormProps) {
   const { readRouteOffer } = useDriver();
   const [vehicleId, setVehicleId] = useState(vehicles[0].id);
   const [to, setTo] = useState<Place | null>(null);
-  const [seats, setSeats] = useState(1);
+  const [wanted, setWanted] = useState(1);
   const [minutes, setMinutes] = useState(60);
   const { busy, error, run } = useAction();
+  const vehicle = vehicles.find((v) => v.id === vehicleId) ?? vehicles[0];
+  const choices = seatChoices(vehicle, ride);
+  // Another vehicle, or a rider who just joined, may leave fewer seats than were chosen.
+  const seats = Math.min(wanted, choices.length);
 
   function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -279,7 +294,7 @@ function RouteOfferForm({
     void run(async () => {
       try {
         await api.publishRoute({
-          vehicleId,
+          vehicleId: vehicle.id,
           fromLat: from.lat,
           fromLng: from.lng,
           toLat: to.lat,
@@ -294,55 +309,85 @@ function RouteOfferForm({
   }
 
   return (
-    <form className="stack" onSubmit={publish}>
+    <form className="offer-form" onSubmit={publish}>
+      <div>
+        <h2>{to ? `Going to ${to.label}` : 'Going somewhere?'}</h2>
+        <p className="muted">
+          Riders on your way can ask to join. You decide who gets in.
+        </p>
+      </div>
       <PlacePicker label="Where are you going?" onChange={setTo} />
       {vehicles.length > 1 && (
         <label>
           Vehicle
           <select
-            value={vehicleId}
+            value={vehicle.id}
             onChange={(e) => setVehicleId(Number(e.target.value))}
           >
-            {vehicles.map((vehicle) => (
-              <option key={vehicle.id} value={vehicle.id}>
-                {vehicleWords(vehicle.type)} {vehicle.regNo}
+            {vehicles.map((v) => (
+              <option key={v.id} value={v.id}>
+                {vehicleWords(v.type)} {v.regNo}
               </option>
             ))}
           </select>
         </label>
       )}
-      <div className="pair">
-        <label>
-          Free seats
-          <select
-            value={seats}
-            onChange={(e) => setSeats(Number(e.target.value))}
-          >
-            {[1, 2, 3].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          For how long?
-          <select
-            value={minutes}
-            onChange={(e) => setMinutes(Number(e.target.value))}
-          >
-            {HOW_LONG.map(({ minutes: value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <Choices
+        legend="Empty seats"
+        look="boxes"
+        options={choices.map((n) => ({ value: n, label: String(n) }))}
+        value={seats}
+        onChange={setWanted}
+      />
+      <Choices
+        legend="Open for how long?"
+        look="segments"
+        options={HOW_LONG}
+        value={minutes}
+        onChange={setMinutes}
+      />
       {!from && <p className="notice">Looking for your location…</p>}
       <ErrorText>{error}</ErrorText>
-      <button type="submit" disabled={busy || !to || !from}>
-        Offer {seatWords(seats)}
+      <button
+        type="submit"
+        className="wide"
+        disabled={busy || !to || !from || seats === 0}
+      >
+        Open my seats
       </button>
+      {!to && <p className="muted hint">Choose where you are going first.</p>}
     </form>
+  );
+}
+
+interface ChoicesProps {
+  legend: string;
+  look: 'boxes' | 'segments';
+  options: { value: number; label: string }[];
+  value: number;
+  onChange: (value: number) => void;
+}
+
+/** One of a few, all in sight: quicker to tap than a list that opens. */
+function Choices({ legend, look, options, value, onChange }: ChoicesProps) {
+  return (
+    <fieldset className={`choices ${look}`}>
+      <legend>{legend}</legend>
+      <div>
+        {options.map((option) => (
+          <label key={option.value}>
+            <input
+              type="radio"
+              className="sr-only"
+              name={legend}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -362,12 +407,17 @@ function OpenRouteOffer({ offer }: { offer: RouteOffer }) {
   }
 
   return (
-    <section className="card strong">
-      <h2>Your offer is open</h2>
-      <p>
-        {seatWords(offer.seatsOffered)}
-        {area && `, going ${area}`}, until {formatTime(offer.expiresAt)}
-      </p>
+    <section>
+      <div className="alert paid">
+        <Icon name="check" />
+        <div>
+          <h2>Your seats are open</h2>
+          <p>
+            {seatWords(offer.seatsOffered)}
+            {area && `, going ${area}`}, until {formatTime(offer.expiresAt)}
+          </p>
+        </div>
+      </div>
       <p className="muted">
         When a rider asks to join, you have a few seconds to answer. Keep the
         app open.
@@ -375,11 +425,11 @@ function OpenRouteOffer({ offer }: { offer: RouteOffer }) {
       <ErrorText>{error}</ErrorText>
       <button
         type="button"
-        className="secondary"
+        className="wide secondary"
         disabled={busy}
         onClick={stop}
       >
-        Stop offering
+        Close my seats
       </button>
     </section>
   );
