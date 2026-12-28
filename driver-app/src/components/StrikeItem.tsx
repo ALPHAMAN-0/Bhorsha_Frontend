@@ -1,13 +1,14 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
-import { useAction } from '@/hooks/useAction';
+import { useForm } from '@/hooks/useForm';
 import { api } from '@/lib/client';
 import { serverClock } from '@/lib/clock';
 import { formatDateTime } from '@/lib/messages';
 import { appealWords, strikeBadge, strikeWords } from '@/lib/strikes';
+import { appealForm, MAX } from '@/lib/schemas';
 import type { Strike } from '@/lib/types';
 import { useDriver } from './DriverProvider';
+import { TextField } from './TextField';
 import { ErrorText } from './ui';
 
 /** One strike, whether it counts, and the driver's one appeal against it. */
@@ -45,32 +46,29 @@ function AppealForm({
   onSent: () => Promise<void>;
 }) {
   const { say } = useDriver();
-  const [statement, setStatement] = useState('');
-  const { busy, error, run } = useAction();
-
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(async () => {
-      await api.appeal(strikeId, statement.trim());
-      say('Your appeal is sent.');
-      await onSent();
-    });
-  }
+  const { field, submit, busy, error } = useForm(appealForm, {
+    statement: '',
+  });
 
   return (
     <details>
       <summary>Not fair? Ask us to look again</summary>
-      <form className="stack" onSubmit={send}>
-        <label>
-          Tell us what happened. You can appeal once.
-          <textarea
-            required
-            rows={4}
-            maxLength={4000}
-            value={statement}
-            onChange={(e) => setStatement(e.target.value)}
-          />
-        </label>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={submit(async ({ statement }) => {
+          await api.appeal(strikeId, statement);
+          say('Your appeal is sent.');
+          await onSent();
+        })}
+      >
+        <TextField
+          label="Tell us what happened. You can appeal once."
+          field={field('statement')}
+          rows={4}
+          maxLength={MAX.appeal}
+          required
+        />
         <ErrorText>{error}</ErrorText>
         <button type="submit" className="wide" disabled={busy}>
           Send appeal
