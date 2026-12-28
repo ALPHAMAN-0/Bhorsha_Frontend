@@ -116,6 +116,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 - Tailwind CSS 4 styles the pages. Its CSS loader is set in `next.config.ts`.
 - The Geist and Geist Mono fonts are loaded in `src/app/layout.tsx`.
 - Shared components are in `src/components/ui/`. They use `cn()` from `src/lib/cn.ts` to join class names.
+- There are no colour tokens yet. The components use the colour names of Tailwind ([R-35](11-risks-and-technical-debt.md)). The list of shared components and the values of the new design are in [the `siam` part](../parts/siam-branch.md#the-shared-design).
 - Layouts use Tailwind breakpoints (`md:`, `lg:`, `sm:`) for small and large screens.
 
 ## Configuration

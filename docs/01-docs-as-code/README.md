@@ -21,6 +21,7 @@ This documentation is treated like code. It lives in this repository next to the
 | [03-c4-model](../03-c4-model/README.md) | C4 model | System context, container, component, code and deployment diagrams |
 | [04-adr](../04-adr/README.md) | ADR (MADR) | One file per architectural decision, with the index and the template |
 | [05-rtm](../05-rtm/README.md) | RTM | Requirements traceability matrix |
+| `parts/` | None | One page for the work of one branch: what exists, how it works, what is left. So far [the `siam` part](../parts/siam-branch.md). |
 
 ## When code changes, update the docs
 
@@ -28,6 +29,7 @@ This documentation is treated like code. It lives in this repository next to the
 |--------------------|--------|
 | New feature or user-visible behaviour | RTM: new row. arc42 §6 if it adds an important flow. |
 | Feature removed | RTM: status `Removed` (keep the row). Remove it from arc42 and C4. |
+| Change to a page or a shared component of the `siam` part | [The `siam` part](../parts/siam-branch.md): the table at the top, the section of the page, and its row in "What the v2 design changes". |
 | New or changed test | RTM: Verification column. |
 | New framework, library, database or service | New ADR. arc42 §4. C4 Level 2. |
 | New external system or API | C4 Level 1. arc42 §3. |
@@ -88,7 +90,7 @@ This documentation is treated like code. It lives in this repository next to the
 
 ## Automated checks
 
-CI (`.github/workflows/ci.yml`) checks the code, not the docs, and no docs check script is committed. On 2026-12-24 a script outside the repository checked the links, the paths in backticks and the diagrams. Optional tools that fit this setup:
+CI (`.github/workflows/ci.yml`) checks the code, not the docs, and no docs check script is committed. On 2026-12-28 a script outside the repository checked the links, the paths in the tables and the diagrams. Optional tools that fit this setup:
 
 | Check | Tool | Command |
 |-------|------|---------|

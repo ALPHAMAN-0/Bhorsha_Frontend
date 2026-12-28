@@ -52,7 +52,7 @@ A page file in `src/app/` has only a few lines. It names a component from a feat
 | Account | `src/app/account/page.tsx` | `/account` | Own details and emergency contact, and a note while the account is suspended |
 | | `src/app/account/cases/page.tsx`, `src/app/account/cases/[id]/page.tsx` | `/account/cases`, `/account/cases/{id}` | Own problem reports |
 | | `src/app/account/strikes/page.tsx` | `/account/strikes` | Own strikes and appeals |
-| Ops | `src/app/ops/page.tsx` | `/ops` | Overview with numbers for each page |
+| Ops | `src/app/ops/page.tsx` | `/ops` | A tile for each page of the menu. Only the SOS tile shows live data. |
 | | `src/app/ops/sos/page.tsx` | `/ops/sos` | All SOS alerts |
 | | `src/app/ops/live/page.tsx` | `/ops/live` | Drivers and rides, live |
 | | `src/app/ops/cases/page.tsx`, `src/app/ops/cases/[id]/page.tsx` | `/ops/cases`, `/ops/cases/{id}` | Case queue, and one case with its evidence |
