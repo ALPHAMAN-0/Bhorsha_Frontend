@@ -1,14 +1,17 @@
 'use client';
 
 import { Capacitor } from '@capacitor/core';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useAction } from '@/hooks/useAction';
+import { useForm } from '@/hooks/useForm';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
 import { formatDateTime } from '@/lib/messages';
 import { formatTk } from '@/lib/rides';
+import { duesForm } from '@/lib/schemas';
 import type { Earnings, Payment } from '@/lib/types';
 import { Icon } from './Icon';
+import { TextField } from './TextField';
 import { ErrorText } from './ui';
 
 /** Who owes whom, and paying Bhorsha by bKash. */
@@ -55,9 +58,10 @@ export function BalanceCard({
 
 function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
   const [asked, setAsked] = useState(false);
-  const [amount, setAmount] = useState(String(owed));
   const { data: payments, reload } = useLoad(api.myPayments);
-  const { busy, error, run } = useAction();
+  const { field, submit, busy, error } = useForm(duesForm, {
+    amountTk: String(owed),
+  });
   const open = payments?.find(
     (payment) =>
       payment.purpose === 'DRIVER_DUES' && payment.status === 'PENDING',
@@ -83,34 +87,30 @@ function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
     );
   }
 
-  function pay(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(async () => {
-      const { checkoutUrl } = await api.settleDues(Number(amount));
-      if (checkoutUrl) {
-        window.location.assign(checkoutUrl);
-      }
-      if (!checkoutUrl || Capacitor.isNativePlatform()) {
-        // The Android app opens the checkout in the browser and stays here: "I have paid" shows.
-        await reload();
-      }
-    });
+  async function pay(amountTk: number) {
+    const { checkoutUrl } = await api.settleDues(amountTk);
+    if (checkoutUrl) {
+      window.location.assign(checkoutUrl);
+    }
+    if (!checkoutUrl || Capacitor.isNativePlatform()) {
+      // The Android app opens the checkout in the browser and stays here: "I have paid" shows.
+      await reload();
+    }
   }
 
   return (
-    <form className="stack" onSubmit={pay}>
-      <label>
-        How much do you pay now? (Tk)
-        <input
-          type="number"
-          inputMode="decimal"
-          min="0.01"
-          step="0.01"
-          required
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
+    <form
+      className="stack"
+      noValidate
+      onSubmit={submit(({ amountTk }) => pay(amountTk))}
+    >
+      <TextField
+        label="How much do you pay now? (Tk)"
+        field={field('amountTk')}
+        inputMode="decimal"
+        autoComplete="off"
+        required
+      />
       <ErrorText>{error}</ErrorText>
       <button type="submit" className="wide" disabled={busy}>
         Pay with bKash
