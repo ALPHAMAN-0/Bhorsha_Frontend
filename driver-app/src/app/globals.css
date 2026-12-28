@@ -2275,6 +2275,7 @@ summary {
 .paper {
   flex: 1 1 100%;
   max-width: 100%;
+  height: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
 }

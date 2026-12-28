@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   type ChangeEvent,
@@ -258,11 +259,23 @@ function SendPaper({
   );
 }
 
+/** The size of a photo, so the page keeps room for it and nothing jumps when it shows. */
+async function sizeOf(photo: Blob): Promise<{ width: number; height: number }> {
+  const bitmap = await createImageBitmap(photo).catch(() => {
+    throw new Error('This photo cannot be shown. Send it again.');
+  });
+  const { width, height } = bitmap;
+  bitmap.close();
+  return { width, height };
+}
+
 /** Papers are private: they are read with the login, not from an open address. */
 function SeePaper({ documentId, name }: { documentId: number; name: string }) {
-  const [file, setFile] = useState<{ url: string; isPhoto: boolean } | null>(
-    null,
-  );
+  const [file, setFile] = useState<{
+    url: string;
+    /** null for a PDF. */
+    photo: { width: number; height: number } | null;
+  } | null>(null);
   const { busy, error, run } = useAction();
 
   useEffect(
@@ -281,10 +294,8 @@ function SeePaper({ documentId, name }: { documentId: number; name: string }) {
     }
     void run(async () => {
       const blob = await api.paperFile(documentId);
-      setFile({
-        url: URL.createObjectURL(blob),
-        isPhoto: blob.type.startsWith('image/'),
-      });
+      const photo = blob.type.startsWith('image/') ? await sizeOf(blob) : null;
+      setFile({ url: URL.createObjectURL(blob), photo });
     });
   }
 
@@ -300,14 +311,16 @@ function SeePaper({ documentId, name }: { documentId: number; name: string }) {
         {file ? 'Hide' : 'See it'}
         <span className="sr-only">: {name}</span>
       </button>
-      {file?.isPhoto && (
-        <img
+      {file?.photo && (
+        <Image
           className="paper"
           src={file.url}
+          width={file.photo.width}
+          height={file.photo.height}
           alt={`Your ${name.toLowerCase()}`}
         />
       )}
-      {file && !file.isPhoto && (
+      {file && !file.photo && (
         <a
           className="button secondary"
           href={file.url}
