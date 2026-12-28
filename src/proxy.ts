@@ -39,7 +39,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(login);
   }
 
-  if (!canVisit(role, pathname)) {
+  if (!canVisit(role, pathname) && !(pathname === '/report-problem' && canVisit(role, '/account/cases'))) {
     return NextResponse.redirect(new URL(HOME_BY_ROLE[role], request.url));
   }
   return NextResponse.next();
@@ -50,6 +50,7 @@ export const config = {
     '/',
     '/login',
     '/register',
+    '/report-problem',
     '/rider/:path*',
     '/driver/:path*',
     '/ops/:path*',
