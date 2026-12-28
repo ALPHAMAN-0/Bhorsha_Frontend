@@ -89,7 +89,7 @@ export default function LandingPage() {
             <p className="mt-6 rounded-lg bg-white p-3 text-sm text-slate-600 ring-1 ring-slate-200">
               Your pickup PIN <span className="ml-2 font-mono text-lg font-semibold tracking-[0.3em] text-teal-800">4821</span>
             </p>
-            <p className="mt-3 text-xs text-slate-400">Example figures from the default car prices, outside rush hour.</p>
+            <p className="mt-3 text-xs text-muted">Example figures from the default car prices, outside rush hour.</p>
           </div>
         </section>
 

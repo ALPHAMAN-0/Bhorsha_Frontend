@@ -6,10 +6,10 @@ import { cn } from '@/lib/cn';
 type AlertTone = 'info' | 'success' | 'warning' | 'error';
 
 const STYLES: Record<AlertTone, { box: string; Icon: typeof Info }> = {
-  info: { box: 'border-sky-200 bg-sky-50 text-sky-900', Icon: Info },
-  success: { box: 'border-emerald-200 bg-emerald-50 text-emerald-900', Icon: CircleCheck },
-  warning: { box: 'border-amber-200 bg-amber-50 text-amber-900', Icon: TriangleAlert },
-  error: { box: 'border-rose-200 bg-rose-50 text-rose-900', Icon: CircleAlert },
+  info: { box: 'bg-info-pale text-info', Icon: Info },
+  success: { box: 'bg-good-pale text-good', Icon: CircleCheck },
+  warning: { box: 'bg-warn-pale text-warn', Icon: TriangleAlert },
+  error: { box: 'bg-danger-pale text-danger', Icon: CircleAlert },
 };
 
 export function Alert({
@@ -25,11 +25,11 @@ export function Alert({
 }) {
   const { box, Icon } = STYLES[tone];
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex gap-3 rounded-lg border px-4 py-3 text-sm', box, className)}>
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="min-w-0 space-y-1">
-        {title && <p className="font-medium">{title}</p>}
-        {children && <div className="leading-relaxed">{children}</div>}
+    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex gap-3.5 rounded-xl px-4 py-3', box, className)}>
+      <Icon className="size-6 shrink-0" aria-hidden />
+      <div className="min-w-0 flex-1 space-y-0.5 py-0.5">
+        {title && <p className="text-sm font-semibold">{title}</p>}
+        {children && <div className="text-note text-muted">{children}</div>}
       </div>
     </div>
   );
@@ -46,7 +46,7 @@ export function ErrorAlert({ error, title, className }: { error: unknown; title?
     <Alert tone="error" title={title} className={className}>
       {errorMessage(error)}
       {requestId && (
-        <span className="mt-1 block text-xs opacity-70" title={`Request id ${requestId}`}>
+        <span className="mt-1 block text-xs" title={`Request id ${requestId}`}>
           Reference <span className="select-all font-mono">{requestId.slice(0, 8)}</span>. Quote it if you report
           this problem.
         </span>

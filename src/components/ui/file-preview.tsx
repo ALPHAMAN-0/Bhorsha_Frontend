@@ -19,7 +19,7 @@ export function FilePreview({
 }) {
   if (!contentType.startsWith('image/')) {
     return (
-      <div className="grid h-40 place-items-center bg-slate-50 text-slate-400">
+      <div className="grid h-40 place-items-center bg-subtle text-faint">
         <FileText className="size-10" aria-hidden />
       </div>
     );
@@ -29,7 +29,7 @@ export function FilePreview({
       type="button"
       onClick={onToggle}
       aria-label={large ? `Make "${name}" small` : `See "${name}" large`}
-      className="block w-full bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700"
+      className="block w-full bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       {/* It needs the login, so it must not go through the image optimizer. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}

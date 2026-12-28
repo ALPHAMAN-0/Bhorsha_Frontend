@@ -3,29 +3,33 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
 
-/** A table that scrolls sideways on small screens instead of squeezing its columns. */
+/**
+ * A table that scrolls sideways on small screens instead of squeezing its columns. It follows the
+ * round corners of its card. The colours sit on the table, so a class on a cell can change them.
+ */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className="overflow-x-auto">
-      <table className={cn('w-full min-w-max text-left text-sm', className)} {...props} />
+    <div className="overflow-x-auto first:rounded-t-2xl last:rounded-b-2xl">
+      <table className={cn('w-full min-w-max text-left text-note text-ink', className)} {...props} />
     </div>
   );
 }
 
 export function THead(props: ComponentProps<'thead'>) {
-  return <thead className="border-b border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500 uppercase" {...props} />;
+  return <thead className="bg-subtle text-xs text-muted" {...props} />;
 }
 
 export function TBody(props: ComponentProps<'tbody'>) {
-  return <tbody className="divide-y divide-slate-100" {...props} />;
+  return <tbody className="divide-y divide-line" {...props} />;
 }
 
 export function TH({ className, ...props }: ComponentProps<'th'>) {
-  return <th scope="col" className={cn('px-4 py-2.5 font-medium', className)} {...props} />;
+  return <th scope="col" className={cn('h-11 px-4 font-semibold first:pl-5 last:pr-5', className)} {...props} />;
 }
 
+/** A row is at least 60 px high. In a table cell, a height is a smallest height. */
 export function TD({ className, ...props }: ComponentProps<'td'>) {
-  return <td className={cn('px-4 py-3 align-top text-slate-700', className)} {...props} />;
+  return <td className={cn('h-15 px-4 py-3 align-middle first:pl-5 last:pr-5', className)} {...props} />;
 }
 
 /** Previous / next for the page + limit lists; meta comes from the API. */
@@ -43,7 +47,7 @@ export function Pagination({
   const pages = Math.max(1, Math.ceil(total / limit));
   if (total <= limit && page === 1) return null;
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-note text-muted">
       <span>
         Page {page} of {pages} · {total} in total
       </span>
