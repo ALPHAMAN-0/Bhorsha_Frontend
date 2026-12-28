@@ -6,11 +6,11 @@ import type { SosAnswer } from './types';
  */
 export function placeWords(answer: SosAnswer): string {
   if (answer.ride_id !== null) {
-    return 'The Bhorsha team can follow your car live.';
+    return 'The Bhorsha Ride team can follow your car live.';
   }
   return answer.lat === null
     ? 'Your phone gave no location. Call 999 and say where you are.'
-    : 'The Bhorsha team knows where you sent it from.';
+    : 'The Bhorsha Ride team knows where you sent it from.';
 }
 
 /** How the text to the emergency contact went. */

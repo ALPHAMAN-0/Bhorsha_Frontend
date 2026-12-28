@@ -76,8 +76,8 @@ export function PinForm({ name, label, busy, error, onPin }: Props) {
       <details>
         <summary>{name} can’t find the PIN?</summary>
         <p className="muted">
-          It is on the page of this ride in {name}’s Bhorsha app. Every ride has
-          its own PIN, and the trip cannot start without it.
+          It is on the page of this ride in {name}’s Bhorsha Ride app. Every
+          ride has its own PIN, and the trip cannot start without it.
         </p>
       </details>
     </form>

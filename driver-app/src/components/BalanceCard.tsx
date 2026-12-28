@@ -28,7 +28,7 @@ export function BalanceCard({
           <strong>
             {netTk === 0
               ? 'You owe nothing'
-              : `Bhorsha owes you ${formatTk(netTk)}`}
+              : `Bhorsha Ride owes you ${formatTk(netTk)}`}
           </strong>
         </div>
       </div>
@@ -40,7 +40,7 @@ export function BalanceCard({
       <div className={canGoOnline ? 'alert cash' : 'alert'}>
         <Icon name="warning" />
         <div>
-          <strong>You owe Bhorsha {formatTk(owed)}</strong>
+          <strong>You owe Bhorsha Ride {formatTk(owed)}</strong>
           <p>
             {canGoOnline
               ? `Over ${formatTk(duesLimitTk)} you cannot go online until you pay.`

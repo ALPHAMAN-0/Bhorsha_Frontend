@@ -64,8 +64,8 @@ export function Sos() {
               {busy ? 'Sending…' : 'Send SOS'}
             </button>
             <p className="muted">
-              SOS tells the Bhorsha team, and texts your emergency contact a
-              link to follow you live.
+              SOS tells the Bhorsha Ride team, and texts your emergency contact
+              a link to follow you live.
             </p>
             <ErrorText>{error}</ErrorText>
             <button type="button" className="secondary" onClick={close}>

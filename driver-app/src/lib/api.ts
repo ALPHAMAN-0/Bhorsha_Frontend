@@ -130,7 +130,7 @@ export function createApi({
       throw new ApiError(
         0,
         'NETWORK',
-        'Cannot reach Bhorsha. Check your connection.',
+        'Cannot reach Bhorsha Ride. Check your connection.',
       );
     }
   }
@@ -203,7 +203,7 @@ export function createApi({
       request<LoginResult>(
         'POST',
         '/auth/login',
-        { phone, password, deviceName: 'Bhorsha driver app' },
+        { phone, password, deviceName: 'Bhorsha Ride driver app' },
         anonymous,
       ),
     refreshLogin: (refreshToken: string) =>

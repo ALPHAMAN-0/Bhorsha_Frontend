@@ -45,7 +45,7 @@ export function FinishedSeats({ seats, isTripOver, onChange, onDone }: Props) {
           ) : (
             <p>
               {formatTk(seat.changeTk)} change went to {seat.rider}&apos;s
-              Bhorsha credit. You owe it to Bhorsha instead.
+              Bhorsha Ride credit. You owe it to Bhorsha Ride instead.
             </p>
           )}
           <RateRider
@@ -71,7 +71,7 @@ function Receipt({ seat }: { seat: FinishedSeat }) {
     rows.push(['Commission', `– ${formatTk(seat.commissionTk)}`]);
   }
   if (seat.jamTk > 0) {
-    rows.push(['Traffic jam, from Bhorsha', `+ ${formatTk(seat.jamTk)}`]);
+    rows.push(['Traffic jam, from Bhorsha Ride', `+ ${formatTk(seat.jamTk)}`]);
   }
   if (seat.bkashTk > 0) {
     rows.push(['Paid by bKash', formatTk(seat.bkashTk)]);
@@ -105,7 +105,7 @@ function Receipt({ seat }: { seat: FinishedSeat }) {
               : 'No cash to take'}
           </strong>
           {dues !== null && dues > 0 && (
-            <p>{formatTk(dues)} is added to what you owe Bhorsha.</p>
+            <p>{formatTk(dues)} is added to what you owe Bhorsha Ride.</p>
           )}
         </div>
       </div>
@@ -132,7 +132,9 @@ export function CashToTake({ seat }: { seat: FinishedSeat }) {
       </p>
       <p className="muted">{parts.join(' · ')}</p>
       {seat.jamTk > 0 && (
-        <p>Bhorsha pays you {formatTk(seat.jamTk)} more for the traffic jam.</p>
+        <p>
+          Bhorsha Ride pays you {formatTk(seat.jamTk)} more for the traffic jam.
+        </p>
       )}
     </>
   );
@@ -178,7 +180,7 @@ function OwedChange({
         </label>
         <p className="muted">
           {seat.rider} gets it as credit for a next ride, and you pay it to
-          Bhorsha.
+          Bhorsha Ride.
         </p>
         <ErrorText>{error}</ErrorText>
         <button type="submit" className="secondary" disabled={busy}>

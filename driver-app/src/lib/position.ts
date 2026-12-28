@@ -59,7 +59,7 @@ export function watchOnAndroid(
       requestPermissions: true,
       ...(background && {
         backgroundTitle: 'You are online',
-        backgroundMessage: 'Bhorsha uses your location to find you rides.',
+        backgroundMessage: 'Bhorsha Ride uses your location to find you rides.',
       }),
     },
     (location, error) => {

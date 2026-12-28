@@ -41,7 +41,7 @@ export function SosSent({
               <Icon name="headset" />
             </span>
             <div className="doc-text">
-              <strong>Bhorsha safety team</strong>
+              <strong>Bhorsha Ride safety team</strong>
               <span>Told at {formatTime(answer.sent_at)}</span>
             </div>
             <span className="badge online">Told</span>

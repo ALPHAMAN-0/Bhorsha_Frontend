@@ -51,7 +51,7 @@ export async function tellOffer(
         channelId: CHANNEL,
         smallIcon: 'ic_notification',
         title: `New ride · ${formatTk(offer.fareTk)}`,
-        body: `${rideKind(offer)}. Pickup ${minutesWords(offer.pickupEtaSeconds)} away. Open Bhorsha to answer.`,
+        body: `${rideKind(offer)}. Pickup ${minutesWords(offer.pickupEtaSeconds)} away. Open Bhorsha Ride to answer.`,
       },
     ],
   });

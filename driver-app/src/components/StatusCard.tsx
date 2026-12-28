@@ -39,7 +39,7 @@ export function StatusCard() {
       {!verified && (
         <p className="notice">
           {profile.verification === 'REJECTED'
-            ? `Your papers were rejected: ${profile.rejectionReason ?? 'ask the Bhorsha team'}.`
+            ? `Your papers were rejected: ${profile.rejectionReason ?? 'ask the Bhorsha Ride team'}.`
             : 'We are still checking your papers. You can go online after that.'}{' '}
           <Link href="/papers/">See your papers</Link>
         </p>

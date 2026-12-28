@@ -55,11 +55,11 @@ export function lastSevenDays(now: number): WeekDay[] {
 const ENTRY_WORDS: Record<string, string> = {
   CASH_FARE: 'Commission on a cash fare',
   DIGITAL_FARE: 'bKash fare',
-  DUES_PAID: 'You paid Bhorsha',
+  DUES_PAID: 'You paid Bhorsha Ride',
   CHANGE_TO_CREDIT: 'Change you owed a rider',
   CREDIT_USED: 'Rider paid with credit',
   CANCELLATION_FEE: 'Cancellation fee',
-  FEES_COLLECTED: 'Fee you collected for Bhorsha',
+  FEES_COLLECTED: 'Fee you collected for Bhorsha Ride',
   JAM_PROTECTION: 'Jam protection',
   REFUND_DUE: 'Refund to a rider',
   REFUND_PAID: 'Refund to a rider',

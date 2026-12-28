@@ -566,7 +566,7 @@ describe('earnings', () => {
       amountTk: 1,
       createdAt: '',
     });
-    expect(entryWords(entry('DUES_PAID'))).toBe('You paid Bhorsha');
+    expect(entryWords(entry('DUES_PAID'))).toBe('You paid Bhorsha Ride');
     expect(entryWords(entry('NEW_KIND'))).toBe('new kind');
     expect([30, -12.5].map(signedTk)).toEqual(['+Tk 30.00', '−Tk 12.50']);
   });
