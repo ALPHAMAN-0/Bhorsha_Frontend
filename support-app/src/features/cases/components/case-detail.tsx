@@ -50,12 +50,12 @@ export function CaseDetail({ id, previewData }: { id: number; previewData?: Case
         </div>
         <p className="mt-0.5 text-xs text-slate-500">Reported by {reporterName} {previewData ? 'today at 09:12' : `on ${new Date(item.created_at).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })}`}</p>
       </header>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]">
-        <div className="space-y-4">
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <CaseReport item={item} reporterName={reporterName} subjectName={subjectName} preview={!!previewData} />
-          <CaseNotes initialNotes={previewData?.noteLines ?? []} preview={!!previewData} />
+          <CaseNotes initialNotes={previewData?.noteLines ?? []} preview={!!previewData} className="flex-1" />
         </div>
-        <div className="space-y-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <CaseDecision item={item} preview={!!previewData} />
           <SubjectHistory item={item} subjectName={subjectName} profile={previewData?.profile} preview={!!previewData} />
         </div>
