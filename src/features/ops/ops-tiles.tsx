@@ -35,14 +35,14 @@ export function OpsTiles() {
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {opsPages(role).map(({ href, label, icon: Icon, text }) => (
         <li key={href}>
-          <Link href={href} className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
-            <Card className="h-full transition-colors hover:border-teal-300">
+          <Link href={href} className="block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            <Card className="h-full transition-colors hover:border-focus">
               <CardBody>
-                <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                  <Icon className="size-4 text-teal-700" aria-hidden />
+                <h2 className="flex items-center gap-2.5 text-card font-semibold text-ink">
+                  <Icon className="size-5 text-brand" aria-hidden />
                   {label}
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">{href === '/ops/sos' ? <SosText otherwise={text} /> : text}</p>
+                <p className="mt-1 text-note text-muted">{href === '/ops/sos' ? <SosText otherwise={text} /> : text}</p>
               </CardBody>
             </Card>
           </Link>

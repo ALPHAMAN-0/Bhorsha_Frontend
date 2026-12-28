@@ -1,6 +1,5 @@
 'use client';
 
-import { Smartphone } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AuthFrame } from '@/components/layout/auth-frame';
@@ -65,7 +64,7 @@ export function PaymentReturn() {
   }
 
   return (
-    <AuthFrame icon={Smartphone} title="Your bKash payment">
+    <AuthFrame title="Your bKash payment">
       {content}
     </AuthFrame>
   );

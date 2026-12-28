@@ -1,6 +1,5 @@
 'use client';
 
-import { KeyRound } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { AuthFrame, AuthSwitch } from '@/components/layout/auth-frame';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
@@ -41,7 +40,7 @@ export function ResetPasswordForm() {
 
   if (reset.isSuccess) {
     return (
-      <AuthFrame icon={KeyRound} title="Password changed">
+      <AuthFrame title="Password changed">
         <Alert tone="success">Every device was logged out. Log in with your new password.</Alert>
         <ButtonLink href="/login" size="lg" className="w-full">
           Log in
@@ -52,7 +51,6 @@ export function ResetPasswordForm() {
 
   return (
     <AuthFrame
-      icon={KeyRound}
       title="Set a new password"
       description="We text a code to the phone of your account. A new password logs every device out."
     >

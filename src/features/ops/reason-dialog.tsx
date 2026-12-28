@@ -55,7 +55,7 @@ export function ReasonDialog({
       }
     >
       <form id={form} onSubmit={submit} className="space-y-3">
-        {description && <p className="text-sm text-slate-600">{description}</p>}
+        {description && <p className="text-sm text-muted">{description}</p>}
         <ErrorAlert error={error} title="Not saved" />
         <Field label={label} hint={hint}>
           <Textarea required maxLength={maxLength} value={reason} onChange={(event) => setReason(event.target.value)} />

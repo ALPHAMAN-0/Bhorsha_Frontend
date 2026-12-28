@@ -1,6 +1,5 @@
 'use client';
 
-import { UserRoundPlus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { AuthFrame, AuthSwitch } from '@/components/layout/auth-frame';
@@ -86,7 +85,6 @@ export function RegisterForm() {
 
   return (
     <AuthFrame
-      icon={UserRoundPlus}
       title="Create your account"
       description={step === 'details' ? 'We text a code to your phone to check that it is yours.' : 'Step 2 of 2: check your phone.'}
     >

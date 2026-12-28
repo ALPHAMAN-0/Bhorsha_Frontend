@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Log in' };
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-slate-50" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-page" />}>
       <LoginForm />
     </Suspense>
   );
