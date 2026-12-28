@@ -11,6 +11,7 @@ import { TBody, TD, TH, THead, Table } from '@/components/ui/table';
 import { useCreateStrike, useStrikesOfUser } from '@/features/cases/hooks';
 import type { Strike, SupportCase } from '@/features/cases/types';
 import { formatDateTime } from '@/lib/format';
+import { strikeReasonSchema } from '@/features/cases/validation';
 import { SuccessMessage } from './case-actions';
 
 export function CaseStrikes({ item }: { item: SupportCase }) {
@@ -18,6 +19,7 @@ export function CaseStrikes({ item }: { item: SupportCase }) {
   const strikes = useStrikesOfUser(userId);
   const create = useCreateStrike(userId ?? 0);
   const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
   const own = (strikes.data ?? []).filter((strike) => strike.case_id === item.id);
   const live = own.some((strike) => strike.status === 'ACTIVE');
 
@@ -39,13 +41,16 @@ export function CaseStrikes({ item }: { item: SupportCase }) {
             {item.status === 'UPHELD' && !live && (
               <form className="space-y-3" onSubmit={(event) => {
                 event.preventDefault();
-                create.mutate({ caseId: item.id, userId, reason: reason.trim() }, { onSuccess: () => setReason('') });
+                const parsed = strikeReasonSchema.safeParse({ reason });
+                if (!parsed.success) { setReasonError(parsed.error.issues[0]?.message ?? 'Check the reason.'); return; }
+                setReasonError('');
+                create.mutate({ caseId: item.id, userId, reason: parsed.data.reason }, { onSuccess: () => setReason('') });
               }}>
                 {create.error && <ErrorAlert error={create.error} title="The strike was refused" />}
-                <Field label={`Issue a strike against user #${userId}`}>
-                  <Input value={reason} required maxLength={2000} onChange={(event) => setReason(event.target.value)} />
+                <Field label={`Issue a strike against user #${userId}`} error={reasonError}>
+                  <Input value={reason} required maxLength={2000} disabled={create.isPending} aria-invalid={!!reasonError} onChange={(event) => { setReason(event.target.value); setReasonError(''); }} />
                 </Field>
-                <Button type="submit" variant="danger" loading={create.isPending} disabled={!reason.trim()}>Issue strike</Button>
+                <Button type="submit" variant="danger" loading={create.isPending} disabled={!reason.trim() || create.isPending}>Issue strike</Button>
               </form>
             )}
           </CardBody>

@@ -14,6 +14,7 @@ import { useAppeals, useDecideAppeal } from '@/features/cases/hooks';
 import { appealBlock, strikeState } from '@/features/cases/strikes';
 import type { AppealWithStrike } from '@/features/cases/types';
 import { useSession } from '@/features/identity/hooks';
+import { appealDecisionSchema } from '@/features/cases/validation';
 
 export type AppealRideRow = {
   ride: number;
@@ -115,9 +116,15 @@ export function AppealDetail({ id, previewData }: { id: number; previewData?: Ap
 function LiveDecision({ appeal, meId, sessionPending }: { appeal: AppealWithStrike; meId?: number; sessionPending: boolean }) {
   const decide = useDecideAppeal();
   const [reason, setReason] = useState(appeal.decision_reason ?? '');
+  const [reasonError, setReasonError] = useState('');
   const blocked = appeal.status === 'PENDING' ? appealBlock(appeal, meId) : null;
   const strikeGone = strikeState(appeal.strike) !== 'ACTIVE';
-  const send = (status: 'ACCEPTED' | 'REJECTED') => decide.mutate({ id: appeal.id, status, decisionReason: reason.trim() });
+  const send = (status: 'ACCEPTED' | 'REJECTED') => {
+    const parsed = appealDecisionSchema.safeParse({ decisionReason: reason });
+    if (!parsed.success) { setReasonError(parsed.error.issues[0]?.message ?? 'Check the decision reason.'); return; }
+    setReasonError('');
+    decide.mutate({ id: appeal.id, status, decisionReason: parsed.data.decisionReason });
+  };
 
   if (appeal.status !== 'PENDING') return <Alert tone={appeal.status === 'ACCEPTED' ? 'success' : 'info'}>This appeal was {appeal.status.toLowerCase()}. {appeal.decision_reason}</Alert>;
   if (sessionPending) return <p className="text-sm text-slate-500">Loading your support account…</p>;
@@ -125,7 +132,7 @@ function LiveDecision({ appeal, meId, sessionPending }: { appeal: AppealWithStri
   if (blocked) return <Alert tone="info">{blocked}</Alert>;
 
   return <div className="mt-3 space-y-3">
-    <Field label="Reason, the rider will see this"><Textarea rows={2} maxLength={4000} value={reason} disabled={decide.isPending} onChange={(event) => setReason(event.target.value)} /></Field>
+    <Field label="Reason, the rider will see this" error={reasonError}><Textarea rows={2} maxLength={4000} value={reason} disabled={decide.isPending} aria-invalid={!!reasonError} onChange={(event) => { setReason(event.target.value); setReasonError(''); }} /></Field>
     <ErrorAlert error={decide.error} title="The decision was refused" />
     <div className="flex flex-wrap justify-end gap-2">
       <Button variant="secondary" className="min-w-40 rounded-full" disabled={!reason.trim() || decide.isPending} loading={decide.isPending && decide.variables?.status === 'REJECTED'} onClick={() => send('REJECTED')}>Reject, keep strike</Button>

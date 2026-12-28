@@ -8,10 +8,13 @@ import { Textarea } from '@/components/ui/field';
 import { useCreateStrike, useUpdateCase } from '@/features/cases/hooks';
 import { useSession } from '@/features/identity/hooks';
 import { CLOSED_CASE_STATUSES, type SupportCase } from '@/features/cases/types';
+import { caseResolutionSchema } from '@/features/cases/validation';
 
 export function CaseDecision({ item, preview = false }: { item: SupportCase; preview?: boolean }) {
   const [decision, setDecision] = useState<'UPHELD' | 'DISMISSED'>('UPHELD');
-  const [reason, setReason] = useState(item.resolution ?? (preview ? 'Charged Tk 50 over the locked fare' : ''));
+  const [reason, setReason] = useState(item.resolution ?? '');
+  const [reasonError, setReasonError] = useState('');
+  const [previewMessage, setPreviewMessage] = useState('');
   const { data: me } = useSession(!preview);
   const update = useUpdateCase(item.id);
   const createStrike = useCreateStrike(item.subject_id ?? 0);
@@ -20,11 +23,20 @@ export function CaseDecision({ item, preview = false }: { item: SupportCase; pre
   const isBusy = update.isPending || createStrike.isPending;
 
   function decide(withStrike: boolean) {
-    if (preview || !reason.trim()) return;
-    update.mutate({ status: decision, resolution: reason.trim() }, {
+    const parsed = caseResolutionSchema.safeParse({ status: decision, resolution: reason });
+    if (!parsed.success) {
+      setReasonError(parsed.error.issues[0]?.message ?? 'Check the decision reason.');
+      return;
+    }
+    setReasonError('');
+    if (preview) {
+      setPreviewMessage('Validation passed. Preview only; no decision was saved.');
+      return;
+    }
+    update.mutate({ status: parsed.data.status, resolution: parsed.data.resolution }, {
       onSuccess: (updated) => {
         if (decision === 'UPHELD' && withStrike && updated.subject_id !== null) {
-          createStrike.mutate({ caseId: updated.id, userId: updated.subject_id, reason: reason.trim() });
+          createStrike.mutate({ caseId: updated.id, userId: updated.subject_id, reason: parsed.data.resolution });
         }
       },
     });
@@ -41,11 +53,19 @@ export function CaseDecision({ item, preview = false }: { item: SupportCase; pre
           </div>
           {!preview && me && !assigned && <Button variant="secondary" size="sm" loading={update.isPending} onClick={() => update.mutate({ assignedTo: me.id, ...(item.status === 'OPEN' ? { status: 'UNDER_REVIEW' as const } : {}) })}>Assign to me</Button>}
           <label htmlFor="decision-reason" className="block pt-1 text-[13px] font-medium text-slate-900">Reason, both people will see this</label>
-          <Textarea id="decision-reason" rows={1} value={reason} maxLength={4000} onChange={(event) => setReason(event.target.value)} placeholder="Explain the decision" className="h-10 resize-none rounded-xl px-3 text-[13px]" />
+          <Textarea id="decision-reason" rows={1} value={reason} maxLength={4000} aria-invalid={!!reasonError} onChange={(event) => { setReason(event.target.value); setReasonError(''); setPreviewMessage(''); }} placeholder="Explain the decision" className="h-10 resize-none rounded-xl px-3 text-[13px]" />
+          {reasonError && <p role="alert" className="text-xs text-rose-700">{reasonError}</p>}
+          {previewMessage && <p role="status" className="text-xs text-teal-800">{previewMessage}</p>}
           {update.error && <ErrorAlert error={update.error} title="The decision was refused" />}
           {createStrike.error && <ErrorAlert error={createStrike.error} title="The case was upheld, but the strike was not issued" />}
           {update.isSuccess && !update.isPending && !createStrike.isPending && <Alert tone="success">Decision saved.</Alert>}
-          {preview ? <Button className="w-full rounded-full" disabled>Preview only</Button> : decision === 'UPHELD' ? <>
+          {preview ? <>
+            <p className="text-xs text-slate-500">Preview actions run local validation only; nothing will be saved.</p>
+            {decision === 'UPHELD' ? <>
+              <Button className="mt-1 h-[47px] w-full rounded-full bg-[#087b70] text-sm font-semibold hover:bg-[#06675f]" onClick={() => decide(true)}>Uphold and give a strike</Button>
+              <Button variant="ghost" className="h-8 w-full rounded-full text-[13px] font-medium text-teal-700" onClick={() => decide(false)}>Uphold without a strike</Button>
+            </> : <Button variant="secondary" className="w-full rounded-full" onClick={() => decide(false)}>Dismiss case</Button>}
+          </> : decision === 'UPHELD' ? <>
             {!assigned && <p className="text-xs text-amber-800">Assign this case to yourself before deciding.</p>}
             <Button className="mt-1 h-[47px] w-full rounded-full bg-[#087b70] text-sm font-semibold hover:bg-[#06675f]" disabled={!assigned || !reason.trim()} loading={isBusy} onClick={() => decide(true)}>Uphold and give a strike</Button>
             <Button variant="ghost" className="h-8 w-full rounded-full text-[13px] font-medium text-teal-700" disabled={!assigned || !reason.trim()} onClick={() => decide(false)}>Uphold without a strike</Button>

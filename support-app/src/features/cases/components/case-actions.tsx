@@ -9,6 +9,7 @@ import { useSession } from '@/features/identity/hooks';
 import { humanize } from '@/lib/format';
 import { useUpdateCase } from '@/features/cases/hooks';
 import { CLOSED_CASE_STATUSES, type CaseStatus, type SupportCase } from '@/features/cases/types';
+import { caseResolutionSchema } from '@/features/cases/validation';
 
 /** Focuses a success notice after an action changes the available controls. */
 export function SuccessMessage({ children }: { children: ReactNode }) {
@@ -33,6 +34,7 @@ export function CaseActions({ item }: { item: SupportCase }) {
   const update = useUpdateCase(item.id);
   const [chosen, setStatus] = useState<CaseStatus | ''>('');
   const [resolution, setResolution] = useState('');
+  const [validationError, setValidationError] = useState('');
   const closed = CLOSED_CASE_STATUSES.includes(item.status);
   const options = NEXT_STATUSES[item.status] ?? [];
   const status = chosen !== '' && options.includes(chosen) ? chosen : '';
@@ -54,9 +56,15 @@ export function CaseActions({ item }: { item: SupportCase }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!status) return;
+    const parsed = caseResolutionSchema.safeParse({ status, resolution });
+    if (!parsed.success) {
+      setValidationError(parsed.error.issues[0]?.message ?? 'Check the case details.');
+      return;
+    }
+    setValidationError('');
     update.mutate(
-      { status, ...(resolution.trim() ? { resolution: resolution.trim() } : {}) },
-      { onSuccess: () => { setStatus(''); setResolution(''); } },
+      { status: parsed.data.status, ...(parsed.data.resolution ? { resolution: parsed.data.resolution } : {}) },
+      { onSuccess: () => { setStatus(''); setResolution(''); setValidationError(''); } },
     );
   };
 
@@ -76,15 +84,16 @@ export function CaseActions({ item }: { item: SupportCase }) {
         </div>
         <form onSubmit={submit} className="space-y-3 border-t border-slate-100 pt-4">
           <Field label="Change status" className="max-w-xs">
-            <Select value={status} onChange={(event) => setStatus(event.target.value as CaseStatus | '')}>
+            <Select aria-invalid={!!validationError} value={status} disabled={update.isPending} onChange={(event) => { setStatus(event.target.value as CaseStatus | ''); setValidationError(''); }}>
               <option value="">Choose a status</option>
               {options.map((option) => <option key={option} value={option}>{humanize(option)}</option>)}
             </Select>
           </Field>
           <Field label="Resolution" hint={needsResolution ? 'Required to uphold or dismiss, and the case must be assigned.' : 'Optional until the case is resolved.'}>
-            <Textarea value={resolution} maxLength={4000} required={needsResolution} onChange={(event) => setResolution(event.target.value)} />
+            <Textarea value={resolution} maxLength={4000} required={needsResolution} disabled={update.isPending} aria-invalid={!!validationError && needsResolution} onChange={(event) => { setResolution(event.target.value); setValidationError(''); }} />
           </Field>
-          <Button type="submit" variant="secondary" disabled={!status} loading={update.isPending}>Save status</Button>
+          {validationError && <p role="alert" className="text-xs text-rose-700">{validationError}</p>}
+          <Button type="submit" variant="secondary" disabled={!status || update.isPending} loading={update.isPending}>Save status</Button>
         </form>
       </CardBody>
     </Card>

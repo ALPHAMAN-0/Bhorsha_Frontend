@@ -50,7 +50,7 @@ export function CaseDetail({ id, previewData }: { id: number; previewData?: Case
         </div>
         <p className="mt-0.5 text-xs text-slate-500">Reported by {reporterName} {previewData ? 'today at 09:12' : `on ${new Date(item.created_at).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })}`}</p>
       </header>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]">
         <div className="space-y-4">
           <CaseReport item={item} reporterName={reporterName} subjectName={subjectName} preview={!!previewData} />
           <CaseNotes initialNotes={previewData?.noteLines ?? []} preview={!!previewData} />
@@ -73,5 +73,5 @@ export function CaseDetail({ id, previewData }: { id: number; previewData?: Case
 }
 
 function DetailLoading() {
-  return <div className="space-y-4" aria-busy><Skeleton className="h-12 w-2/3" /><div className="grid gap-4 xl:grid-cols-[1.65fr_0.95fr]"><Skeleton className="h-80 w-full" /><Skeleton className="h-80 w-full" /></div></div>;
+  return <div className="space-y-4" aria-busy><Skeleton className="h-12 w-2/3" /><div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]"><Skeleton className="h-80 w-full" /><Skeleton className="h-80 w-full" /></div></div>;
 }
