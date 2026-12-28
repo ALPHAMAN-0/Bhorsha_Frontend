@@ -1580,6 +1580,52 @@ button.wide {
   white-space: nowrap;
 }
 
+/* --------------------------------------------------------------- account */
+
+.shell:has(.account) {
+  padding: 20px 24px 24px;
+  background: var(--card);
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.who .avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 1.125rem;
+}
+
+.who h2 {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.go-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.go-rows .go-row {
+  min-height: 72px;
+}
+
+/* The line starts under the words, not under the icon. */
+.go-rows > li {
+  background: linear-gradient(var(--line), var(--line)) 56px 100% / 100% 1px
+    no-repeat;
+}
+
 /* ----------------------------------------------------------------- trust */
 
 .trust-card {

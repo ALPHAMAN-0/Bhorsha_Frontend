@@ -1,50 +1,76 @@
 'use client';
 
-import Link from 'next/link';
 import { useAction } from '@/hooks/useAction';
+import { useLoad } from '@/hooks/useLoad';
+import { vehiclesLine, verificationBadge } from '@/lib/account';
 import { ApiError } from '@/lib/api';
 import { api, endSession } from '@/lib/client';
+import { initials } from '@/lib/rides';
 import { useDriver } from './DriverProvider';
 import { EmergencyContactRow } from './EmergencyContactRow';
+import { GoRow } from './GoRow';
+import { PapersRow } from './PapersRow';
 import { ConfirmButton, ErrorText } from './ui';
 
-const PAGES = [
-  {
-    href: '/papers/',
-    label: 'Documents',
-    about: 'Licence, ID, vehicle papers',
-  },
-  {
-    href: '/vehicles/',
-    label: 'Your vehicles',
-    about: 'Add, change or remove',
-  },
-  { href: '/trips/', label: 'Past rides', about: 'Fares and ratings' },
-  { href: '/strikes/', label: 'Trust', about: 'Strikes and appeals' },
-];
-
+/** Who the driver is, and the way to everything that is theirs. */
 export function AccountPage() {
-  const { session, profile } = useDriver();
+  const { data: vehicles } = useLoad(api.vehicles);
   return (
-    <>
+    <div className="account">
       <h1>Account</h1>
-      <section className="card">
-        <h2>{session.name}</h2>
-        {profile && <p className="muted">Licence {profile.licenceNo}</p>}
-        <ul className="links">
-          {PAGES.map(({ href, label, about }) => (
-            <li key={href}>
-              <Link href={href}>
-                <strong>{label}</strong>
-                <span className="muted">{about}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <EmergencyContactRow />
+      <Who />
+      <ul className="go-rows">
+        <li>
+          <PapersRow />
+        </li>
+        <li>
+          <GoRow
+            href="/vehicles/"
+            icon="car"
+            label="Your vehicles"
+            about={vehicles ? vehiclesLine(vehicles) : 'Add, change or remove'}
+          />
+        </li>
+        <li>
+          <EmergencyContactRow />
+        </li>
+        <li>
+          <GoRow
+            href="/strikes/"
+            icon="shield"
+            label="Trust"
+            about="Strikes and appeals"
+          />
+        </li>
+        <li>
+          <GoRow
+            href="/trips/"
+            icon="pin"
+            label="Past rides"
+            about="Fares and ratings"
+          />
+        </li>
+      </ul>
       <LogOut />
-    </>
+    </div>
+  );
+}
+
+function Who() {
+  const { session, profile } = useDriver();
+  const badge = profile && verificationBadge(profile.verification);
+  return (
+    <section className="who">
+      <span className="avatar" aria-hidden="true">
+        {initials(session.name)}
+      </span>
+      <div className="doc-text">
+        <h2>{session.name}</h2>
+        {profile?.user && <span>{profile.user.phone}</span>}
+        {profile && <span>Licence {profile.licenceNo}</span>}
+      </div>
+      {badge && <span className={badge.look}>{badge.label}</span>}
+    </section>
   );
 }
 
