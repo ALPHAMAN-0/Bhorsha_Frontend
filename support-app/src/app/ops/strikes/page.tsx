@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Strikes' };
 export default function OpsStrikesPage() {
   return (
     <>
-      <PageHeader title="Strikes" />
+      <PageHeader title="Strikes and appeals" description="Decide every appeal within 72 hours" />
       {/* useSearchParams needs a Suspense boundary. */}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <OpsStrikes />
