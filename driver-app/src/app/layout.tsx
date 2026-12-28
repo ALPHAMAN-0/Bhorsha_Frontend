@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Hind_Siliguri, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { AndroidBack } from '@/components/AndroidBack';
 import './globals.css';
 
 // Downloaded once by the build and served by the app itself.
@@ -29,7 +30,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${latin.variable} ${bangla.variable}`}>
-      <body>{children}</body>
+      <body>
+        <AndroidBack />
+        {children}
+      </body>
     </html>
   );
 }
