@@ -62,7 +62,7 @@ function TopBar() {
   }
   return (
     <header className="topbar">
-      <span className="brand">Bhorsha Ride Driver</span>
+      <span className="brand">Bhorsha Ride</span>
       {profile && (
         <span className={online ? 'badge online' : 'badge'}>
           {online ? 'Online' : 'Offline'}
