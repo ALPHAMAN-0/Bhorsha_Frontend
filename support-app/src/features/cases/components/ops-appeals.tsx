@@ -70,6 +70,7 @@ function AppealCard({ appeal, onDecided }: { appeal: AppealWithStrike; onDecided
   return (
     <Card>
       <CardHeader
+        actions={<Link href={`/ops/appeals/${appeal.id}`} className="text-xs font-medium text-teal-800 hover:underline">Open review</Link>}
         title={
           <span className="flex flex-wrap items-center gap-2">
             Appeal #{appeal.id} <StatusBadge status={appeal.status} tone={appeal.status === 'ACCEPTED' ? 'green' : appeal.status === 'REJECTED' ? 'gray' : undefined} />

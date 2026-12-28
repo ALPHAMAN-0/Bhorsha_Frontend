@@ -42,7 +42,7 @@ export function OpsShell({ children, previewOperator = false }: { children: Reac
           <ul className="flex gap-1 overflow-x-auto md:flex-col md:gap-1">
             {LINKS.map(({ href, label, icon: Icon }) => {
               const target = href === null ? null : previewOperator ? PREVIEW_LINKS[href] ?? null : href;
-              const active = target !== null && (pathname === target || pathname.startsWith(`${target}/`));
+              const active = target !== null && (pathname === target || pathname.startsWith(`${target}/`) || (previewOperator && target === '/preview/strikes' && pathname.startsWith('/preview/appeals')));
               const classes = cn(
                 'flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
                 active ? 'bg-[#087f73] text-white' : target ? 'text-teal-50/90 hover:bg-white/10' : 'text-teal-100/75',
