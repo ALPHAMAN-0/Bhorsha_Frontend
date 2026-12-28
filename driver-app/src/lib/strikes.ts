@@ -33,9 +33,28 @@ export function strikeWords(strike: Strike, now: number): string {
   if (strike.status !== 'ACTIVE') {
     return 'Taken back.';
   }
+  if (strike.appeal?.status === 'PENDING') {
+    return 'Does not count while your appeal is read.';
+  }
   return Date.parse(strike.expires_at) > now
     ? `Counts until ${formatDateTime(strike.expires_at)}.`
     : 'No longer counts.';
+}
+
+/** The same in a word or two, with the look of its badge. */
+export function strikeBadge(
+  strike: Strike,
+  now: number,
+): { label: string; look: string } {
+  if (strike.status !== 'ACTIVE') {
+    return { label: 'Taken back', look: 'badge online' };
+  }
+  if (strike.appeal?.status === 'PENDING') {
+    return { label: 'Appeal sent', look: 'badge warn' };
+  }
+  return Date.parse(strike.expires_at) > now
+    ? { label: 'Counts', look: 'badge bad' }
+    : { label: 'Ended', look: 'badge' };
 }
 
 /** What came of an appeal, with the reason the Bhorsha team gave. */

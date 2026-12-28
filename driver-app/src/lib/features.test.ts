@@ -44,7 +44,12 @@ import {
   matchWords,
   requestsToAnswer,
 } from './sharing';
-import { appealWords, countedStrikes, strikeWords } from './strikes';
+import {
+  appealWords,
+  countedStrikes,
+  strikeBadge,
+  strikeWords,
+} from './strikes';
 import { initials } from './rides';
 import { joinRequest, offer, passenger, ride } from './testing';
 import type {
@@ -621,6 +626,17 @@ describe('strikes', () => {
     for (const status of ['REVOKED', 'OVERTURNED'] as const) {
       expect(strikeWords(strike({ status }), inDecember)).toBe('Taken back.');
     }
+  });
+
+  it('do not count while an appeal is read', () => {
+    const now = Date.parse('2026-12-24T00:00:00Z');
+    const appealed = strike({ appeal: appeal() });
+    expect(strikeWords(appealed, now)).toMatch(/^Does not count/);
+    expect(strikeBadge(appealed, now).label).toBe('Appeal sent');
+    expect(strikeBadge(strike(), now).label).toBe('Counts');
+    expect(strikeBadge(strike({ status: 'OVERTURNED' }), now).label).toBe(
+      'Taken back',
+    );
   });
 
   it('tell what came of an appeal, and why', () => {
