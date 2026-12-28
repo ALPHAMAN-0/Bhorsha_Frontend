@@ -1,12 +1,14 @@
 'use client';
 
-import { type FormEvent, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
+import { useForm } from '@/hooks/useForm';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
-import { toBdPhone } from '@/lib/phone';
+import { contactForm, MAX } from '@/lib/schemas';
 import type { EmergencyContact } from '@/lib/types';
 import { Icon } from './Icon';
+import { TextField } from './TextField';
 import { ConfirmButton, ErrorText } from './ui';
 
 /** Who gets a text when the driver sends an SOS (S6). The row opens to add, change or remove them. */
@@ -105,53 +107,40 @@ function ContactForm({
   onCancel: (() => void) | null;
   onSaved: () => Promise<void>;
 }) {
-  const [name, setName] = useState(contact?.name ?? '');
-  const [phone, setPhone] = useState(contact?.phone ?? '');
-  const [relation, setRelation] = useState(contact?.relation ?? '');
-  const { busy, error, run } = useAction();
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(async () => {
-      await api.saveEmergencyContact({
-        name: name.trim(),
-        phone: toBdPhone(phone),
-        relation: relation.trim() || undefined,
-      });
-      await onSaved();
-    });
-  }
+  const { field, submit, busy, error } = useForm(contactForm, {
+    name: contact?.name ?? '',
+    phone: contact?.phone ?? '',
+    relation: contact?.relation ?? '',
+  });
 
   return (
-    <form className="stack" onSubmit={save}>
-      <label>
-        Name
-        <input
-          required
-          maxLength={100}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-      <label>
-        Phone
-        <input
-          type="tel"
-          required
-          placeholder="01XXXXXXXXX"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-      </label>
-      <label>
-        Who are they to you? (optional)
-        <input
-          maxLength={40}
-          placeholder="Brother"
-          value={relation}
-          onChange={(e) => setRelation(e.target.value)}
-        />
-      </label>
+    <form
+      className="stack"
+      noValidate
+      onSubmit={submit(async (typed) => {
+        await api.saveEmergencyContact(typed);
+        await onSaved();
+      })}
+    >
+      <TextField
+        label="Name"
+        field={field('name')}
+        maxLength={MAX.contactName}
+        required
+      />
+      <TextField
+        label="Phone"
+        field={field('phone')}
+        type="tel"
+        placeholder="01XXXXXXXXX"
+        required
+      />
+      <TextField
+        label="Who are they to you? (optional)"
+        field={field('relation')}
+        maxLength={MAX.relation}
+        placeholder="Brother"
+      />
       <ErrorText>{error}</ErrorText>
       <div className="buttons">
         {onCancel && (
