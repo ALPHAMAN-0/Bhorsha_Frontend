@@ -1,18 +1,24 @@
 'use client';
 
-import { Capacitor } from '@capacitor/core';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useAction } from '@/hooks/useAction';
-import { useForm } from '@/hooks/useForm';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
 import { formatDateTime } from '@/lib/messages';
 import { formatTk } from '@/lib/rides';
-import { duesForm } from '@/lib/schemas';
 import type { Earnings, Payment } from '@/lib/types';
+import { FormNotLoaded } from './FormNotLoaded';
 import { Icon } from './Icon';
-import { TextField } from './TextField';
 import { ErrorText } from './ui';
+
+/** Fetched when it is first opened: Zod comes with it. */
+const DuesForm = dynamic(() =>
+  import('./DuesForm').then(
+    (form) => form.DuesForm,
+    () => FormNotLoaded,
+  ),
+);
 
 /** Who owes whom, and paying Bhorsha by bKash. */
 export function BalanceCard({
@@ -59,9 +65,6 @@ export function BalanceCard({
 function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
   const [asked, setAsked] = useState(false);
   const { data: payments, reload } = useLoad(api.myPayments);
-  const { field, submit, busy, error } = useForm(duesForm, {
-    amountTk: String(owed),
-  });
   const open = payments?.find(
     (payment) =>
       payment.purpose === 'DRIVER_DUES' && payment.status === 'PENDING',
@@ -87,36 +90,7 @@ function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
     );
   }
 
-  async function pay(amountTk: number) {
-    const { checkoutUrl } = await api.settleDues(amountTk);
-    if (checkoutUrl) {
-      window.location.assign(checkoutUrl);
-    }
-    if (!checkoutUrl || Capacitor.isNativePlatform()) {
-      // The Android app opens the checkout in the browser and stays here: "I have paid" shows.
-      await reload();
-    }
-  }
-
-  return (
-    <form
-      className="stack"
-      noValidate
-      onSubmit={submit(({ amountTk }) => pay(amountTk))}
-    >
-      <TextField
-        label="How much do you pay now? (Tk)"
-        field={field('amountTk')}
-        inputMode="decimal"
-        autoComplete="off"
-        required
-      />
-      <ErrorText>{error}</ErrorText>
-      <button type="submit" className="wide" disabled={busy}>
-        Pay with bKash
-      </button>
-    </form>
-  );
+  return <DuesForm owed={owed} onStarted={reload} />;
 }
 
 /** A payment that was started but not finished: bKash may still have it. */
