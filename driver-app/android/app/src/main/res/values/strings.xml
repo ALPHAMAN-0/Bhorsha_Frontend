@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Bhorsha Driver</string>
-    <string name="title_activity_main">Bhorsha Driver</string>
+    <string name="app_name">Bhorsha Ride Driver</string>
+    <string name="title_activity_main">Bhorsha Ride Driver</string>
     <string name="package_name">app.bhorsha.driver</string>
     <string name="custom_url_scheme">app.bhorsha.driver</string>
     <!-- The notification that shows while a driver is online: README of the background-geolocation plugin. -->

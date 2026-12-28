@@ -1,6 +1,6 @@
-# Bhorsha Driver App
+# Bhorsha Ride Driver App
 
-The driver's screens for Bhorsha (README §10, FR-DR). A Next.js app built as a
+The driver's screens for Bhorsha Ride (README §10, FR-DR). A Next.js app built as a
 static export (ADR-003). Capacitor wraps the same `out/` folder as an Android app
 (ADR-004).
 

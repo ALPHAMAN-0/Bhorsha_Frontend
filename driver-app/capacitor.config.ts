@@ -11,7 +11,7 @@ const apiUrl =
 /** The driver app as an Android app: the static pages in out/ inside a web view (README ADR-004). */
 const config: CapacitorConfig = {
   appId: 'app.bhorsha.driver',
-  appName: 'Bhorsha Driver',
+  appName: 'Bhorsha Ride Driver',
   webDir: 'out',
   server: {
     // The pages live at https://localhost. A page on https cannot call an http API, so with a local
