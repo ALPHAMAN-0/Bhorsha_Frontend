@@ -1,5 +1,6 @@
 'use client';
 
+import { Capacitor } from '@capacitor/core';
 import { type FormEvent, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { useLoad } from '@/hooks/useLoad';
@@ -88,7 +89,9 @@ function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
       const { checkoutUrl } = await api.settleDues(Number(amount));
       if (checkoutUrl) {
         window.location.assign(checkoutUrl);
-      } else {
+      }
+      if (!checkoutUrl || Capacitor.isNativePlatform()) {
+        // The Android app opens the checkout in the browser and stays here: "I have paid" shows.
         await reload();
       }
     });
