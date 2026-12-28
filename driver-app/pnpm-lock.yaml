@@ -13,9 +13,15 @@ importers:
       '@capacitor/android':
         specifier: ^9.2.1
         version: 9.2.1(@capacitor/core@9.2.1)
+      '@capacitor/app':
+        specifier: ^9.0.3
+        version: 9.0.3(@capacitor/core@9.2.1)
       '@capacitor/core':
         specifier: ^9.2.1
         version: 9.2.1
+      '@capacitor/local-notifications':
+        specifier: ^9.0.1
+        version: 9.0.1(@capacitor/core@9.2.1)
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -77,6 +83,14 @@ packages:
     peerDependencies:
       '@capacitor/core': ^9.2.0
 
+  '@capacitor/app@9.0.3':
+    resolution:
+      {
+        integrity: sha512-Ln9rf8k3gjJFNeSy7jReeytLGnZFM6OGvnl5Vh2UMV6o9pg/8ypHz6/yO5Mo6gfFpAZNhpgT5V+d0YthzJLW8w==,
+      }
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
   '@capacitor/cli@9.2.1':
     resolution:
       {
@@ -90,6 +104,14 @@ packages:
       {
         integrity: sha512-yckk7ImcP0zO3Ic9bK1SMx32YN8l86Hkfd69a5jBYtwPjfjjsEWrk37vukJLw/15jrUyKkbSvEZ5IHxbXPO8+w==,
       }
+
+  '@capacitor/local-notifications@9.0.1':
+    resolution:
+      {
+        integrity: sha512-21n+SrtB7Oh19QYFgmQg3fIYhBlCqYyav2HnCNxqdpovIv4JYxAeEQK+OrXOXLLbcXuo8g2bFeZvxsAqFaY+5A==,
+      }
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
 
   '@emnapi/runtime@1.11.3':
     resolution:
@@ -2195,6 +2217,10 @@ snapshots:
     dependencies:
       '@capacitor/core': 9.2.1
 
+  '@capacitor/app@9.0.3(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
+
   '@capacitor/cli@9.2.1':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8
@@ -2222,6 +2248,10 @@ snapshots:
   '@capacitor/core@9.2.1':
     dependencies:
       tslib: 2.9.1
+
+  '@capacitor/local-notifications@9.0.1(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
 
   '@emnapi/runtime@1.11.3':
     dependencies:

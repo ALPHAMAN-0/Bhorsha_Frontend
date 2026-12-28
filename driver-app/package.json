@@ -16,7 +16,9 @@
   "dependencies": {
     "@capacitor-community/background-geolocation": "^2.0.1",
     "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
     "leaflet": "^1.9.4",
     "next": "16.5.0",
     "react": "19.3.1",

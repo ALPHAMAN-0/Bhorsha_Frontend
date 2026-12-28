@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { messageOf } from '@/lib/api';
+import { askToNotify } from '@/lib/alerts';
 import { api } from '@/lib/client';
 import { activeRideOf, rideNews, statusNews } from '@/lib/rides';
 import { createTurns } from '@/lib/turns';
@@ -69,6 +70,9 @@ export function useDriverState(
     async (status: DriverStatus) => {
       const isNewest = profileTurns.current.take();
       chosen.current = status;
+      if (status === 'ONLINE') {
+        await askToNotify();
+      }
       try {
         const me = await api.setStatus(status);
         if (isNewest()) {
