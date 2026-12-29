@@ -13,7 +13,7 @@ import type { MapFocusRequest } from './dhaka-map';
 
 const DhakaMap = dynamic(() => import('./dhaka-map').then((module) => module.DhakaMap), {
   ssr: false,
-  loading: () => <div className="grid h-80 place-items-center rounded-[1.75rem] bg-[#eef8f1] text-sm font-medium text-[#14532d]">Loading map…</div>,
+  loading: () => <div className="grid h-80 place-items-center rounded-[1.75rem] bg-[#eef8f1] text-sm font-medium text-[#0B7266]">Loading map…</div>,
 });
 import { PlaceAutocompleteInput } from './place-autocomplete-input';
 
@@ -43,7 +43,7 @@ function SwapEndpointsButton({
       title="Swap pickup and drop-off"
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-10 shrink-0 items-center justify-center justify-self-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-xs transition-colors hover:border-[#14532d] hover:bg-[#dcf2e3] hover:text-[#14532d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532d] disabled:cursor-not-allowed disabled:opacity-40 sm:mt-[26px]"
+      className="inline-flex size-10 shrink-0 items-center justify-center justify-self-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-xs transition-colors hover:border-[#0B7266] hover:bg-[#dcf2e3] hover:text-[#0B7266] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266] disabled:cursor-not-allowed disabled:opacity-40 sm:mt-[26px]"
     >
       <ArrowLeftRight className="size-4 rotate-90 transition-transform sm:rotate-0" aria-hidden />
     </button>
@@ -285,7 +285,7 @@ export function LocationPicker({
             title="Use current location"
             disabled={disabled || locating}
             onClick={() => void detectCurrentLocation(false)}
-            className="absolute right-3 bottom-3 z-[500] grid size-11 place-items-center rounded-full bg-white text-[#14532d] shadow-md ring-1 ring-emerald-950/10 transition hover:bg-[#eef8f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532d] disabled:opacity-50"
+            className="absolute right-3 bottom-3 z-[500] grid size-11 place-items-center rounded-full bg-white text-[#0B7266] shadow-md ring-1 ring-emerald-950/10 transition hover:bg-[#eef8f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266] disabled:opacity-50"
           >
             <LocateFixed className={locating ? 'size-5 animate-pulse' : 'size-5'} aria-hidden />
           </button>
@@ -301,7 +301,7 @@ export function LocationPicker({
             <PlaceAutocompleteInput
               label={
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-3.5 text-[#14532d]" aria-hidden />
+                  <MapPin className="size-3.5 text-[#0B7266]" aria-hidden />
                   Pickup
                 </span>
               }
@@ -364,7 +364,7 @@ export function LocationPicker({
                   disabled={disabled}
                   onClick={() => void detectCurrentLocation(false)}
                 >
-                  <LocateFixed className="size-3.5 text-[#14532d]" aria-hidden />
+                  <LocateFixed className="size-3.5 text-[#0B7266]" aria-hidden />
                   Set pickup from current location
                 </Button>
               </div>
@@ -403,7 +403,7 @@ export function LocationPicker({
                       {selection.pickup.label} → {selection.dropoff.label}
                     </span>
                     <span aria-hidden>·</span>
-                    <span className="font-mono font-semibold text-[#14532d]">
+                    <span className="font-mono font-semibold text-[#0B7266]">
                       {formatKm(selection.distanceKm)}
                     </span>
                     {selection.durationMin != null && (
