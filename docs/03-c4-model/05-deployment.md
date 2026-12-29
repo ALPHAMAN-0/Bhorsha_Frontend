@@ -9,7 +9,7 @@ State on 2026-12-29. Vercel, Render and Neon run the parts in Singapore.
 ```mermaid
 flowchart TB
     subgraph github ["GitHub [Deployment node: GitHub Actions]"]
-        ci["<b>CI workflow</b><br/>[.github/workflows/ci.yml]<br/>Checks every push, and deploys main"]
+        ci["<b>CI workflow</b><br/>[.github/workflows/ci.yml]<br/>Checks every push, and can deploy main"]
     end
     subgraph vercel ["Vercel [Deployment node: HTTPS]"]
         server["<b>Next.js Server</b><br/>[Container: Next.js 16]<br/>Project bhorsha-frontend"]
@@ -23,7 +23,7 @@ flowchart TB
     end
     browser["<b>Browser App</b><br/>[Container: React 19]<br/>Runs in the browser of the user"]
 
-    ci -->|"Deploys the web app with a key that ends after 10 minutes using<br/>[Vercel CLI]"| server
+    ci -->|"Deploys the web app, once this is switched on, using<br/>[Vercel CLI]"| server
     browser -->|"Requests pages and calls the app's routes using<br/>[HTTPS]"| server
     browser -->|"Opens from the page /driver using<br/>[HTTPS]"| driverapp
     server -->|"Logs in, reads the first data and forwards API calls using<br/>[HTTPS, address in BACKEND_URL]"| api
@@ -45,7 +45,7 @@ The map services are left out here. The browser reaches them in the same way as 
 
 | Element | Where it runs | Technology | Notes |
 |---------|---------------|------------|-------|
-| CI workflow | GitHub Actions | `.github/workflows/ci.yml` | Deploys only a commit of `main` whose checks are green. No key is stored on GitHub ([how](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)). |
+| CI workflow | GitHub Actions | `.github/workflows/ci.yml` | Can deploy a commit of `main` whose checks are green, without a key on GitHub. This is not switched on yet ([how](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)). |
 | Next.js Server | Vercel | Next.js 16, Node.js 22 | Static frames and files come from the network of Vercel, the rest from functions in Singapore. |
 | Driver App | Vercel | Static files | Built from `driver-app/` and deployed by hand. It has no server of its own. |
 | Bhorsha API | Render | NestJS | Sleeps after 15 minutes without a visitor ([R-39](../02-arc42/11-risks-and-technical-debt.md)). Render deploys a commit of `main` when its checks are green. |

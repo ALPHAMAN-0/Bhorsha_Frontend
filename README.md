@@ -223,7 +223,7 @@ Bhorsha_Frontend/
 ├── docs/                           architecture, decisions, requirements, and one page per part
 ├── public/                         app icons, sw.js and offline.html
 ├── doc/                            Google Maps API setup notes and screenshots
-├── .github/workflows/ci.yml        types, lint, tests and build on every push; deploys main
+├── .github/workflows/ci.yml        types, lint, tests and build on every push; can deploy main
 ├── .env.example                    every setting, with placeholders
 └── package.json                    scripts (pnpm)
 ```
@@ -288,7 +288,7 @@ Use the demo accounts that come with the database image. Every password is `Bhor
 | API | Render | [bhorsha-api.onrender.com/api/docs](https://bhorsha-api.onrender.com/api/docs) |
 | Database | Neon (PostgreSQL) | only the API reaches it |
 
-**After a merge into `main`** the workflow checks everything again. Only when all checks are green does it deploy the web app to Vercel. Render does the same for the API. No key is stored on GitHub: Vercel trusts this workflow on `main` ([how](docs/02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
+**After a merge into `main`** Render deploys the API by itself, but only when all checks are green. The web app is deployed with one command. The workflow of this repository can do that too, without a key on GitHub, as soon as it is switched on ([how](docs/02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
 
 To host it somewhere else, use a host that runs a Next.js server, because the login cookies and the gateway live on the server.
 

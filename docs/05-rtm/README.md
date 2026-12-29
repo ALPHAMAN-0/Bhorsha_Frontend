@@ -6,7 +6,7 @@ The matrix was traced against commit `2551d0c` on 2026-12-24. FR-01 to FR-25 and
 
 **Status legend:** `Implemented` (code exists and does what the requirement says) · `Partial` (some of it exists) · `Not implemented` (stated but missing in code) · `Unverified` (code exists, but reading it cannot tell whether it works) · `Removed` (dropped, kept for history).
 
-**Verification legend:** a test path in backticks names a test that really checks the requirement, or the part of it that the brackets name. The tests replace the API with fixed answers. For NFR-06, NFR-20, NFR-22 and NFR-24 the check is the CI workflow itself. `None (no automated test)` means that the status comes only from reading the code.
+**Verification legend:** a test path in backticks names a test that really checks the requirement, or the part of it that the brackets name. The tests replace the API with fixed answers. For NFR-06, NFR-20 and NFR-24 the check is the CI workflow itself. `None (no automated test)` means that the status comes only from reading the code.
 
 ## Functional requirements
 
@@ -100,17 +100,17 @@ The matrix was traced against commit `2551d0c` on 2026-12-24. FR-01 to FR-25 and
 | NFR-19 | All ops pages share one live connection | Inferred from code | [ADR-0010](../04-adr/0010-live-socket-with-one-time-tickets.md) | `src/features/realtime/ops-socket.tsx` | `src/features/realtime/ops-socket.test.tsx` | Implemented |
 | NFR-20 | Every push and pull request is checked: types, lint, tests and build | README.md | [§8](../02-arc42/08-crosscutting-concepts.md#testing) | `.github/workflows/ci.yml`, `vitest.config.mts` | `.github/workflows/ci.yml` is the check itself | Implemented |
 | NFR-21 | A production build shows the demo logins only when this is switched on | README.md | [§7](../02-arc42/07-deployment-view.md) | `src/features/identity/components/login-form.tsx` | None (no automated test) | Implemented |
-| NFR-22 | The web app and the driver app are online | README.md, section "Hosting" | [§7](../02-arc42/07-deployment-view.md#hosting) | `.github/workflows/ci.yml` for the web app. The driver app is deployed by hand ([how](../02-arc42/07-deployment-view.md#by-hand)). | `.github/workflows/ci.yml` opens the login page of the live web app after each deployment (not the driver app) | Implemented |
+| NFR-22 | The web app and the driver app are online | README.md, section "Hosting" | [§7](../02-arc42/07-deployment-view.md#hosting) | Two projects on Vercel, deployed by hand ([how](../02-arc42/07-deployment-view.md#by-hand)) | None (no automated test) | Implemented |
 | NFR-23 | The first data of the profile and of most ops pages comes with the page. The browser does not ask for it again. | Work distribution of 2026-12-25 (outside the repository) | [§6.12](../02-arc42/06-runtime-view.md#612-open-a-page-with-its-first-data), [§10](../02-arc42/10-quality-requirements.md#quality-scenarios), [ADR-0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md) | `src/lib/api/prefetch.tsx`, `src/lib/api/server-data.tsx`, `src/lib/api/use-read.ts`, the `reads.ts` files in `src/features/` | `src/lib/api/server-data.test.tsx`, `src/features/ops/list.test.tsx` | Implemented |
-| NFR-24 | A new version of `main` goes online by itself, and only after all checks are green | Work distribution of 2026-12-25 (outside the repository) | [§7](../02-arc42/07-deployment-view.md#from-main-to-the-live-site) | `.github/workflows/ci.yml` (the job `deploy`) | `.github/workflows/ci.yml` is the check itself | Implemented |
+| NFR-24 | A new version of `main` goes online by itself, and only after all checks are green | Work distribution of 2026-12-25 (outside the repository) | [§7](../02-arc42/07-deployment-view.md#from-main-to-the-live-site) | `render.yaml` in Bhorsha_Backend for the API, `.github/workflows/ci.yml` (the job `deploy`) for the web app | `.github/workflows/ci.yml` is the check itself | Partial |
 
 ## Coverage summary
 
 - Requirements: 86 in total, 62 functional (FR) and 24 non-functional (NFR).
-- With an automated check of at least a part: 62 of 86.
+- With an automated check of at least a part: 61 of 86.
 - Status:
-  - Implemented: 78
-  - Partial: 2 (FR-42, FR-60)
+  - Implemented: 77
+  - Partial: 3 (FR-42, FR-60, NFR-24)
   - Not implemented: 0
   - Unverified: 4 (FR-10, FR-17, NFR-07, NFR-08)
   - Removed: 2 (FR-23, NFR-03)
@@ -119,13 +119,14 @@ The matrix was traced against commit `2551d0c` on 2026-12-24. FR-01 to FR-25 and
 
 Requirements without an automated test:
 
-- FR-01, FR-05, FR-07, FR-10, FR-11, FR-17, FR-19, FR-35, FR-39, FR-40, FR-43, FR-44, FR-60, NFR-02, NFR-04, NFR-05, NFR-07, NFR-08, NFR-09, NFR-15, NFR-17, NFR-21.
+- FR-01, FR-05, FR-07, FR-10, FR-11, FR-17, FR-19, FR-35, FR-39, FR-40, FR-43, FR-44, FR-60, NFR-02, NFR-04, NFR-05, NFR-07, NFR-08, NFR-09, NFR-15, NFR-17, NFR-21, NFR-22.
 - The gateway (FR-05) matters most here, because every call goes through it. There are also no end-to-end tests in a real browser. See [R-21](../02-arc42/11-risks-and-technical-debt.md).
 
 Partly there:
 
 - FR-42. Zones and deep water are not drawn on the Google map ([R-19](../02-arc42/11-risks-and-technical-debt.md)).
 - FR-60. The colours, fonts and components of the v2 design are everywhere. The layouts of its screens are only on the pages of the `siam` part, and five map files have their own colours ([R-35](../02-arc42/11-risks-and-technical-debt.md)).
+- NFR-24. The API is deployed this way. For the web app the job is written, but not switched on ([§7](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
 
 Unverified, because reading the code cannot show it:
 

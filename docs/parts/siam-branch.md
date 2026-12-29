@@ -270,7 +270,7 @@ What the server reads, and why, is in [Rendering and speed](rendering-and-speed.
 
 - **Docker.** `docker compose --profile app up -d --build` in the folder `bhorsha/` of Bhorsha_Backend starts the web app, the API and the database together. The Dockerfile of the API is there too. The web app gets its own Dockerfile from the part `numman`. Until then the compose file has a short one.
 - **Hosting.** The web app is on Vercel, the API on Render and the database on Neon, all in Singapore. The addresses, the settings and the limits are in [§7 Hosting](../02-arc42/07-deployment-view.md#hosting).
-- **Deployment.** After a merge into `main`, the workflow checks everything again and then deploys the web app. Render does the same for the API ([§7 From main to the live site](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
+- **Deployment.** After a merge into `main`, Render waits for all checks and then deploys the API. The workflow has the same for the web app, and is switched on with three commands. Until then the web app is deployed by hand ([§7 From main to the live site](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
 - **Merging.** `main` is protected. A change needs a pull request, and only the owner of the repository can merge it. GitHub does not ask for a green CI before a merge ([R-36](../02-arc42/11-risks-and-technical-debt.md)), so look at the result before you merge.
 - The driver app is in this repository and in Bhorsha_Backend. The two copies are not the same ([R-37](../02-arc42/11-risks-and-technical-debt.md)).
 
