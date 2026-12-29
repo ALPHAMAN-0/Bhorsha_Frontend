@@ -27,16 +27,31 @@ export function Profile() {
   return (
     <div className="max-w-2xl space-y-6">
       <Suspensions />
-      {user ? <DetailsForm key={user.id} user={user} /> : <Skeleton className="h-100 w-full" />}
+      {user ? <DetailsForm key={user.id} user={user} /> : <DetailsSkeleton />}
       <Password />
       {contact.isError ? (
         <ErrorAlert error={contact.error} title="Your emergency contact did not load" />
       ) : contact.isPending ? (
-        <Skeleton className="h-116 w-full" />
+        <ContactSkeleton />
       ) : (
         <ContactForm contact={contact.data} />
       )}
       {user?.role === 'RIDER' && <WomenOnly />}
+    </div>
+  );
+}
+
+// As high as the cards that come in their place, so nothing moves then.
+const DetailsSkeleton = () => <Skeleton className="h-114 w-full sm:h-109.5" />;
+const ContactSkeleton = () => <Skeleton className="h-128 w-full sm:h-119.5" />;
+
+/** The page while the server reads it. The part about the password is the same for everyone. */
+export function ProfileSkeleton() {
+  return (
+    <div className="max-w-2xl space-y-6">
+      <DetailsSkeleton />
+      <Password />
+      <ContactSkeleton />
     </div>
   );
 }
