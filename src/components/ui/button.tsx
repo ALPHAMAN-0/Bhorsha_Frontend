@@ -7,22 +7,22 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-teal-700 text-white shadow-xs hover:bg-teal-800 focus-visible:outline-teal-700',
+  primary: 'bg-[#14532d] text-white shadow-xs hover:bg-[#0c3b20] focus-visible:outline-[#14532d]',
   secondary:
-    'border border-slate-300 bg-white text-slate-800 shadow-xs hover:bg-slate-50 focus-visible:outline-slate-400',
+    'border border-emerald-950/15 bg-white text-[#10231b] shadow-xs hover:bg-[#eef8f1] focus-visible:outline-[#14532d]',
   danger: 'bg-rose-600 text-white shadow-xs hover:bg-rose-700 focus-visible:outline-rose-600',
-  ghost: 'text-slate-700 hover:bg-slate-100 focus-visible:outline-slate-400',
+  ghost: 'text-slate-700 hover:bg-[#eef8f1] focus-visible:outline-[#14532d]',
 };
 
 const SIZES: Record<Size, string> = {
   sm: 'h-8 px-3 text-sm',
-  md: 'h-10 px-4 text-sm',
+  md: 'h-11 px-4 text-sm',
   lg: 'h-12 px-5 text-base',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md', className?: string) {
   return cn(
-    'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors',
+    'inline-flex shrink-0 items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-colors',
     'focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50',
     VARIANTS[variant],
     SIZES[size],
