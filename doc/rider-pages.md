@@ -1,140 +1,80 @@
 # Rider Pages
 
-This document describes the rider-facing pages and the two operations pages
-for rides. It is a guide for developers who need to maintain these screens or
-connect them to the backend.
+This document describes the pages for riders and the two pages for the office that show rides. It is for developers who maintain them.
+
+Every number, name and time on these pages comes from the API. What the API does not send is not shown: there is no made-up driver, no guess of minutes and no phone number.
 
 ## Page map
 
-| Page | Route | Purpose |
+| Page | Route | Code | What it does |
+| --- | --- | --- | --- |
+| Home | `/rider` | `rider-home.tsx` | Choose the pickup and where to go. It shows the places of the last trips, reports of deep water near the pickup, and invites of drivers. While a ride is on, it shows that ride instead. |
+| Choose a ride | `/rider/choose` | `choose-ride.tsx` | The vehicle, and solo, shared or women only. Each has its price from the API. |
+| The ride | `/rider/ride/[id]` | `rider-ride-flow.tsx` | One address for the whole ride, see [below](#the-page-of-a-ride). |
+| Rides going your way | `/rider/going-your-way` | `going-your-way.tsx` | Drivers within 5 km with a free seat in the same direction. |
+| SOS | `/rider/sos` | `rider-sos.tsx` | Hold the button for 1 second to send an SOS. |
+| Deep water | `/rider/report-flood` | `report-flood.tsx` | Report deep water, and confirm or deny a report. |
+| Safety | `/rider/safety` | `rider-safety.tsx` | The emergency contact, the permission for the location, and what protects every ride. |
+| Dashboard | `/rider/dashboard` | `rider-dashboard.tsx` | Rides and spending, counted from the ride history. |
+| All rides (office) | `/ops/rides` | `ops-rides-view.tsx` | Every ride, by status, 20 on a page. |
+| One ride (office) | `/ops/rides/[id]` | `ops-ride.tsx` | The map, the steps with their times, the people, and what each rider paid. |
+
+The pages of riders are in `src/features/rider/components/`, those of the office in `src/features/trips/components/`. The calls to the API are in `src/features/trips/`, `src/features/flood/` and `src/features/safety/`.
+
+## Booking
+
+1. The rider chooses both places on Home: by a search, a tap on the map, by dragging a pin, from the last trips, or with the location of the phone.
+2. The plan is kept in the browser tab (`trip-plan.ts`), so the next page and a reload still know it. It is deleted when a driver takes the ride and when the rider logs out.
+3. The map finds the road between the places. Until then the distance is a straight line. The API takes rides of 0.5 to 100 km.
+4. `/rider/choose` asks the API for the price of every choice. A price is shown only when it belongs to these places and this vehicle. A vehicle that may not go there now is off, with the reason of the API.
+5. "Women only" is there only when the API offers it to this rider. It costs the same as a shared ride.
+6. While the page is open, it asks for the prices again every 30 seconds. "Book" sends the ride, and the API locks the price of that moment.
+
+## The page of a ride
+
+`logic.ts` decides which part of the ride it is. On a shared ride the rider's own seat decides, not the ride: the vehicle can be on its way to this rider while another one is already in it.
+
+| Part | The rider sees |
+| --- | --- |
+| Finding a driver | Where the search stands, "Ask drivers again" when nobody took it, and "Cancel this request" |
+| The driver is coming | First name, rating, number plate, the position on the map, the distance in a straight line, the pickup PIN, a chat |
+| The driver is here | The same, and how long the driver still waits |
+| On the trip | The way to the drop-off and the SOS. No cancel and no PIN any more |
+| Another driver is wanted | After a breakdown: what happens now, and until when |
+| Arrived | What to pay in cash, and stars for the driver and the co-riders |
+| Ended early | Why, and what it cost |
+
+Changes come over the live connection. While it is down, the page asks the API every few seconds.
+
+## Safety
+
+- The rider checks the number plate, gets in, and only then tells the PIN. The trip cannot start without it.
+- An SOS needs a press of 1 second. Letting go earlier sends nothing. It waits at most 3 seconds for the location, then it goes out without one.
+- An SOS from a ride names that ride. If the API says that it is not theirs, the SOS goes out without the ride: a wrong number must not stop a call for help.
+- The page says who was told and who was not, for example when there is no emergency contact.
+- A report of deep water uses the location of the phone and lives 3 hours. The name of the reporter is not shown. Three people confirm it (the reporter is the first), then bikes are no longer sent through it.
+
+## Forms
+
+Each form has its rules in a `forms.ts` file, written with Zod Mini and loaded when somebody uses the form. `src/lib/forms/use-form.ts` does the rest: a problem is shown beside its field, the button is off while the form is sent, and a refusal of the API is shown as it is.
+
+| Form | Rules | File |
 | --- | --- | --- |
-| Home | `/rider` | Choose pickup and drop-off, search places, and see saved places and flood alerts. |
-| Choose ride | `/rider/choose` | Compare Solo, Shared, and Women only options and confirm the fare. |
-| Finding driver | `/rider/ride/[id]` | Show the request while nearby checked drivers are being asked. |
-| Driver on the way | `/rider/ride/[id]` | Show arrival time, meeting point, trip PIN, driver, and vehicle plate. |
-| On trip | `/rider/ride/[id]` | Show progress, live trip sharing state, and the SOS action. |
-| Trip complete | `/rider/ride/[id]` | Show the cash fare, collect a star rating, and offer problem reporting. |
-| Rides going your way | `/rider/going-your-way` | Show shared rides that can reduce the rider fare without changing the drop-off. |
-| SOS hold | `/rider/sos` | Send an SOS after the rider keeps holding the button. |
-| Report flood | `/rider/report-flood` | Report a flooded road and how deep the water is. |
-| Safety | `/rider/safety` | Show emergency contact and safety preferences. |
-| Rider dashboard | `/rider/dashboard` | Show ride totals, spending, and monthly charts from ride history. |
-| Ops rides | `/ops/rides` | Search and filter rides for the support team. |
-| Ops ride details | `/ops/rides/[id]` | Show trip steps, fare, people, and problem state for one ride. |
+| Booking | Two different places, 0.5 to 100 km, a bike only for one person | `src/features/rider/forms.ts` |
+| Deep water | One of three depths. The depth and the place together have at most 120 letters | `src/features/flood/forms.ts` |
+| Rating | 1 to 5 stars, a comment of at most 500 letters | `src/features/trips/forms.ts` |
+| Emergency contact | A name and a phone number of Bangladesh | `src/features/identity/forms.ts` |
 
-The ride page is state-driven. The same route shows Finding driver, Driver on
-the way, On trip, or Trip complete according to the ride status returned by
-the backend. This keeps one stable address for a ride while its state changes.
+## Dashboard
 
-## Booking flow
+`aggregateRiderDashboard()` in `logic.ts` counts everything from `GET /rides/my`: at most the newest 500 rides, 50 in a call.
 
-1. The rider chooses pickup and drop-off on Home.
-2. Pickup and drop-off can be selected by searching for a place, tapping the
-   map, dragging a pin, swapping the two places, or using current location.
-3. Choose ride shows the route distance, estimated time, and the Solo, Shared,
-   and Women only fares.
-4. The fare shown before booking is the fare locked for the trip. The design
-   does not add surge pricing.
-5. Booking creates the ride through the backend. The frontend must not show a
-   driver, PIN, or completed state unless the backend returns that state.
-6. The rider checks the vehicle plate before giving the trip PIN to the
-   driver.
-7. Trip complete shows the amount to pay the driver and then asks for a
-   rating.
+- **Rides** counts every ride. A cancelled one counts too, but costs nothing.
+- **Spent** adds the locked fares of finished rides. **Average fare** divides that by their number.
+- Both charts show the last 6 months in the time of Dhaka. The same numbers are there as a table.
 
-## Shared rides
+## What the API cannot do yet
 
-Rides going your way lists shared rides travelling in a similar direction.
-Joining another rider can reduce the fare, but it must not change the rider's
-own drop-off. If a seat is taken before the join request is accepted, the
-backend conflict response must be shown to the rider instead of a false
-success message.
-
-## Safety behaviour
-
-- The trip PIN helps the rider confirm that the correct car has arrived.
-- Share trip lets a trusted person follow the ride.
-- SOS requires a deliberate press and hold. Letting go before the hold
-  finishes cancels the action.
-- Report flood asks where the water is and whether it is ankle deep, knee
-  deep, or the road is closed.
-- A flood report is shown on the map for two hours in the design. The backend
-  remains responsible for expiry, so old reports do not stay on Home forever.
-- The rider name is not shown with a flood report.
-
-## Forms and validation
-
-Rider forms use Zod schemas from `src/features/rider/schemas.ts`.
-
-- Booking validation rejects the same pickup and drop-off, trips that are too
-  short or too long, and shared bike rides.
-- Flood validation requires a road name and one of the three water levels.
-- Emergency contact validation requires a Bangladeshi mobile number in
-  international format, for example `+8801712345678`.
-- Rating validation accepts only whole star scores from 1 to 5.
-- Appeal validation requires a positive strike number and a clear reason.
-
-Validation errors belong beside the field that needs attention. Submit buttons
-stay disabled while a request is being sent so the same form is not submitted
-twice. Backend field errors and conflict responses must be shown as real
-errors; the frontend must not replace them with a success state.
-
-## Dashboard data
-
-The Rider dashboard reads the rider's own ride history. It does not use sample
-numbers.
-
-- Total rides counts every ride returned for the rider.
-- Completed rides counts finished rides.
-- Total spending adds locked fares from completed rides only.
-- Average fare divides total spending by completed rides.
-- Rides per month and Spending per month cover the last six months.
-- Cancelled rides do not add spending.
-
-The aggregation rules live in `src/features/rider/logic.ts` so they can be
-tested without rendering the page.
-
-## Ops rides
-
-Ops rides is for the support team. It lists rides with route, rider, driver,
-fare, and status. Search matches the loaded rides by ride number, route,
-rider, driver, status, vehicle, and shared or solo type. Filters separate live,
-completed, cancelled, and case-related work.
-
-Ops ride details shows:
-
-- the trip timeline from booking to drop-off;
-- the fare breakdown and legal limit;
-- rider and driver information;
-- whether a case has already been opened.
-
-The fare shown in Ops must match the fare locked at booking.
-
-## Backend connection notes
-
-Most ride data comes through the existing trips API. A small number of rider
-routes are isolated in `src/features/rider/api.ts` so the backend team can
-confirm or rename them in one place:
-
-- flood reports;
-- emergency contact;
-- safety summary;
-- problem reports;
-- strike appeals;
-- ride payment.
-
-Until those routes are confirmed against the running backend, their forms must
-surface the real API response. A failed request is shown as a failure, never
-as a saved report or saved contact.
-
-## Responsive layout
-
-The design boards are phone-shaped, but Bhorsha Ride is a website.
-
-- On laptop and desktop, pages use the full display width with a consistent
-  header, side padding, cards, buttons, and map-plus-panel layout where a map
-  is needed.
-- On mobile, content becomes one column and the rider bottom navigation is
-  shown on the pages where the design includes it.
-- Button position, heading style, card radius, and spacing stay consistent
-  from page to page so no screen looks unrelated to the others.
+- `GET /rides` filters by one status only. So the office has no search by name or place and no list "with a case". A ride is opened by its number.
+- There is no call to the driver and no shared link of a trip without an SOS.
+- One seat per booking: the booking takes no number of seats.
