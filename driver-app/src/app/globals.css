@@ -1524,7 +1524,7 @@ button.wide {
 
 .bars {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(var(--count), 1fr);
   gap: 8px;
 }
 
