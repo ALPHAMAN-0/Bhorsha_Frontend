@@ -154,7 +154,7 @@ onClick={() => setChip(value)}
             className={cn(
               'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
               chip === value
-                ? 'bg-[#07332f] text-white'
+                ? 'bg-[#0B7266] text-white'
                 : 'bg-white text-slate-600 ring-1 ring-emerald-950/10 ring-inset hover:bg-[#eef8f1] hover:text-[#10231b]',
             )}
           >
@@ -195,7 +195,7 @@ onClick={() => setChip(value)}
                     return (
                       <tr key={ride.id} className="hover:bg-[#eef8f1]/70">
                         <TD className="font-semibold whitespace-nowrap text-slate-900">
-                          <Link href={`/ops/rides/${ride.id}`} className="text-[#14532d] underline-offset-2 hover:underline">
+                          <Link href={`/ops/rides/${ride.id}`} className="text-[#0B7266] underline-offset-2 hover:underline">
                             #{ride.id}
                           </Link>
                         </TD>
