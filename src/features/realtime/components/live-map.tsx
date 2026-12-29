@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
 import { CITY_ZOOM, DHAKA_CENTER, STREET_ZOOM } from '@/features/geo/config';
+import { OSM_OPTIONS, OSM_TILES } from '@/features/geo/open-street-map';
 import type { Pin, PinKind } from '../live-view';
 import { PIN_PICTURE } from './pin-pictures';
 
@@ -74,7 +75,7 @@ export function LiveMap({
     if (!element) return;
     const map = L.map(element, { center: DHAKA_CENTER, zoom: CITY_ZOOM, zoomControl: false });
     L.control.zoom({ position: 'bottomright' }).addTo(map);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+    L.tileLayer(OSM_TILES, OSM_OPTIONS).addTo(map);
     map.on('click', () => latest.current.onChoose(null));
     const size = new ResizeObserver(() => map.invalidateSize());
     size.observe(element);

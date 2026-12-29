@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/feedback';
+import { expectMap } from '@/features/geo/open-street-map';
 
 /** Where a list will be: its chips, then its rows. Shown while the server reads the rows. */
 export function ListSkeleton({ rows = 5 }: { rows?: number }) {
@@ -15,6 +16,7 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
 
 /** The same, under a map (useListMap). */
 export function MapListSkeleton() {
+  expectMap();
   return (
     <>
       <Skeleton className="mb-6 h-64 w-full sm:h-88" />

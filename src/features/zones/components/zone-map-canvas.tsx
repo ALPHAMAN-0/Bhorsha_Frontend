@@ -3,6 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
+import { OSM_OPTIONS, OSM_TILES } from '@/features/geo/open-street-map';
 import { cn } from '@/lib/cn';
 import type { LatLng } from '@/lib/geo';
 import type { MapShape } from '../zones';
@@ -29,7 +30,7 @@ export function ZoneMapCanvas({ shapes, onPick }: { shapes: MapShape[]; onPick?:
     const element = box.current;
     if (!element) return;
     const created = L.map(element, { center: DHAKA, zoom: 12 });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(created);
+    L.tileLayer(OSM_TILES, OSM_OPTIONS).addTo(created);
     created.on('click', ({ latlng }) => pick.current?.({ lat: round6(latlng.lat), lng: round6(latlng.lng) }));
     const size = new ResizeObserver(() => created.invalidateSize());
     size.observe(element);
