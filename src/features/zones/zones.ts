@@ -4,41 +4,66 @@ import { fromTimeInput, toTimeInput } from '@/features/ops/dates';
 import { formatPoint } from '@/lib/format';
 import type { LatLng } from '@/lib/geo';
 import { oneOf, type ParamSource, positiveInt, toSearch } from '@/lib/query-params';
-import { CORNERS_MAX, type NewZoneRule, type StaffFloodReport, ZONE_KINDS, type ZoneKind, type ZoneRule, type ZoneRuleChange } from './types';
+import {
+  CORNERS_MAX,
+  type NewZoneRule,
+  RADIUS_MAX_M,
+  type StaffFloodReport,
+  ZONE_KINDS,
+  type ZoneKind,
+  type ZoneRule,
+  type ZoneRuleChange,
+} from './types';
 
 export const ZONE_PAGE_SIZE = 20;
 
 export const LIVE = ['yes', 'no'] as const;
 
-/** One page shows the zones or the flood reports, so they share the filters. */
 export interface ZoneFilters {
-  view: 'zones' | 'floods';
   page: number;
   live?: (typeof LIVE)[number];
-  /** Of zones only. */
   kind?: ZoneKind;
 }
 
-export function parseZoneFilters(params: ParamSource): ZoneFilters {
-  const view = params.get('view') === 'floods' ? 'floods' : 'zones';
-  return {
-    view,
-    page: positiveInt(params.get('page')) ?? 1,
-    live: oneOf(params.get('live'), LIVE),
-    kind: view === 'zones' ? oneOf(params.get('kind'), ZONE_KINDS) : undefined,
-  };
+export const parseZoneFilters = (params: ParamSource): ZoneFilters => ({
+  page: positiveInt(params.get('page')) ?? 1,
+  live: oneOf(params.get('live'), LIVE),
+  kind: oneOf(params.get('kind'), ZONE_KINDS),
+});
+
+export const zoneFiltersToSearch = ({ page, live, kind }: ZoneFilters): string => toSearch({ live, kind, page: page === 1 ? undefined : page });
+
+/** The query of GET /zone-rules. */
+export const zonesQuery = ({ page, live, kind }: ZoneFilters) => ({ page, limit: ZONE_PAGE_SIZE, active: live && live === 'yes', kind });
+
+export const FLOOD_LISTS = ['live', 'over', 'all'] as const;
+
+export interface FloodFilters {
+  page: number;
+  /** The page opens with the water that is there now. */
+  list: (typeof FLOOD_LISTS)[number];
 }
 
-export const zoneFiltersToSearch = ({ view, page, live, kind }: ZoneFilters): string =>
-  toSearch({ view: view === 'zones' ? undefined : view, live, kind, page: page === 1 ? undefined : page });
-
-/** The query of GET /zone-rules and GET /flood-reports. */
-export const zonesQuery = ({ page, live, kind }: ZoneFilters) => ({
-  page,
-  limit: ZONE_PAGE_SIZE,
-  active: live && live === 'yes',
-  kind,
+export const parseFloodFilters = (params: ParamSource): FloodFilters => ({
+  page: positiveInt(params.get('page')) ?? 1,
+  list: oneOf(params.get('list'), FLOOD_LISTS) ?? 'live',
 });
+
+export const floodFiltersToSearch = ({ page, list }: FloodFilters): string =>
+  toSearch({ list: list === 'live' ? undefined : list, page: page === 1 ? undefined : page });
+
+/** The query of GET /flood-reports. */
+export const floodsQuery = ({ page, list }: FloodFilters) => ({ page, limit: ZONE_PAGE_SIZE, active: list === 'all' ? undefined : list === 'live' });
+
+export type FloodState = 'CONFIRMED' | 'NEW' | 'LOOKS_FALSE' | 'ENDED' | 'REMOVED';
+
+/** The API counts the reporter as the first who says there is water, and confirms a report. The rest is for the eye. */
+export function floodState(report: Pick<StaffFloodReport, 'removed_at' | 'active' | 'confirmed' | 'confirms' | 'denials'>): FloodState {
+  if (report.removed_at) return 'REMOVED';
+  if (!report.active) return 'ENDED';
+  if (report.confirmed) return 'CONFIRMED';
+  return report.denials > report.confirms + 1 ? 'LOOKS_FALSE' : 'NEW';
+}
 
 export type ZoneState = 'IN_FORCE' | 'NOT_STARTED' | 'ENDED' | 'REMOVED';
 
@@ -126,26 +151,33 @@ export function draftArea(draft: Pick<ZoneDraft, 'shape' | 'points' | 'radius'>)
   return draft.shape === 'polygon' ? { corners: points } : { center: points[0], radiusM: Number(draft.radius) || 0 };
 }
 
-export type ZoneErrors = Partial<Record<'vehicles' | 'points' | 'ends', string>>;
-
-/** What the browser cannot check itself. The API checks everything again. */
-export function zoneErrors(draft: ZoneDraft, now = Date.now()): ZoneErrors {
-  const points = readPoints(draft.points);
-  const errors: ZoneErrors = {};
-  if (draft.vehicles.length === 0) errors.vehicles = 'Choose at least one vehicle type.';
-  if (!points) errors.points = 'Write each point as latitude, longitude. Example: 23.7806, 90.4070';
-  else if (draft.shape === 'circle' && points.length !== 1) errors.points = 'Choose one place, the centre.';
-  else if (draft.shape === 'polygon' && (points.length < 3 || points.length > CORNERS_MAX)) errors.points = `Choose 3 to ${CORNERS_MAX} corners.`;
-  if (draft.kind === 'DIRECTIVE' && !draft.ends) errors.ends = 'A directive needs an end.';
-  else if (draft.ends) errors.ends = endError(draft, now);
-  return Object.fromEntries(Object.entries(errors).filter(([, error]) => error));
+/** Why these points are no centre or no polygon, or undefined. */
+function pointsError({ shape, points: text }: Pick<ZoneDraft, 'shape' | 'points'>): string | undefined {
+  const points = readPoints(text);
+  if (!points) return 'Write each point as latitude, longitude. Example: 23.7806, 90.4070';
+  if (shape === 'circle') return points.length === 1 ? undefined : 'Choose one place, the centre';
+  return points.length < 3 || points.length > CORNERS_MAX ? `Choose 3 to ${CORNERS_MAX} corners` : undefined;
 }
 
 /** Why a zone cannot end then, or undefined. Without a start it starts now. */
 export function endError({ starts, ends }: Pick<ZoneDraft, 'starts' | 'ends'>, now = Date.now()): string | undefined {
   const end = Date.parse(fromTimeInput(ends));
-  if (starts && end <= Date.parse(fromTimeInput(starts))) return 'The end must be after the start.';
-  return end <= now ? 'The end must be in the future.' : undefined;
+  if (starts && end <= Date.parse(fromTimeInput(starts))) return 'The end must be after the start';
+  return end <= now ? 'The end must be in the future' : undefined;
+}
+
+/** What is wrong with a draft beyond its single fields (CreateZoneRuleDto and the service behind it). */
+export function zoneErrors(draft: ZoneDraft, now = Date.now()): Partial<Record<'points' | 'radius' | 'ends', string>> {
+  const radius = Number(draft.radius);
+  const errors = {
+    points: pointsError(draft),
+    radius:
+      draft.shape === 'circle' && !(/^\d+$/.test(draft.radius.trim()) && radius >= 1 && radius <= RADIUS_MAX_M)
+        ? `Type whole metres, 1 to ${RADIUS_MAX_M.toLocaleString('en-US')}`
+        : undefined,
+    ends: draft.ends ? endError(draft, now) : draft.kind === 'DIRECTIVE' ? 'A directive needs an end' : undefined,
+  };
+  return Object.fromEntries(Object.entries(errors).filter(([, error]) => error));
 }
 
 export function zoneInput(draft: ZoneDraft): NewZoneRule {

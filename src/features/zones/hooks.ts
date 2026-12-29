@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { changeZone, createZone, listFloodReports, listZones, removeFloodReport, removeZone } from './api';
 import type { ZoneRuleChange } from './types';
-import type { ZoneFilters } from './zones';
+import type { FloodFilters, ZoneFilters } from './zones';
 
 const ZONES = ['zone-rules'];
 const FLOODS = ['flood-reports', 'staff'];
@@ -10,7 +10,7 @@ export function useZones(filters: ZoneFilters) {
   return useQuery({ queryKey: [...ZONES, filters], queryFn: () => listZones(filters), placeholderData: keepPreviousData });
 }
 
-export function useFloodReports(filters: ZoneFilters) {
+export function useFloodReports(filters: FloodFilters) {
   return useQuery({ queryKey: [...FLOODS, filters], queryFn: () => listFloodReports(filters), placeholderData: keepPreviousData });
 }
 

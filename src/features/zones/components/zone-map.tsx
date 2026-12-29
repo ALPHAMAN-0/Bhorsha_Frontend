@@ -74,5 +74,5 @@ export function ZoneMap({ shapes, onPick, className }: { shapes: MapShape[]; onP
   }, [ready, shapes, picking]);
 
   // "isolate" keeps Leaflet's own layers below the page's header and menus.
-  return <div ref={box} className={cn('isolate w-full bg-slate-100', picking && '[&.leaflet-container]:cursor-crosshair', className)} />;
+  return <div ref={box} className={cn('isolate w-full bg-subtle', picking && '[&.leaflet-container]:cursor-crosshair', className)} />;
 }
