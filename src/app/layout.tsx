@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'Ride-hailing and seat sharing for Dhaka, with every fare capped at the BRTA legal ceiling.',
 };
 
-export const viewport: Viewport = { themeColor: '#14532d' };
+export const viewport: Viewport = { themeColor: '#0B7266' };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
