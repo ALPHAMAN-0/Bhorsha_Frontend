@@ -9,9 +9,8 @@ import { Field, Input } from '@/components/ui/field';
 import { ApiError } from '@/lib/api/errors';
 import { useForm } from '@/lib/forms/use-form';
 import { formatPhone } from '@/lib/phone';
-import { codeForm, MAX, signUpForm } from '../forms';
 import { useLogin, useRegister } from '../hooks';
-import type { RegisterInput } from '../types';
+import { MAX, type RegisterInput } from '../types';
 import { useTextedCode } from '../use-texted-code';
 import { CodeSentNote } from './code-sent-note';
 import { CodeField, PasswordField, PhoneField } from './fields';
@@ -30,8 +29,8 @@ export function RegisterForm({ role = 'RIDER' }: { role?: Details['role'] }) {
   const code = useTextedCode('SIGN_UP');
   /** The checked details, once a code is on its way. */
   const [details, setDetails] = useState<Details | null>(null);
-  const form = useForm(signUpForm[role], { fullName: '', phone: '', password: '', licenceNo: '' });
-  const codeStep = useForm(codeForm, { otp: '' });
+  const form = useForm(() => import('../forms').then((rules) => rules.signUpForm[role]), { fullName: '', phone: '', password: '', licenceNo: '' });
+  const codeStep = useForm(() => import('../forms').then((rules) => rules.codeForm), { otp: '' });
 
   const goBack = () => {
     setDetails(null);

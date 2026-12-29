@@ -16,9 +16,8 @@ import { firstName, formatDateTime } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
 import { formatPhone } from '@/lib/phone';
 import type { DriverDocuments } from '../documents';
-import { decideForm, REASON_MAX } from '../forms';
 import { driverRead, papersRead } from '../reads';
-import { VEHICLE_LABEL, VEHICLE_SEATS } from '../types';
+import { REASON_MAX, VEHICLE_LABEL, VEHICLE_SEATS } from '../types';
 import { DriverPapers } from './driver-papers';
 import { VERIFICATION_BADGE } from './ops-drivers';
 
@@ -106,7 +105,7 @@ function Details({ driver, papers }: { driver: DriverReview; papers: DriverDocum
 function Decide({ driver, papers }: { driver: DriverReview; papers: DriverDocuments | undefined }) {
   const verify = useVerifyDriver();
   const approved = driver.verification === 'VERIFIED';
-  const form = useForm(decideForm, { verification: approved ? 'REJECTED' : 'VERIFIED', rejectionReason: '' });
+  const form = useForm(() => import('../forms').then((rules) => rules.decideForm), { verification: approved ? 'REJECTED' : 'VERIFIED', rejectionReason: '' });
   const name = firstName(driver.user.fullName);
   const approving = form.values.verification === 'VERIFIED';
   const missing = papers ? papers.required - papers.approved : 0;

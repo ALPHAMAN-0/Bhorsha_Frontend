@@ -7,18 +7,16 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { formatTk } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
-import { refundableTk } from '../filters';
-import { overTheRest, REFUND_REASON_MAX, refundForm } from '../forms';
+import { overTheRest, refundableTk } from '../filters';
 import { useRefundPayment } from '../hooks';
-import type { Payment } from '../types';
+import { type Payment, REFUND_REASON_MAX } from '../types';
 
 /** Gives back all or part of a payment (Support and Admin). */
 export function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
   const refund = useRefundPayment(payment.id);
   // What is left when the dialog opens. If somebody else is quicker, the API says how much is left then.
   const [refundable] = useState(() => refundableTk(payment));
-  const [schema] = useState(() => refundForm(refundable));
-  const form = useForm(schema, { amountTk: String(refundable), reason: '', caseId: '' });
+  const form = useForm(() => import('../forms').then((rules) => rules.refundForm(refundable)), { amountTk: String(refundable), reason: '', caseId: '' });
   return (
     <Dialog
       open

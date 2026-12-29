@@ -6,7 +6,6 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Segmented } from '@/components/ui/field';
 import { PhoneField } from '@/features/identity/components/fields';
-import { contactForm, MAX, profileForm } from '@/features/identity/forms';
 import {
   useEmergencyContact,
   useGender,
@@ -16,7 +15,7 @@ import {
   useSession,
   useUpdateUser,
 } from '@/features/identity/hooks';
-import type { EmergencyContact, Gender, SessionUser } from '@/features/identity/types';
+import { type EmergencyContact, type Gender, MAX, type SessionUser } from '@/features/identity/types';
 import { formatDateTime } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
 import { formatPhone, localPhone } from '@/lib/phone';
@@ -59,7 +58,7 @@ export function Suspensions() {
 
 function DetailsForm({ user }: { user: SessionUser }) {
   const update = useUpdateUser(user.id);
-  const form = useForm(profileForm, { fullName: user.fullName, email: user.email ?? '' });
+  const form = useForm(() => import('@/features/identity/forms').then((rules) => rules.profileForm), { fullName: user.fullName, email: user.email ?? '' });
 
   return (
     <Card>
@@ -112,7 +111,7 @@ function Password() {
 function ContactForm({ contact }: { contact: EmergencyContact | null }) {
   const save = useSaveEmergencyContact();
   const remove = useSaveEmergencyContact();
-  const form = useForm(contactForm, { name: contact?.name ?? '', phone: localPhone(contact?.phone ?? ''), relation: contact?.relation ?? '' });
+  const form = useForm(() => import('@/features/identity/forms').then((rules) => rules.contactForm), { name: contact?.name ?? '', phone: localPhone(contact?.phone ?? ''), relation: contact?.relation ?? '' });
 
   return (
     <Card>

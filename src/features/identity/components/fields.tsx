@@ -4,7 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { type ComponentProps, useState } from 'react';
 import { Field, Input, useFieldProps } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
-import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/forms/fields';
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/forms/limits';
 import type { TextProps } from '@/lib/forms/use-form';
 import { localPhone } from '@/lib/phone';
 

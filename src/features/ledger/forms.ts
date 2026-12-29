@@ -1,13 +1,8 @@
 import * as z from 'zod/mini';
 import { DAY_MS, dhakaDay, validDay } from '@/features/ops/dates';
-import { ApiError } from '@/lib/api/errors';
 import { decimal, optional, reason, recordNumber, text } from '@/lib/forms/fields';
-import { about } from '@/lib/forms/refused-fields';
 import { formatTk } from '@/lib/format';
-
-export const REFUND_REASON_MAX = 300;
-export const PORTAL_NOTE_MAX = 200;
-export const REFUND_ID_MAX = 100;
+import { PORTAL_NOTE_MAX, REFUND_ID_MAX, REFUND_REASON_MAX } from './types';
 
 /** RefundPaymentDto, and what is left of this payment. */
 export const refundForm = (refundable: number) =>
@@ -16,12 +11,6 @@ export const refundForm = (refundable: number) =>
     reason: reason(3, REFUND_REASON_MAX),
     caseId: optional(recordNumber),
   });
-
-/** Somebody else refunded a part in the meantime: the API says in a 409 how much is left. */
-export const overTheRest = (refusal: unknown): unknown =>
-  refusal instanceof ApiError && refusal.status === 409 && refusal.message.startsWith('At most Tk ')
-    ? about(refusal, { amountTk: refusal.message })
-    : refusal;
 
 /** ResolveRefundDto: what the bKash merchant portal shows. */
 export const resolveForm = z.object({

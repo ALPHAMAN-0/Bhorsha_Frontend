@@ -6,7 +6,6 @@ import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { useForm } from '@/lib/forms/use-form';
 import { formatPhone, localPhone } from '@/lib/phone';
-import { newPasswordForm, phoneForm } from '../forms';
 import { useResetPassword, useSession } from '../hooks';
 import { useTextedCode } from '../use-texted-code';
 import { CodeSentNote } from './code-sent-note';
@@ -38,7 +37,7 @@ export function ResetPasswordForm() {
 type TextedCode = ReturnType<typeof useTextedCode>;
 
 function AskPhone({ phone = '', code, onSent }: { phone?: string; code: TextedCode; onSent: (phone: string) => void }) {
-  const form = useForm(phoneForm, { phone: localPhone(phone) });
+  const form = useForm(() => import('../forms').then((rules) => rules.phoneForm), { phone: localPhone(phone) });
   return (
     <AuthFrame bar="New password" title="Set a new password" description="We send a code to the phone of your account. A new password logs every device out.">
       <form
@@ -61,7 +60,7 @@ function AskPhone({ phone = '', code, onSent }: { phone?: string; code: TextedCo
 
 function NewPassword({ phone, code, onBack, onDone }: { phone: string; code: TextedCode; onBack: () => void; onDone: () => void }) {
   const reset = useResetPassword();
-  const form = useForm(newPasswordForm, { otp: '', newPassword: '' });
+  const form = useForm(() => import('../forms').then((rules) => rules.newPasswordForm), { otp: '', newPassword: '' });
   return (
     <AuthFrame bar="Check your number" onBack={onBack} title="Enter the 6-digit code" description={`We sent it by SMS to ${formatPhone(phone)}`}>
       <form

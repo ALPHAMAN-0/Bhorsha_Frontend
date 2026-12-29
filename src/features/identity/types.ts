@@ -21,6 +21,9 @@ export interface User {
   updatedAt: string;
 }
 
+/** The largest lengths of the DTOs. The inputs stop there. */
+export const MAX = { fullName: 100, email: 254, licenceNo: 30, contactName: 100, relation: 40 } as const;
+
 /** What a texted code is for (POST /auth/otp). */
 export type OtpPurpose = 'SIGN_UP' | 'PASSWORD_RESET';
 

@@ -8,7 +8,6 @@ import { Card, CardBody } from '@/components/ui/card';
 import { ChoiceCards, Field, FieldSet, Input, Segmented, Textarea } from '@/components/ui/field';
 import { useForm } from '@/lib/forms/use-form';
 import type { LatLng } from '@/lib/geo';
-import { zoneForm } from '../forms';
 import { useCreateZone } from '../hooks';
 import { RADIUS_MAX_M, ZONE_REASON_MAX } from '../types';
 import { addPoint, draftArea, EMPTY_DRAFT, type MapShape, zoneInput } from '../zones';
@@ -18,7 +17,7 @@ import { ZoneMap } from './zone-map';
 export function NewZone() {
   const router = useRouter();
   const create = useCreateZone();
-  const form = useForm(zoneForm, EMPTY_DRAFT);
+  const form = useForm(() => import('../forms').then((rules) => rules.zoneForm), EMPTY_DRAFT);
   const { kind, shape, points, radius } = form.values;
   const shapes = useMemo((): MapShape[] => {
     const area = draftArea({ shape, points, radius });

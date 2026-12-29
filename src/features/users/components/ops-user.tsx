@@ -7,9 +7,8 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Segmented, Select } from '@/components/ui/field';
-import { accountForm, MAX } from '@/features/identity/forms';
 import { useSession, useUpdateUser } from '@/features/identity/hooks';
-import { type User, userStatus } from '@/features/identity/types';
+import { MAX, type User, userStatus } from '@/features/identity/types';
 import { ConfirmDialog } from '@/features/ops/confirm-dialog';
 import { DAY_MS } from '@/features/ops/dates';
 import { useRead } from '@/lib/api/use-read';
@@ -71,7 +70,7 @@ export function UserSkeleton() {
 
 function Details({ user, myId }: { user: User; myId: number | undefined }) {
   const update = useUpdateUser(user.id);
-  const form = useForm(accountForm, { fullName: user.fullName, email: user.email ?? '', role: user.role });
+  const form = useForm(() => import('@/features/identity/forms').then((rules) => rules.accountForm), { fullName: user.fullName, email: user.email ?? '', role: user.role });
   const roles = assignableRoles(user, myId);
   const joinsStaff = user.role === 'RIDER' && form.values.role !== 'RIDER';
 

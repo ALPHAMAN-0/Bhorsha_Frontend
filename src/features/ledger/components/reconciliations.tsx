@@ -16,7 +16,6 @@ import { useRead } from '@/lib/api/use-read';
 import { formatDateTime } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
 import { mismatchMeaning } from '../filters';
-import { checkDayForm } from '../forms';
 import { useRunReconciliation } from '../hooks';
 import { reconciliationsRead } from '../reads';
 import type { Reconciliation } from '../types';
@@ -96,7 +95,7 @@ function RunResult({ run }: { run: Reconciliation }) {
 function CheckDay() {
   const check = useRunReconciliation();
   const [{ today, yesterday }] = useState(() => ({ today: dhakaDay(), yesterday: dhakaDay(Date.now() - DAY_MS) }));
-  const form = useForm(checkDayForm, { date: yesterday });
+  const form = useForm(() => import('../forms').then((rules) => rules.checkDayForm), { date: yesterday });
   const result = form.sent ? check.data : undefined;
   return (
     <CardBody className="space-y-3 border-b border-line">

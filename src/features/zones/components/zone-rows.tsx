@@ -11,7 +11,6 @@ import { ConfirmDialog } from '@/features/ops/confirm-dialog';
 import { UserRef } from '@/features/ops/user-ref';
 import { formatDateTime, humanize } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
-import { changeZoneForm } from '../forms';
 import { useChangeZone, useRemoveZone } from '../hooks';
 import { ZONE_REASON_MAX, type ZoneRule } from '../types';
 import { areaText, zoneChanges, zoneEdit, type ZoneState, zoneState } from '../zones';
@@ -81,8 +80,7 @@ export function ZoneRows({ zones, onShow }: { zones: ZoneRule[]; onShow: (id: nu
 
 function ChangeZone({ zone, onClose }: { zone: ZoneRule; onClose: () => void }) {
   const change = useChangeZone();
-  const [schema] = useState(() => changeZoneForm(zone));
-  const form = useForm(schema, zoneEdit(zone));
+  const form = useForm(() => import('../forms').then((rules) => rules.changeZoneForm(zone)), zoneEdit(zone));
   return (
     <Dialog
       open

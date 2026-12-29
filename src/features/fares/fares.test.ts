@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as z from 'zod/mini';
 import { ApiError } from '@/lib/api/errors';
 import { refusedFields } from '@/lib/forms/refused-fields';
-import { exampleRide, fareChanges, fareFiltersToSearch, parseFareFilters } from './fares';
-import { fareForm, overTheLimit } from './forms';
+import { exampleRide, fareChanges, fareFiltersToSearch, overTheLimit, parseFareFilters } from './fares';
+import { fareForm } from './forms';
 
 const rule = { baseTk: 30, perKmTk: 12, perMinTk: 0.5, shareDiscountPercent: 25, ceilingBaseTk: 40, ceilingPerKmTk: 18 };
 const typed = { baseTk: '30', perKmTk: '12', perMinTk: '0.5', shareDiscountPercent: '25' };

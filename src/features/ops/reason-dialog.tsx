@@ -1,12 +1,10 @@
 'use client';
 
-import { type ReactNode, useId, useState } from 'react';
-import * as z from 'zod/mini';
+import { type ReactNode, useId } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
-import { reason } from '@/lib/forms/fields';
 import { useForm } from '@/lib/forms/use-form';
 
 /** Asks for a reason before something is refused, taken away or removed. The lengths are those of the API. */
@@ -36,8 +34,7 @@ export function ReasonDialog({
   onSubmit: (reason: string) => void;
 }) {
   const id = useId();
-  const [schema] = useState(() => z.object({ reason: reason(minLength, maxLength) }));
-  const form = useForm(schema, { reason: '' });
+  const form = useForm(() => import('@/lib/forms/fields').then((rules) => rules.reasonForm(minLength, maxLength)), { reason: '' });
   return (
     <Dialog
       open

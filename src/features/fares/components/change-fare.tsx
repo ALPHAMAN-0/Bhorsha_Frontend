@@ -1,21 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/field';
 import { formatTk } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
-import { EXAMPLE_KM, exampleRide, fareChanges, fareName, firstKm } from '../fares';
-import { fareForm, overTheLimit } from '../forms';
+import { EXAMPLE_KM, exampleRide, fareChanges, fareName, firstKm, overTheLimit } from '../fares';
 import { useChangeFareRule } from '../hooks';
 import type { FareRule } from '../types';
 
 export function ChangeFare({ rule, onClose, onSaved }: { rule: FareRule; onClose: () => void; onSaved: () => void }) {
   const change = useChangeFareRule();
-  const schema = useMemo(() => fareForm(rule), [rule]);
-  const form = useForm(schema, {
+  const form = useForm(() => import('../forms').then((rules) => rules.fareForm(rule)), {
     baseTk: String(rule.baseTk),
     perKmTk: String(rule.perKmTk),
     shareDiscountPercent: String(rule.shareDiscountPercent),

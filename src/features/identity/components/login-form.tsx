@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { loggedOutReason } from '@/lib/api/keep-alive';
 import { useForm } from '@/lib/forms/use-form';
 import { localPhone } from '@/lib/phone';
-import { loginForm } from '../forms';
 import { useLogin } from '../hooks';
 import { PasswordField, PhoneField } from './fields';
 
@@ -40,7 +39,7 @@ function wantedPage(): string | null {
 export function LoginForm({ staff = false }: { staff?: boolean }) {
   const router = useRouter();
   const login = useLogin();
-  const form = useForm(loginForm, { phone: '', password: '' });
+  const form = useForm(() => import('../forms').then((rules) => rules.loginForm), { phone: '', password: '' });
   const demo = DEMO_ACCOUNTS.filter((account) => account.staff === staff);
 
   return (

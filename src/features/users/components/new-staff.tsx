@@ -7,8 +7,8 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { ChoiceCards, Field, FieldSet, Input } from '@/components/ui/field';
 import { PasswordField, PhoneField } from '@/features/identity/components/fields';
-import { MAX, staffForm } from '@/features/identity/forms';
 import { useCreateStaff } from '@/features/identity/hooks';
+import { MAX } from '@/features/identity/types';
 import { useForm } from '@/lib/forms/use-form';
 
 /** What each role may do in the API. The first three are for both. */
@@ -19,7 +19,7 @@ const ADMIN_ONLY = ['Approve drivers', 'Change fares', 'Add or close accounts'];
 export function NewStaff() {
   const router = useRouter();
   const create = useCreateStaff();
-  const form = useForm(staffForm, { fullName: '', phone: '', email: '', role: 'SUPPORT', password: '' });
+  const form = useForm(() => import('@/features/identity/forms').then((rules) => rules.staffForm), { fullName: '', phone: '', email: '', role: 'SUPPORT', password: '' });
   const admin = form.values.role === 'ADMIN';
 
   return (

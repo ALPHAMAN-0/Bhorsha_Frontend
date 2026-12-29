@@ -41,10 +41,10 @@ beforeEach(() => {
 });
 
 describe('the login', () => {
-  it('asks for both fields before it calls the API', () => {
+  it('asks for both fields before it calls the API', async () => {
     show(<LoginForm />);
     press('Log in');
-    expect(screen.getByLabelText('Phone number')).toHaveAccessibleDescription('Type a mobile number like 1712 345 678');
+    await describedAs('Phone number', 'Type a mobile number like 1712 345 678');
     expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Type your password');
     expect(api.login).not.toHaveBeenCalled();
   });
@@ -98,7 +98,7 @@ describe('sign-up', () => {
     api.login.mockResolvedValue({ user: { id: 40 }, home: '/rider' });
     show(<RegisterForm />);
     press('Send me a code');
-    expect(screen.getByLabelText('Full name')).toHaveAccessibleDescription('Type the full name');
+    await describedAs('Full name', 'Type the full name');
     expect(api.requestOtp).not.toHaveBeenCalled();
 
     fillIn();

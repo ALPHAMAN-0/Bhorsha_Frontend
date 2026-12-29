@@ -1,8 +1,14 @@
 'use client';
 
 import { type FormEvent, useRef, useState } from 'react';
-import { type $ZodIssue, type $ZodObject, type input, type output, safeParse } from 'zod/v4/core';
+import type { $ZodIssue, $ZodObject, input, output } from 'zod/v4/core';
+import { ApiError } from '../api/errors';
 import { refusedFields } from './refused-fields';
+
+/** A z.object, of Zod Mini or of the full Zod. */
+interface Rules extends $ZodObject {
+  safeParse: (values: unknown) => { success: true; data: unknown } | { success: false; error: { issues: readonly $ZodIssue[] } };
+}
 
 type Problems = Record<string, string>;
 type TextName<Values> = { [Name in keyof Values]-?: Values[Name] extends string ? Name : never }[keyof Values] & string;
@@ -17,7 +23,7 @@ export interface TextProps {
 /**
  * The shared way to make a form. A Zod schema checks it, with the same rules as the API:
  *
- *   const form = useForm(staffForm, { fullName: '', phone: '' });
+ *   const form = useForm(() => import('../forms').then((rules) => rules.staffForm), { fullName: '', phone: '' });
  *   <form {...form.sendTo((input) => create.mutateAsync(input))}>
  *     <ErrorAlert error={form.error} title="The account was not created" />
  *     <Field label="Full name" error={form.problem('fullName')}>
@@ -26,11 +32,14 @@ export interface TextProps {
  *     <Button type="submit" loading={form.busy}>Create account</Button>
  *   </form>
  *
- * Nothing is sent until every field passes. Then each problem shows beside its field, and the first
+ * The import() keeps Zod out of the page: its 20 kB are loaded when someone goes into the first field.
+ * So a component takes nothing else from a file with schemas. The largest lengths are in types.ts.
+ *
+ * Nothing is sent until every field passes. Until then each problem shows beside its field, and the first
  * wrong field gets the focus. What the API refuses (400 and 409) goes beside the field it is about;
  * anything else is in `error`. Typing takes the problem of a field away.
  */
-export function useForm<Schema extends $ZodObject>(schema: Schema, initial: input<Schema>) {
+export function useForm<Schema extends Rules>(rules: () => Promise<Schema>, initial: input<Schema>) {
   type Values = input<Schema>;
   type Name = keyof Values & string;
   const [values, setValues] = useState<Values>(initial);
@@ -55,18 +64,21 @@ export function useForm<Schema extends $ZodObject>(schema: Schema, initial: inpu
   async function submit(form: HTMLFormElement, send: (checked: output<Schema>) => unknown) {
     // A second press comes before the button is drawn as switched off.
     if (sending.current) return;
-    setError(null);
-    const checked = safeParse(schema, values);
-    if (!checked.success) {
-      show(firstProblems(checked.error.issues), form);
-      return;
-    }
-    setProblems({});
-    setSent(false);
     sending.current = true;
     setBusy(true);
+    setError(null);
     try {
-      await send(checked.data);
+      const schema = await rules().catch(() => {
+        throw new ApiError(0, 'NETWORK_ERROR', 'The form could not be checked. Look at your connection and try again.');
+      });
+      const checked = schema.safeParse(values);
+      if (!checked.success) {
+        show(firstProblems(checked.error.issues), form);
+        return;
+      }
+      setProblems({});
+      setSent(false);
+      await send(checked.data as output<Schema>);
       setSent(true);
     } catch (refusal) {
       const refused = refusedFields(refusal, Object.keys(initial));
@@ -93,6 +105,8 @@ export function useForm<Schema extends $ZodObject>(schema: Schema, initial: inpu
     sendTo: (send: (checked: output<Schema>) => unknown) => ({
       // Zod says what is wrong, beside the field. The browser's own bubbles stay away.
       noValidate: true,
+      // The browser keeps what it has loaded, so only the first field costs something. If it fails, the button tries again.
+      onFocus: () => void rules().catch(() => undefined),
       onSubmit: (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         void submit(event.currentTarget, send);

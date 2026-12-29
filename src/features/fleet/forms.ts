@@ -1,8 +1,7 @@
 import * as z from 'zod/mini';
+import { REASON_MAX } from './types';
 
 /** VerifyDriverDto: a refusal needs a reason of 1 to 1,000 letters. */
-export const REASON_MAX = 1000;
-
 export const decideForm = z
   .object({
     verification: z.enum(['VERIFIED', 'REJECTED'], 'Choose one'),

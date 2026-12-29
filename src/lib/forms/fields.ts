@@ -1,12 +1,13 @@
 import * as z from 'zod/mini';
 import { normalizePhone, PHONE_PATTERN } from '../phone';
+import { PASSWORD_MAX, PASSWORD_MIN } from './limits';
 
 /**
  * The fields that several forms share, with the limits of the API's DTOs. A form is a z.object of
  * these (see features/identity/forms.ts), used with useForm. The API still checks everything again.
  *
- * This is Zod Mini: the same schemas as Zod with functions in place of methods, and about a fifth of
- * its size in the browser. A schema made with the full Zod works in useForm too.
+ * This is Zod Mini: the same schemas as Zod, with functions in place of methods and less code for the
+ * browser. A schema made with the full Zod works in useForm too.
  */
 
 const tooLong = (max: number) => `Use at most ${max.toLocaleString('en')} letters`;
@@ -17,6 +18,9 @@ export const needed = (max: number, missing: string) => z.string().check(z.trim(
 /** A reason or a note that other people read, with the API's smallest and largest length. */
 export const reason = (min: number, max: number) =>
   z.string().check(z.trim(), z.minLength(min, min > 1 ? `Write at least ${min} letters` : 'Write a reason'), z.maxLength(max, tooLong(max)));
+
+/** A form with nothing but a reason. */
+export const reasonForm = (min: number, max: number) => z.object({ reason: reason(min, max) });
 
 /** An empty field is left out of the call. Anything typed has to pass. */
 export const optional = <Out>(field: z.ZodMiniType<Out, string>) =>
@@ -36,9 +40,6 @@ export const email = z.email('Type an email like name@example.com').check(z.toLo
 
 /** The code from the text message. */
 export const otp = z.string().check(z.regex(/^\d{6}$/, 'Type all 6 digits of the code'));
-
-export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 72;
 
 export const newPassword = z
   .string()

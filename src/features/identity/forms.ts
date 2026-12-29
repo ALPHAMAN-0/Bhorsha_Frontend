@@ -1,11 +1,10 @@
 import * as z from 'zod/mini';
-import { email, needed, newPassword, optional, otp, PASSWORD_MAX, phone, text } from '@/lib/forms/fields';
 import { ROLES } from '@/lib/auth/roles';
+import { email, needed, newPassword, optional, otp, phone, text } from '@/lib/forms/fields';
+import { PASSWORD_MAX } from '@/lib/forms/limits';
+import { MAX } from './types';
 
 /** The forms of the identity module, with the rules of its DTOs (bhorsha/src/modules/identity/dto). */
-
-/** The largest lengths. The inputs stop there too. */
-export const MAX = { fullName: 100, email: 254, licenceNo: 30, contactName: 100, relation: 40 } as const;
 
 const fullName = needed(MAX.fullName, 'Type the full name');
 

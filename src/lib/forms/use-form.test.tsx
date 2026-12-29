@@ -11,11 +11,12 @@ import { useForm } from './use-form';
 
 const send = vi.fn();
 const schema = z.object({ fullName: needed(100, 'Type the full name'), phone });
+const rules = vi.fn(() => Promise.resolve(schema));
 
 const noteSchema = fullZod.object({ note: fullZod.string().trim().min(1, 'Write a note first') });
 
 function NoteForm() {
-  const form = useForm(noteSchema, { note: '' });
+  const form = useForm(() => Promise.resolve(noteSchema), { note: '' });
   return (
     <form aria-label="Staff" {...form.sendTo(({ note }) => send(note.length))}>
       <Field label="Note" error={form.problem('note')}>
@@ -26,7 +27,7 @@ function NoteForm() {
 }
 
 function Form() {
-  const form = useForm(schema, { fullName: '', phone: '' });
+  const form = useForm(rules, { fullName: '', phone: '' });
   return (
     <form aria-label="Staff" {...form.sendTo(send)}>
       <ErrorAlert error={form.error} title="Not saved" />
@@ -45,26 +46,29 @@ function Form() {
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const submit = () => fireEvent.submit(screen.getByRole('form', { name: 'Staff' }));
+const describedAs = (label: string, text: string) => waitFor(() => expect(screen.getByLabelText(label)).toHaveAccessibleDescription(text));
 
 beforeEach(() => {
   vi.resetAllMocks();
+  rules.mockResolvedValue(schema);
 });
 
 describe('useForm', () => {
-  it('sends nothing until every field passes, and shows each problem beside its field', () => {
+  it('sends nothing until every field passes, and shows each problem beside its field', async () => {
     render(<Form />);
     type('Phone', '123');
     submit();
+    await describedAs('Full name', 'Type the full name');
     expect(send).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Full name')).toHaveAccessibleDescription('Type the full name');
     expect(screen.getByLabelText('Full name')).toBeInvalid();
     expect(screen.getByLabelText('Phone')).toHaveAccessibleDescription('Type a mobile number like 1712 345 678');
     expect(screen.getByLabelText('Full name')).toHaveFocus();
   });
 
-  it('takes a problem away while the field is typed in', () => {
+  it('takes a problem away while the field is typed in', async () => {
     render(<Form />);
     submit();
+    await describedAs('Full name', 'Type the full name');
     type('Full name', 'N');
     expect(screen.getByLabelText('Full name')).toHaveAccessibleDescription('As on the ID card');
     expect(screen.getByLabelText('Full name')).toBeValid();
@@ -79,7 +83,7 @@ describe('useForm', () => {
     type('Phone', '01712-345678');
     submit();
     submit();
-    expect(send).toHaveBeenCalledExactlyOnceWith({ fullName: 'Rana Das', phone: '+8801712345678' });
+    await waitFor(() => expect(send).toHaveBeenCalledExactlyOnceWith({ fullName: 'Rana Das', phone: '+8801712345678' }));
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     answer();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
@@ -101,9 +105,30 @@ describe('useForm', () => {
     expect(screen.getByLabelText('Phone')).toBeValid();
   });
 
-  it('takes a schema of the full Zod as well', () => {
+  it('takes a schema of the full Zod as well', async () => {
     render(<NoteForm />);
     submit();
-    expect(screen.getByLabelText('Note')).toHaveAccessibleDescription('Write a note first');
+    await describedAs('Note', 'Write a note first');
+  });
+
+  it('loads the rules when someone goes into a field, not with the page', () => {
+    render(<Form />);
+    expect(rules).not.toHaveBeenCalled();
+    fireEvent.focus(screen.getByLabelText('Phone'));
+    expect(rules).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the rules cannot be loaded, and tries again with the next press', async () => {
+    rules.mockRejectedValue(new Error('Failed to load chunk'));
+    render(<Form />);
+    type('Full name', 'Rana Das');
+    type('Phone', '01712345678');
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The form could not be checked. Look at your connection and try again.');
+    expect(send).not.toHaveBeenCalled();
+
+    rules.mockResolvedValue(schema);
+    submit();
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   });
 });

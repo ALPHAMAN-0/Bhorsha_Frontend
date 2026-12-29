@@ -14,9 +14,8 @@ import { useRole } from '@/features/identity/use-role';
 import { UserRef } from '@/features/ops/user-ref';
 import { formatDateTime, formatTk } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
-import { PORTAL_NOTE_MAX, REFUND_ID_MAX, resolveForm } from '../forms';
 import { useResolveRefund } from '../hooks';
-import type { Refund, RefundStatus } from '../types';
+import { PORTAL_NOTE_MAX, type Refund, REFUND_ID_MAX, type RefundStatus } from '../types';
 
 const STATUS: Record<RefundStatus, string> = { PENDING: 'Waiting for bKash', SUCCEEDED: 'Paid back', FAILED: 'Not paid back' };
 
@@ -86,7 +85,7 @@ export function Refunds({ refunds }: { refunds: Refund[] }) {
 /** For a refund that bKash never answered clearly: an Admin looks at the merchant portal and records what it shows. */
 function ResolveRefund({ refund, onClose }: { refund: Refund; onClose: () => void }) {
   const resolve = useResolveRefund();
-  const form = useForm(resolveForm, { status: 'SUCCEEDED', refundTrxId: '', note: '' });
+  const form = useForm(() => import('../forms').then((rules) => rules.resolveForm), { status: 'SUCCEEDED', refundTrxId: '', note: '' });
   return (
     <Dialog
       open
