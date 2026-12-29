@@ -26,6 +26,7 @@ The component diagram and the full table are in [C4 Level 3, Next.js Server](../
 | `src/app/api/session/route.ts` | `/api/session` (GET, POST, DELETE) | Who is logged in, login, logout |
 | `src/app/api/session/refresh/route.ts` | `/api/session/refresh` (POST) | Changes the refresh token for a new pair |
 | `src/app/api/realtime/ticket/route.ts` | `/api/realtime/ticket` (POST) | A one-time ticket for the live connection |
+| `src/app/api/awake/route.ts` | `/api/awake` (GET) | Wakes the API up, and says when it answers |
 | `src/app/api/v1/[...path]/route.ts` | `/api/v1/*` (GET, POST, PUT, PATCH, DELETE) | Gateway to the API, with the token added on the server |
 
 ## Level 2: the Browser App
@@ -117,6 +118,7 @@ The biggest folder is `trips`. Its main parts are:
 | Reading for a page | `src/lib/api/read.ts`, `src/lib/api/prefetch.tsx`, `src/lib/api/server-data.tsx`, `src/lib/api/use-read.ts` | What a page reads, on the server for the first view and in the browser after that ([ADR-0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md)) |
 | Forms | `src/lib/forms/use-form.ts`, `src/lib/forms/fields.ts`, `src/lib/forms/refused-fields.ts` | The state of a form, the common rules, and the refusals of the API beside their fields ([ADR-0015](../04-adr/0015-check-forms-with-zod-mini.md)) |
 | Login renewal | `src/lib/api/keep-alive.ts` | Renews the login before a call and after a 401, one tab at a time |
+| Wake-up | `src/lib/api/wake.ts`, `src/components/layout/server-starting.tsx` | Waits for an API that sleeps, says so, and makes the call again ([ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md)) |
 | Idempotency keys | `src/lib/api/idempotency.ts` | The key of an action until it has a clear answer |
 | API errors | `src/lib/api/errors.ts` | `ApiError` class and readable messages |
 | Backend calls | `src/lib/api/backend.ts` | Calls from the server to the API |

@@ -1,6 +1,6 @@
 # CI and CD for the Bhorsha web app: runs on every pull request and every push.
 # It must be green before a pull request is merged into main. On main, the last two jobs then
-# publish the image and deploy the web app to Vercel, each as soon as it is switched on.
+# publish the image (as soon as there is a Dockerfile) and deploy the web app to Vercel.
 # There are no secrets here: the build only needs a placeholder API origin, and Vercel can trust this
 # workflow on main by its identity (docs/02-arc42/07-deployment-view.md, "From main to the live site").
 name: CI
@@ -98,7 +98,7 @@ jobs:
     name: Deploy the web app to Vercel (main only)
     runs-on: ubuntu-latest
     needs: [web, driver-app]
-    # Skipped until the repository has the two variables, and Vercel the trust policy.
+    # Skipped where the repository has no variable VERCEL_ORG_ID, for example in a copy of it.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VERCEL_ORG_ID != ''
     permissions:
       contents: read

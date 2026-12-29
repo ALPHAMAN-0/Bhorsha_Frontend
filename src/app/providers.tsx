@@ -2,16 +2,17 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { ApiError } from '@/lib/api/errors';
+import { ApiError, SERVER_STARTING } from '@/lib/api/errors';
 
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 15_000,
-        // A 4xx answer will not change on retry; network and 5xx errors get two more tries.
+        // A 4xx answer will not change on retry; network and 5xx errors get two more tries. A call that
+        // waited for a sleeping API has been tried for minutes already (lib/api/wake.ts).
         retry: (failures, error) =>
-          !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 2,
+          !(error instanceof ApiError && ((error.status >= 400 && error.status < 500) || error.code === SERVER_STARTING)) && failures < 2,
       },
     },
   });

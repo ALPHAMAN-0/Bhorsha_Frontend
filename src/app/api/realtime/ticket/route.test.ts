@@ -118,7 +118,7 @@ describe('POST /api/realtime/ticket', () => {
 
   it('answers 502 for a failed answer that is not an envelope', async () => {
     cookieStore.value = token(600);
-    fetchMock.mockResolvedValue(new Response('<html>', { status: 503 }));
+    fetchMock.mockResolvedValue(new Response('<html>', { status: 502 }));
     expect((await post()).status).toBe(502);
   });
 });

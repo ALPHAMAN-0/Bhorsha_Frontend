@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
-import { callBackend, failure, unreachable } from '@/lib/api/backend';
+import { callBackend, failure, notAwake, starting, unreachable } from '@/lib/api/backend';
+import { SERVER_STARTING } from '@/lib/api/errors';
 import { parseProfile, USER_COOKIE } from '@/lib/auth/cookies';
 import { endSession, getRefreshToken, type SessionTokens, startSession } from '@/lib/auth/session';
 import { readClaims } from '@/lib/auth/token';
@@ -21,6 +22,11 @@ export async function POST(request: NextRequest) {
     return failure(401, 'UNAUTHORIZED', 'Log in to continue');
   }
 
+  // The token works once, and the API ends a login whose token comes again. While it sleeps, its host
+  // keeps every try and hands them all over at the end. So the token goes only to an API that answers.
+  const asleep = await notAwake(request, 5_000);
+  if (asleep) return asleep;
+
   const upstream = await callBackend(request, '/auth/refresh', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -29,16 +35,18 @@ export async function POST(request: NextRequest) {
   if (!upstream) return unreachable();
   const json = (await upstream.json().catch(() => null)) as
     | { success: true; data: SessionTokens }
-    | { success: false; error: { message: string } }
+    | { success: false; error: { code: string; message: string } }
     | null;
 
   if (upstream.status === 401) {
     await endSession();
     return failure(401, 'UNAUTHORIZED', json?.success === false ? json.error.message : 'Log in to continue');
   }
+  // Refused by the host after all: the token is unused, and the browser may send it again.
+  if (json?.success === false && json.error.code === SERVER_STARTING) return starting();
   const claims = json?.success ? readClaims(json.data.accessToken) : null;
   if (!upstream.ok || !json?.success || !claims) {
-    // Not an answer about the login (the API is starting, or too busy): the cookies stay for a retry.
+    // Not an answer about the login (the API is too busy, for example): the cookies stay for a retry.
     return failure(502, 'BAD_GATEWAY', 'Could not renew the login. Try again in a moment.');
   }
 

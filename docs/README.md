@@ -39,6 +39,7 @@ These files are the project's own. They are not part of this docs set, and they 
 
 | Generated | Commit | Scope |
 |-----------|--------|-------|
+| 2026-12-29 | `bb49a00` | Two changes only. The web app waits for a sleeping API: ADR-0016, a flow (arc42 §6.13), NFR-25 and QS-20. And a merge into `main` puts the web app online (arc42 §7, C4, NFR-24). |
 | 2026-12-29 | `30178c4` | The finished work of the branch `siam`. Rewrote the page of this part. Added the pages about rendering and speed and about the API, ADR-0014, ADR-0015, the hosting with its deployment after a merge (arc42 §7, C4), a flow (arc42 §6.12), FR-61, FR-62, NFR-23, NFR-24, QS-19 and R-39 to R-41. Closed R-14 and R-24. The rider, support and driver parts were not checked again. |
 | 2026-12-28 | `401b192` | The shared design of the v2 file: colours, fonts, components, the ops menu and the frame of the login pages. Updated the page of the `siam` part, R-35, FR-18, FR-60 and NFR-07. |
 | 2026-12-28 | `a1275ec` | The work of the branch `siam` only: shared design, sign-up, profile, ops menu, dashboard, live map, Admin pages, payments, dispatch and hosting. Added the page of this part, three flows (arc42 §6.9 to §6.11), the hosting table, FR-60, NFR-22 and R-35 to R-38. Corrected FR-45 and FR-54. |

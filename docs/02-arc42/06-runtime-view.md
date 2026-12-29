@@ -23,7 +23,7 @@ Notable points:
 
 - The route sends only `phone` and `password` to the API. Other fields are dropped (`src/app/api/session/route.ts`).
 - No token is in the answer to the browser. `bhorsha_token` and `bhorsha_refresh` are httpOnly cookies. `bhorsha_user` holds the name, phone, email and role. It is httpOnly too, but not signed (`src/lib/auth/session.ts`).
-- If the API cannot be reached, the route answers 502 with the code `BACKEND_UNREACHABLE`. If the API refuses the login, its status and its message are passed on.
+- If the API cannot be reached, the route answers 502 with the code `BACKEND_UNREACHABLE`. If the API sleeps, the browser waits and sends the login again ([6.13](#613-open-a-page-while-the-api-sleeps)). If the API refuses the login, its status and its message are passed on.
 - After the login the page opens the address that the user wanted, or the home of their role. Only a page of this site counts (`src/lib/auth/wanted-page.ts`), so a link to the login cannot lead to a copy of it on another site.
 - A logout (`DELETE /api/session`) ends the session at the API, then deletes the cookies. The cookies are deleted even if the API does not answer.
 
@@ -80,6 +80,7 @@ sequenceDiagram
     T1->>T1: take the Web Lock
     T2->>T2: wait for the Web Lock
     T1->>R: POST /api/session/refresh
+    R->>A: ask whether the API is awake
     R->>A: POST auth/refresh with the refresh token from the cookie
     alt API gives a new pair
         A-->>R: new access token and refresh token
@@ -95,6 +96,8 @@ sequenceDiagram
         T1->>T1: show an error, the user stays logged in
     end
 ```
+
+The route sends the refresh token only when the API is awake. Otherwise it answers 503 with `SERVER_STARTING`, and the token stays unused ([6.13](#613-open-a-page-while-the-api-sleeps)).
 
 The end time is in `localStorage`, so all tabs see it. It is a time, not a token (`src/lib/api/keep-alive.ts`). See [ADR-0009](../04-adr/0009-refresh-token-cookies-renewed-by-the-browser.md).
 
@@ -354,4 +357,45 @@ Notable points:
 - A link that Next.js loads ahead is a static file. It asks the API for nothing (`src/lib/api/prefetch.tsx`).
 - Not every page works this way. [Rendering and speed](../parts/rendering-and-speed.md#every-page-and-the-reason) has the list, with the reasons and the measurements. The decision is in [ADR-0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md).
 
-**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/prefetch.tsx`, `src/lib/api/keep-alive.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`, `src/features/identity/`, `src/features/fleet/`
+## 6.13 Open a page while the API sleeps
+
+The API sleeps after 15 minutes without a call. Until it is awake, its host answers in its place: it refuses a call, or holds it.
+
+```mermaid
+sequenceDiagram
+    participant B as "Browser App"
+    participant S as "Next.js Server"
+    participant H as "Host of the API"
+    participant A as "Bhorsha API"
+
+    B->>S: read the rides
+    S->>H: same call
+    H->>A: wake up, which takes about a minute
+    H-->>S: 503 or 429 without JSON
+    S-->>B: 503 SERVER_STARTING
+    B->>B: show that the server is starting
+    B->>H: one call without data, from the visitor's own address
+    loop until the API is awake, for 3 minutes at most
+        B->>S: GET /api/awake
+        S->>H: ask the API, wait 30 seconds at most
+        H-->>S: a refusal, or the answer of the API
+        S-->>B: 503 SERVER_STARTING, or 204 when it is awake
+    end
+    B->>S: read the rides again
+    S->>A: same call
+    A-->>S: data
+    S-->>B: data
+```
+
+Notable points:
+
+- `SERVER_STARTING` means that the API has not seen the call. So it can be sent again without a risk.
+- Reads, downloads, the login, the sign-up, the codes by SMS, the new password and the check of a payment wait like this (`whenAwake` in `src/lib/api/wake.ts`). Every other write is tried at once. When the host refuses it, the user reads why.
+- When a call has no answer after a second, the browser asks `/api/awake` as well, because the host may be holding the call. The message comes when that question takes longer than 3 seconds.
+- All calls of a page share one question, at most one every 5 seconds.
+- The one call from the visitor's own address is for a host that refuses the server of the web app with 429. That server shares its address with other apps, and the host does not wake the API up for a caller that asks too often.
+- When the API is down and not asleep, `/api/awake` answers 502. Nobody waits then, and the page shows the error.
+- The welcome page and the pages before the login wake the API up as soon as they open. So a part of the minute is over before the visitor has typed a password.
+- The decision and the other options are in [ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md).
+
+**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/prefetch.tsx`, `src/lib/api/keep-alive.ts`, `src/lib/api/wake.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`, `src/features/identity/`, `src/features/fleet/`

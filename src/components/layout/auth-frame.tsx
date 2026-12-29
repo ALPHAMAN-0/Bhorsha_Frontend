@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
+import { WakeApi } from './server-starting';
 
 const HOME = { title: 'Rides you can trust', text: 'Checked drivers, fair fares and help at one tap, all over Dhaka.' };
 /** The words of the staff page (O01). */
@@ -34,6 +35,7 @@ export function AuthFrame({
   const arrow = <ArrowLeft className="size-6" aria-hidden />;
   return (
     <div className="flex min-h-dvh bg-white lg:bg-page">
+      <WakeApi />
       <aside className="hidden w-4/9 shrink-0 flex-col bg-menu p-16 lg:flex">
         <Link href="/" prefetch={false} className="self-start" aria-label="Bhorsha Ride home">
           <Logo dark />

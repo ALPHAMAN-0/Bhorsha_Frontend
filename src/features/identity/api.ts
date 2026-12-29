@@ -1,6 +1,7 @@
 import { api } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { forgetToken, keepAlive, rememberToken, tryRenew } from '@/lib/api/keep-alive';
+import { whenAwake } from '@/lib/api/wake';
 import type {
   CreateStaffInput,
   DriverReview,
@@ -28,12 +29,15 @@ async function readSession(): Promise<SessionUser | null> {
   return json?.user ?? null;
 }
 
-export async function fetchSession(): Promise<SessionUser | null> {
-  await keepAlive();
-  return (await readSession()) ?? ((await tryRenew()) ? readSession() : null);
-}
+export const fetchSession = (): Promise<SessionUser | null> =>
+  whenAwake(async () => {
+    await keepAlive();
+    return (await readSession()) ?? ((await tryRenew()) ? readSession() : null);
+  });
 
-export async function login(input: LoginInput): Promise<{ user: SessionUser; home: string }> {
+export const login = (input: LoginInput) => whenAwake(() => sendLogin(input));
+
+async function sendLogin(input: LoginInput): Promise<{ user: SessionUser; home: string }> {
   const response = await fetch('/api/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -55,18 +59,20 @@ export async function login(input: LoginInput): Promise<{ user: SessionUser; hom
 
 export async function logout(): Promise<void> {
   // Ending the session at the API needs a token that still works; without one the cookies still go.
-  await keepAlive().catch(() => undefined);
+  await keepAlive(true).catch(() => undefined);
   await fetch('/api/session', { method: 'DELETE' });
   forgetToken();
 }
 
 // ---- Backend: auth, users and driver verification ----
 
+// The first call of a visitor often meets a sleeping API, so these wait for it like a login.
 /** Texts a 6-digit code to the phone (one a minute). */
-export const requestOtp = (phone: string, purpose: OtpPurpose) => api.post<OtpSent>('/auth/otp', { phone, purpose });
-export const register = (input: RegisterInput) => api.post<RegisteredUser>('/auth/register', input);
+export const requestOtp = (phone: string, purpose: OtpPurpose) => whenAwake(() => api.post<OtpSent>('/auth/otp', { phone, purpose }));
+export const register = (input: RegisterInput) => whenAwake(() => api.post<RegisteredUser>('/auth/register', input));
 /** Sets a new password; every device of the account is logged out. */
-export const resetPassword = (input: ResetPasswordInput) => api.post<{ message: string }>('/auth/password/reset', input);
+export const resetPassword = (input: ResetPasswordInput) =>
+  whenAwake(() => api.post<{ message: string }>('/auth/password/reset', input));
 
 export const saveEmergencyContact = (input: EmergencyContactInput) =>
   api.put<EmergencyContact>('/users/me/emergency-contact', input);

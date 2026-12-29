@@ -39,7 +39,7 @@ In short:
 
 On 2026-12-29 the pages were also used in a real browser against the real API: with every role, on a phone and on a wide screen, with wrong input, and with an API that refuses or does not answer. These checks are not in the repository.
 
-The requirements behind these pages are in the [traceability matrix](../05-rtm/README.md): FR-01 to FR-04, FR-08, FR-16, FR-18, FR-27, FR-41, FR-43, FR-45, FR-46, FR-51, FR-53, FR-54, FR-56 to FR-62 and NFR-22 to NFR-24.
+The requirements behind these pages are in the [traceability matrix](../05-rtm/README.md): FR-01 to FR-04, FR-08, FR-16, FR-18, FR-27, FR-41, FR-43, FR-45, FR-46, FR-51, FR-53, FR-54, FR-56 to FR-62 and NFR-22 to NFR-25.
 
 ## The shared design
 
@@ -167,7 +167,7 @@ What the server reads, and why, is in [Rendering and speed](rendering-and-speed.
 
 - On a phone the first screen is the one of the design: the map with a route, one sentence, "Create account" and "I already have an account". Below it are five promises, and at the foot the ways for drivers and staff.
 - A user who is logged in goes straight to their own area.
-- The map is a picture, made from the design. The page calls no API.
+- The map is a picture, made from the design. The page shows nothing from the API. It only wakes it up, because the login is the next step.
 - Code: `src/app/page.tsx`.
 
 ### R02 Sign up and R03 Enter code
@@ -185,6 +185,7 @@ What the server reads, and why, is in [Rendering and speed](rendering-and-speed.
 - `/login` is for riders and drivers, `/login/staff` for Support Officers and Admins. Both take every account, because the account decides where it leads: `/rider`, `/driver` or `/ops`. The flow is in [§6.1](../02-arc42/06-runtime-view.md#61-log-in).
 - After a login, the page goes back to the address that the user wanted, but only inside this site.
 - When a login was ended by the API, the page says why, for example because a driver logged in on another phone.
+- When the API sleeps, the page says that the server is starting. The login is sent by itself as soon as the API is awake ([§6.13](../02-arc42/06-runtime-view.md#613-open-a-page-while-the-api-sleeps)).
 - In development both pages offer the demo accounts of their roles. A production build shows them only when `NEXT_PUBLIC_DEMO_ACCOUNTS` is `true` ([R-16](../02-arc42/11-risks-and-technical-debt.md)).
 - Code: `src/features/identity/components/login-form.tsx`, `src/app/api/session/route.ts`, `src/lib/auth/roles.ts`.
 
@@ -272,7 +273,7 @@ What the server reads, and why, is in [Rendering and speed](rendering-and-speed.
 
 - **Docker.** `docker compose --profile app up -d --build` in the folder `bhorsha/` of Bhorsha_Backend starts the web app, the API and the database together. The Dockerfile of the API is there too. The web app gets its own Dockerfile from the part `numman`. Until then the compose file has a short one.
 - **Hosting.** The web app is on Vercel, the API on Render and the database on Neon, all in Singapore. The addresses, the settings and the limits are in [§7 Hosting](../02-arc42/07-deployment-view.md#hosting).
-- **Deployment.** After a merge into `main`, Render waits for all checks and then deploys the API. The workflow has the same for the web app, and is switched on with three commands. Until then the web app is deployed by hand ([§7 From main to the live site](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
+- **Deployment.** After a merge into `main`, Render waits for all checks and then deploys the API. The workflow does the same for the web app. The driver app and the support app are deployed by hand ([§7 From main to the live site](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
 - **Merging.** `main` is protected. A change needs a pull request, and only the owner of the repository can merge it. GitHub does not ask for a green CI before a merge ([R-36](../02-arc42/11-risks-and-technical-debt.md)), so look at the result before you merge.
 - The driver app is in this repository and in Bhorsha_Backend. The two copies are not the same ([R-37](../02-arc42/11-risks-and-technical-debt.md)).
 

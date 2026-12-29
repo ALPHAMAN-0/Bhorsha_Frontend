@@ -3,6 +3,7 @@ import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import welcomeMap from '@/assets/welcome-map.png';
 import { Logo } from '@/components/layout/logo';
+import { WakeApi } from '@/components/layout/server-starting';
 import { ButtonLink } from '@/components/ui/button';
 
 const PROMISES = [
@@ -56,6 +57,7 @@ const FOOT_LINK = 'rounded-md font-semibold text-brand hover:text-brand-dark foc
 export default function WelcomePage() {
   return (
     <div className="bg-white">
+      <WakeApi quiet />
       <main>
         <section className="flex min-h-svh flex-col lg:grid lg:min-h-[min(100svh,56rem)] lg:grid-cols-[5fr_6fr]">
           <div className="relative min-h-56 flex-1 lg:order-last">
