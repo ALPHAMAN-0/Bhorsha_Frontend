@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/feedback';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { TextLink } from '@/components/ui/text-link';
 import { FilterChips, FilterNumber, ListState, Toolbar } from '@/features/ops/list';
+import { useNow } from '@/features/ops/use-now';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { ApiError } from '@/lib/api/errors';
 import { formatDateTime, formatRelative, humanize } from '@/lib/format';
@@ -66,6 +67,7 @@ function Driver({ offer }: { offer: DispatchAttempt }) {
 }
 
 function Offers({ offers }: { offers: DispatchAttempt[] }) {
+  const now = useNow(15_000);
   return (
     <Table>
       <THead>
@@ -94,7 +96,7 @@ function Offers({ offers }: { offers: DispatchAttempt[] }) {
             <TD>
               {offer.round}.{offer.sequence} <span className="text-muted">{humanize(offer.mode)}</span>
             </TD>
-            <TD>{formatRelative(offer.offeredAt)}</TD>
+            <TD>{now ? formatRelative(offer.offeredAt, now) : ''}</TD>
             <TD>{formatDistanceM(offer.distanceM)}</TD>
             <TD>{formatSeconds(offer.etaSeconds)}</TD>
             <TD>{formatSeconds(responseSeconds(offer))}</TD>
