@@ -61,8 +61,8 @@ describe('rider Zod schemas', () => {
   });
 
   it('validates flood, emergency contact, report, rating and appeal forms', () => {
-    expect(floodReportSchema.safeParse({ road: 'Kemal Ataturk Avenue', waterLevel: 'KNEE_DEEP' }).success).toBe(true);
-    expect(floodReportSchema.safeParse({ road: 'No', waterLevel: 'KNEE_DEEP' }).success).toBe(false);
+    expect(floodReportSchema.safeParse({ road: 'Kemal Ataturk Avenue', waterLevel: 'KNEE_DEEP', lat: 23.79, lng: 90.41 }).success).toBe(true);
+    expect(floodReportSchema.safeParse({ road: 'No', waterLevel: 'KNEE_DEEP', lat: 23.79, lng: 90.41 }).success).toBe(false);
     expect(emergencyContactSchema.safeParse({ name: 'Salma Jahan', phone: '+8801712345678' }).success).toBe(true);
     expect(emergencyContactSchema.safeParse({ name: 'Salma Jahan', phone: '01712345678' }).success).toBe(false);
     expect(reportProblemSchema.safeParse({ category: 'EXTRA_MONEY', rideId: 37 }).success).toBe(true);
