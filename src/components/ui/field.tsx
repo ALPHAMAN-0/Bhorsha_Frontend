@@ -17,7 +17,7 @@ export function Field({
 }) {
   return (
     <label className={cn('block space-y-1.5', className)}>
-      <span className="block text-sm font-medium text-slate-700">{label}</span>
+      <span className="block text-sm font-semibold text-[#10231b]">{label}</span>
       {children}
       {error ? (
         <span className="block text-xs text-rose-600">{error}</span>
@@ -29,16 +29,16 @@ export function Field({
 }
 
 const CONTROL =
-  'block w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-xs ' +
-  'placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 focus:outline-none ' +
+  'block w-full rounded-xl border border-emerald-950/15 bg-white px-3 text-sm text-slate-900 shadow-xs ' +
+  'placeholder:text-slate-400 focus:border-[#14532d] focus:ring-2 focus:ring-[#14532d]/15 focus:outline-none ' +
   'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-invalid:border-rose-500';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(CONTROL, 'h-10', className)} {...props} />;
+  return <input className={cn(CONTROL, 'h-11', className)} {...props} />;
 }
 
 export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cn(CONTROL, 'h-10 pr-8', className)} {...props} />;
+  return <select className={cn(CONTROL, 'h-11 pr-8', className)} {...props} />;
 }
 
 export function Textarea({ className, rows = 3, ...props }: ComponentProps<'textarea'>) {
@@ -63,10 +63,10 @@ export function Segmented<T extends string>({
         <label
           key={option.value}
           className={cn(
-            'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-700',
+            'flex cursor-pointer items-center gap-2 h-11 rounded-xl border px-3 text-sm font-medium transition-colors',
+            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#14532d]',
             value === option.value
-              ? 'border-teal-700 bg-teal-50 text-teal-900'
+              ? 'border-[#14532d] bg-[#dcf2e3] text-[#10231b]'
               : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
             option.disabled && 'cursor-not-allowed opacity-50',
           )}
