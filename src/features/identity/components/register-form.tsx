@@ -32,6 +32,8 @@ export function RegisterForm({ role = 'RIDER' }: { role?: Details['role'] }) {
   const form = useForm(() => import('../forms').then((rules) => rules.signUpForm[role]), { fullName: '', phone: '', password: '', licenceNo: '' });
   const codeStep = useForm(() => import('../forms').then((rules) => rules.codeForm), { otp: '' });
 
+  const wait = code.secondsFor(form.values.phone);
+
   const goBack = () => {
     setDetails(null);
     codeStep.reset();
@@ -95,8 +97,8 @@ export function RegisterForm({ role = 'RIDER' }: { role?: Details['role'] }) {
           </Field>
         )}
         <PasswordField required isNew {...form.text('password')} error={form.problem('password')} />
-        <Button type="submit" size="lg" className="w-full" loading={form.busy} disabled={code.waitSeconds > 0}>
-          {code.waitSeconds > 0 ? `Send me a code in ${code.waitSeconds} s` : 'Send me a code'}
+        <Button type="submit" size="lg" className="w-full" loading={form.busy} disabled={wait > 0}>
+          {wait > 0 ? `Send me a code in ${wait} s` : 'Send me a code'}
         </Button>
       </form>
       <AuthSwitch question="Already have an account?" href="/login" action="Log in" />

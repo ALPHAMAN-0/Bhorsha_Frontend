@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { AuthFrame, AuthSwitch } from '@/components/layout/auth-frame';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
-import { Button, ButtonLink } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { useForm } from '@/lib/forms/use-form';
 import { formatPhone, localPhone } from '@/lib/phone';
-import { useResetPassword, useSession } from '../hooks';
+import { useLogout, useResetPassword, useSession } from '../hooks';
 import { useTextedCode } from '../use-texted-code';
 import { CodeSentNote } from './code-sent-note';
 import { CodeField, PasswordField, PhoneField } from './fields';
@@ -19,25 +19,30 @@ export function ResetPasswordForm() {
   const [phone, setPhone] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  if (done) {
-    return (
-      <AuthFrame bar="New password" title="Password changed">
-        <Alert tone="success">Every device was logged out. Log in with your new password.</Alert>
-        <ButtonLink href="/login" size="lg" className="w-full">
-          Log in
-        </ButtonLink>
-      </AuthFrame>
-    );
-  }
+  if (done) return <PasswordChanged />;
   if (phone) return <NewPassword phone={phone} code={code} onBack={() => setPhone(null)} onDone={() => setDone(true)} />;
   // The key: a user who is logged in finds their own number here.
   return <AskPhone key={user?.phone} phone={user?.phone} code={code} onSent={setPhone} />;
+}
+
+function PasswordChanged() {
+  // The API has ended every login. This browser forgets its own the way a logout does.
+  const logout = useLogout();
+  return (
+    <AuthFrame bar="New password" title="Password changed">
+      <Alert tone="success">Every device was logged out. Log in with your new password.</Alert>
+      <Button size="lg" className="w-full" loading={logout.isPending} onClick={() => logout.mutate()}>
+        Log in
+      </Button>
+    </AuthFrame>
+  );
 }
 
 type TextedCode = ReturnType<typeof useTextedCode>;
 
 function AskPhone({ phone = '', code, onSent }: { phone?: string; code: TextedCode; onSent: (phone: string) => void }) {
   const form = useForm(() => import('../forms').then((rules) => rules.phoneForm), { phone: localPhone(phone) });
+  const wait = code.secondsFor(form.values.phone);
   return (
     <AuthFrame bar="New password" title="Set a new password" description="We send a code to the phone of your account. A new password logs every device out.">
       <form
@@ -49,8 +54,8 @@ function AskPhone({ phone = '', code, onSent }: { phone?: string; code: TextedCo
       >
         <ErrorAlert error={form.error} title="The code was not sent" />
         <PhoneField required autoComplete="username" hint="We will send a 6-digit code by SMS" {...form.text('phone')} error={form.problem('phone')} />
-        <Button type="submit" size="lg" className="w-full" loading={form.busy} disabled={code.waitSeconds > 0}>
-          {code.waitSeconds > 0 ? `Send me a code in ${code.waitSeconds} s` : 'Send me a code'}
+        <Button type="submit" size="lg" className="w-full" loading={form.busy} disabled={wait > 0}>
+          {wait > 0 ? `Send me a code in ${wait} s` : 'Send me a code'}
         </Button>
       </form>
       <AuthSwitch question="Remember it after all?" href="/login" action="Log in" />

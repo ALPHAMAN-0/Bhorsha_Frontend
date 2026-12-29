@@ -4,9 +4,10 @@ import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
 
-const { replace, api, address } = vi.hoisted(() => ({
+const { replace, leaveFor, api, address } = vi.hoisted(() => ({
   replace: vi.fn(),
-  api: { login: vi.fn(), register: vi.fn(), requestOtp: vi.fn(), resetPassword: vi.fn(), fetchSession: vi.fn() },
+  leaveFor: vi.fn(),
+  api: { login: vi.fn(), register: vi.fn(), requestOtp: vi.fn(), resetPassword: vi.fn(), fetchSession: vi.fn(), logout: vi.fn() },
   address: { search: '' },
 }));
 
@@ -15,6 +16,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(address.search),
 }));
 vi.mock('./api', () => api);
+vi.mock('@/lib/api/client', () => ({ leaveFor }));
 
 import { LoginForm } from './components/login-form';
 import { RegisterForm } from './components/register-form';
@@ -62,7 +64,7 @@ describe('the login', () => {
   it.each([
     ['?next=%2Fops%2Fcases%2F7', '/ops/cases/7'],
     ['?next=https%3A%2F%2Fevil.example', '/ops'],
-    ['?next=%2F%5Cevil.example', '/ops'],
+    ['?next=%2F%09%2Fevil.example', '/ops'],
   ])('goes back to the page that was asked for, but only on this site: %s', async (search, target) => {
     goTo(search);
     api.login.mockResolvedValue({ user: { id: 1 }, home: '/ops' });
@@ -155,6 +157,11 @@ describe('sign-up', () => {
     press('Send me a code');
     expect(await screen.findByRole('alert')).toHaveTextContent('Wait before asking for a new code');
     expect(screen.getByRole('button', { name: /Send me a code in 4\d s/ })).toBeDisabled();
+    // The wait is for that number. A typing mistake does not cost a minute.
+    type('Phone number', '1812 345 678');
+    expect(screen.getByRole('button', { name: 'Send me a code' })).toBeEnabled();
+    type('Phone number', '01712-345678');
+    expect(screen.getByRole('button', { name: /Send me a code in 4\d s/ })).toBeDisabled();
   });
 });
 
@@ -174,5 +181,10 @@ describe('a new password', () => {
     press('Save the new password');
     expect(await screen.findByText('Password changed')).toBeInTheDocument();
     expect(api.resetPassword.mock.calls[0][0]).toEqual({ phone: '+8801711000003', otp: '482159', newPassword: 'longer secret' });
+
+    // The cookies of the ended login go first: with them, the login page would send the user on to their home.
+    press('Log in');
+    await waitFor(() => expect(leaveFor).toHaveBeenCalledWith('/login'));
+    expect(api.logout).toHaveBeenCalledOnce();
   });
 });

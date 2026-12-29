@@ -8,11 +8,12 @@ const LINK = 'rounded-md px-2 py-1 font-semibold text-brand hover:text-brand-dar
 
 /** Under the boxes of the code: the wait for a new one, and the way back to a wrong number. */
 export function CodeSentNote({ code, phone, onChangePhone }: { code: ReturnType<typeof useTextedCode>; phone: string; onChangePhone: () => void }) {
+  const wait = code.secondsFor(phone);
   return (
     <div className="space-y-2 text-center text-sm">
       <ErrorAlert error={code.error} title="The code was not sent" className="text-left" />
-      {code.waitSeconds > 0 ? (
-        <p className="py-1 font-medium text-muted">Send again in {clock(code.waitSeconds)}</p>
+      {wait > 0 ? (
+        <p className="py-1 font-medium text-muted">Send again in {clock(wait)}</p>
       ) : (
         <p>
           <button type="button" className={LINK} disabled={code.isSending} onClick={() => code.sendAgain(phone)}>
