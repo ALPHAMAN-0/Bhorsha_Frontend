@@ -1,5 +1,7 @@
 import { KeyRound, Scale, ShieldCheck, Siren, Users } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
+import welcomeMap from '@/assets/welcome-map.png';
 import { Logo } from '@/components/layout/logo';
 import { ButtonLink } from '@/components/ui/button';
 
@@ -31,86 +33,68 @@ const PROMISES = [
   },
 ];
 
-/** The public landing page. Signed-in users never see it: proxy.ts sends them to their own area. */
-export default function LandingPage() {
-  return (
-    <div className="min-h-dvh bg-white">
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Logo />
-        <nav className="flex items-center gap-2">
-          <ButtonLink href="/login" variant="ghost" size="sm">
-            Log in
-          </ButtonLink>
-          <ButtonLink href="/register" size="sm">
-            Sign up
-          </ButtonLink>
-        </nav>
-      </header>
+const FOOT_LINK = 'rounded-md font-semibold text-brand hover:text-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
+/**
+ * The welcome page (R01). On a phone the first screen is the one of the design: the map with a sheet
+ * over it. Logged-in users never see it: proxy.ts sends them to their own area.
+ */
+export default function WelcomePage() {
+  return (
+    <div className="bg-white">
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-16 md:grid-cols-[1.2fr_1fr] md:pt-20">
-          <div className="space-y-6">
-            <p className="inline-flex rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-200">
-              ভরসা means trust
+        <section className="flex min-h-svh flex-col lg:grid lg:min-h-[min(100svh,56rem)] lg:grid-cols-[5fr_6fr]">
+          <div className="relative min-h-56 flex-1 lg:order-last">
+            {/* The largest thing on the screen: loaded first, in a size that fits. */}
+            <Image src={welcomeMap} alt="A map of Dhaka with a ride on its way from Banani Lake to Gulshan 2" fill preload sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
+          </div>
+
+          <div className="relative -mt-6 flex flex-col rounded-t-3xl bg-white px-6 pt-8 pb-10 shadow-sheet lg:mt-0 lg:justify-center lg:rounded-none lg:px-16 lg:shadow-none">
+            <span className="absolute top-2.5 left-1/2 h-1.25 w-10 -translate-x-1/2 rounded-full bg-edge lg:hidden" aria-hidden />
+            <Logo className="lg:absolute lg:top-10" />
+            <h1 className="mt-5 text-2xl font-bold text-ink lg:mt-0 lg:text-5xl lg:leading-14 lg:font-extrabold">Rides you can trust</h1>
+            <p className="mt-2 max-w-104 text-base text-muted lg:mt-4 lg:text-xl lg:leading-8">
+              Checked drivers, fair fares and help at one tap, all over Dhaka.
             </p>
-            <h1 className="text-4xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-5xl">
-              Fair rides across Dhaka, at a price you know before you go.
-            </h1>
-            <p className="max-w-xl text-lg text-slate-600">
-              Book a bike, car or CNG, share a seat with someone going your way, and pay a fare that can never
-              exceed the legal ceiling.
-            </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="mt-6 grid gap-2 sm:max-w-104 lg:mt-8">
               <ButtonLink href="/register" size="lg">
-                Book your first ride
+                Create account
               </ButtonLink>
-              <ButtonLink href="/register?role=DRIVER" variant="secondary" size="lg">
-                Drive with Bhorsha
+              <ButtonLink href="/login" size="lg" variant="ghost">
+                I already have an account
               </ButtonLink>
             </div>
           </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
-            <p className="text-sm font-medium text-slate-500">Dhanmondi 27 → Gulshan 1 · Car · 5.5 km</p>
-            <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-slate-600">Your fare, locked at booking</dt>
-                <dd className="font-semibold text-slate-900">Tk 158.50</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-600">BRTA legal ceiling</dt>
-                <dd className="text-slate-900">Tk 204</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-600">If you share the car</dt>
-                <dd className="text-emerald-700">Tk 118.88 (25% off)</dd>
-              </div>
-            </dl>
-            <p className="mt-6 rounded-lg bg-white p-3 text-sm text-slate-600 ring-1 ring-slate-200">
-              Your pickup PIN <span className="ml-2 font-mono text-lg font-semibold tracking-[0.3em] text-teal-800">4821</span>
-            </p>
-            <p className="mt-3 text-xs text-muted">Example figures from the default car prices, outside rush hour.</p>
-          </div>
         </section>
 
-        <section className="border-t border-slate-100 bg-slate-50">
-          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-14 sm:grid-cols-2 lg:grid-cols-3">
-            {PROMISES.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="space-y-2">
-                <Icon className="size-6 text-teal-700" aria-hidden />
-                <h2 className="font-semibold text-slate-900">{title}</h2>
-                <p className="text-sm text-slate-600">{text}</p>
-              </div>
-            ))}
+        <section className="border-t border-line bg-page" aria-labelledby="promises">
+          <div className="mx-auto max-w-6xl px-6 py-14">
+            <h2 id="promises" className="text-2xl font-bold text-ink">
+              What you can count on
+            </h2>
+            <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {PROMISES.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="space-y-2">
+                  <Icon className="size-6 text-brand" aria-hidden />
+                  <h3 className="text-card font-semibold text-ink">{title}</h3>
+                  <p className="text-body text-muted">{text}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-8 text-sm text-slate-500">
-        <span>Bhorsha · Fair ride-hailing and ride-sharing for Dhaka</span>
-        <Link href="/login" className="hover:text-slate-900">
-          Staff login
-        </Link>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-6 py-8 text-sm text-muted">
+          <p className="mr-auto">Bhorsha Ride. Bhorsha (ভরসা) means trust.</p>
+          <Link href="/register/driver" className={FOOT_LINK}>
+            Drive with Bhorsha Ride
+          </Link>
+          <Link href="/login/staff" className={FOOT_LINK}>
+            Staff sign in
+          </Link>
+        </div>
       </footer>
     </div>
   );

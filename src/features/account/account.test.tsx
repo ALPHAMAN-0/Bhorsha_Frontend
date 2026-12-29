@@ -146,7 +146,7 @@ describe('emergency contact', () => {
     fireEvent.change(screen.getByLabelText(/Their name/), { target: { value: 'Ayesha' } });
     fireEvent.change(screen.getByLabelText(/Their phone number/), { target: { value: '12345' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save contact' }));
-    expect(await screen.findByText(/Enter a Bangladeshi mobile number/)).toBeInTheDocument();
+    expect(await screen.findByText(/Type a mobile number like/)).toBeInTheDocument();
     expect(saveEmergencyContact).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Their phone number/), { target: { value: '01812 345678' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save contact' }));

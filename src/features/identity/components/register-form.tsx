@@ -1,144 +1,111 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { AuthFrame, AuthSwitch } from '@/components/layout/auth-frame';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Segmented } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
 import { ApiError } from '@/lib/api/errors';
-import { isPhone, normalizePhone } from '@/lib/phone';
+import { useForm } from '@/lib/forms/use-form';
+import { formatPhone } from '@/lib/phone';
+import { codeForm, MAX, signUpForm } from '../forms';
 import { useLogin, useRegister } from '../hooks';
 import type { RegisterInput } from '../types';
 import { useTextedCode } from '../use-texted-code';
 import { CodeSentNote } from './code-sent-note';
 import { CodeField, PasswordField, PhoneField } from './fields';
 
+type Details = Omit<RegisterInput, 'otp'>;
+
 /**
- * Sign-up in two steps: the details, then the code texted to the phone. The account is made only
- * with the right code, and the new user is logged in at once.
+ * Sign-up in two steps: the details (R02), then the code texted to the phone (R03). The account is
+ * made only with the right code, and the new user is logged in at once.
  */
-export function RegisterForm() {
+export function RegisterForm({ role = 'RIDER' }: { role?: Details['role'] }) {
+  const driver = role === 'DRIVER';
   const router = useRouter();
-  const wantsToDrive = useSearchParams().get('role') === 'DRIVER';
   const register = useRegister();
   const login = useLogin();
   const code = useTextedCode('SIGN_UP');
+  /** The checked details, once a code is on its way. */
+  const [details, setDetails] = useState<Details | null>(null);
+  const form = useForm(signUpForm[role], { fullName: '', phone: '', password: '', licenceNo: '' });
+  const codeStep = useForm(codeForm, { otp: '' });
 
-  const [step, setStep] = useState<'details' | 'code'>('details');
-  const [role, setRole] = useState<RegisterInput['role']>(wantsToDrive ? 'DRIVER' : 'RIDER');
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [licenceNo, setLicenceNo] = useState('');
-  const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState('');
-  const [phoneError, setPhoneError] = useState<string>();
+  const goBack = () => {
+    setDetails(null);
+    codeStep.reset();
+  };
 
-  const fieldErrors = register.error instanceof ApiError ? register.error.fieldErrors : {};
-  const codeError = register.error instanceof ApiError && register.error.code === 'OTP_INVALID' ? register.error.message : undefined;
-
-  function askForCode(e: FormEvent) {
-    e.preventDefault();
-    if (!isPhone(phone)) {
-      setPhoneError('Enter a Bangladeshi mobile number, like 01712 345678');
-      return;
+  async function createAccount(input: RegisterInput) {
+    try {
+      await register.mutateAsync(input);
+    } catch (refusal) {
+      // Anything but the code itself, such as a phone that is taken, is put right on the first step.
+      if (refusal instanceof ApiError && (refusal.status === 409 || refusal.code === 'VALIDATION_FAILED')) {
+        goBack();
+        form.refuse(refusal);
+        return;
+      }
+      throw refusal;
     }
-    setPhoneError(undefined);
-    register.reset();
-    code.send(normalizePhone(phone), () => {
-      setOtp('');
-      setStep('code');
-    });
+    try {
+      const { home } = await login.mutateAsync({ phone: input.phone, password: input.password });
+      router.replace(home);
+      router.refresh();
+    } catch {
+      // The account exists; only the automatic login failed.
+      router.replace('/login');
+    }
   }
 
-  function createAccount(e: FormEvent) {
-    e.preventDefault();
-    const input: RegisterInput = {
-      fullName: fullName.trim(),
-      phone: normalizePhone(phone),
-      password,
-      role,
-      otp,
-      ...(email.trim() ? { email: email.trim() } : {}),
-      ...(role === 'DRIVER' ? { licenceNo: licenceNo.trim() } : {}),
-    };
-    register.mutate(input, {
-      onSuccess: () =>
-        login.mutate(
-          { phone: input.phone, password },
-          {
-            onSuccess: ({ home }) => {
-              router.replace(home);
-              router.refresh();
-            },
-            // The account exists; only the automatic login failed.
-            onError: () => router.replace('/login'),
-          },
-        ),
-      onError: (error) => {
-        // Anything but the code itself (a taken phone or email) is fixed on the first step.
-        if (error instanceof ApiError && (error.status === 409 || error.code === 'VALIDATION_FAILED')) setStep('details');
-      },
-    });
+  if (details) {
+    return (
+      <AuthFrame bar="Check your number" onBack={goBack} title="Enter the 6-digit code" description={`We sent it by SMS to ${formatPhone(details.phone)}`}>
+        <form className="space-y-5" {...codeStep.sendTo(({ otp }) => createAccount({ ...details, otp }))}>
+          <ErrorAlert error={codeStep.error} title="The account was not created" />
+          <CodeField required autoFocus {...codeStep.text('otp')} error={codeStep.problem('otp')} />
+          <CodeSentNote code={code} phone={details.phone} onChangePhone={goBack} />
+          <Button type="submit" size="lg" className="w-full" loading={codeStep.busy || login.isSuccess}>
+            Continue
+          </Button>
+        </form>
+      </AuthFrame>
+    );
   }
 
   return (
-    <AuthFrame
-      title="Create your account"
-      description={step === 'details' ? 'We text a code to your phone to check that it is yours.' : 'Step 2 of 2: check your phone.'}
-    >
-      {!codeError && <ErrorAlert error={register.error} title="The account was not created" />}
-
-      {step === 'details' ? (
-        <form onSubmit={askForCode} className="space-y-4">
-          <Segmented
-            name="role"
-            value={role}
-            onChange={setRole}
-            options={[
-              { value: 'RIDER', label: 'I want to ride' },
-              { value: 'DRIVER', label: 'I want to drive' },
-            ]}
-          />
-          <Field label="Full name" error={fieldErrors.fullName}>
-            <Input required maxLength={100} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+    <AuthFrame bar="Create account" title={driver ? 'Drive with Bhorsha Ride' : 'Tell us about you'}>
+      <form
+        className="space-y-5"
+        {...form.sendTo(async (input) => {
+          register.reset();
+          await code.send(input.phone);
+          setDetails({ ...input, role });
+        })}
+      >
+        <ErrorAlert error={form.error} title={register.isError ? 'The account was not created' : 'The code was not sent'} />
+        <Field label="Full name" error={form.problem('fullName')}>
+          <Input required autoComplete="name" maxLength={MAX.fullName} {...form.text('fullName')} />
+        </Field>
+        <PhoneField required hint="We will send a 6-digit code by SMS" {...form.text('phone')} error={form.problem('phone')} />
+        {driver && (
+          <Field label="Driving licence number" hint="An Admin checks your papers before your first ride" error={form.problem('licenceNo')}>
+            <Input required autoComplete="off" autoCapitalize="characters" maxLength={MAX.licenceNo} {...form.text('licenceNo')} />
           </Field>
-          <PhoneField required value={phone} onChange={setPhone} error={phoneError ?? fieldErrors.phone} />
-          <Field label="Email (optional)" error={fieldErrors.email}>
-            <Input type="email" maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          {role === 'DRIVER' && (
-            <Field
-              label="Driving licence number"
-              hint="An admin checks your papers before your first ride"
-              error={fieldErrors.licenceNo}
-            >
-              <Input required maxLength={30} value={licenceNo} onChange={(e) => setLicenceNo(e.target.value)} />
-            </Field>
-          )}
-          <PasswordField required isNew value={password} onChange={setPassword} error={fieldErrors.password} />
-          <ErrorAlert error={code.error} title="The code was not sent" />
-          <Button type="submit" size="lg" className="w-full" loading={code.isSending} disabled={code.waitSeconds > 0}>
-            {code.waitSeconds > 0 ? `Text me a code in ${code.waitSeconds} s` : 'Text me a code'}
-          </Button>
-        </form>
-      ) : (
-        <form onSubmit={createAccount} className="space-y-4">
-          <CodeSentNote code={code} phone={normalizePhone(phone)} onChangePhone={() => setStep('details')} />
-          <CodeField required autoFocus value={otp} onChange={setOtp} error={codeError} />
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            disabled={otp.length !== 6}
-            loading={register.isPending || login.isPending || login.isSuccess}
-          >
-            Create account
-          </Button>
-        </form>
-      )}
+        )}
+        <PasswordField required isNew {...form.text('password')} error={form.problem('password')} />
+        <Button type="submit" size="lg" className="w-full" loading={form.busy} disabled={code.waitSeconds > 0}>
+          {code.waitSeconds > 0 ? `Send me a code in ${code.waitSeconds} s` : 'Send me a code'}
+        </Button>
+      </form>
       <AuthSwitch question="Already have an account?" href="/login" action="Log in" />
+      {driver ? (
+        <AuthSwitch question="Only want to ride?" href="/register" action="Create a rider account" />
+      ) : (
+        <AuthSwitch question="Want to drive?" href="/register/driver" action="Sign up as a driver" />
+      )}
     </AuthFrame>
   );
 }

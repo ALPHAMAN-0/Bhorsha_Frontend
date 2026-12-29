@@ -1,46 +1,28 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { AuthFrame, AuthSwitch } from '@/components/layout/auth-frame';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { ApiError } from '@/lib/api/errors';
-import { isPhone, normalizePhone } from '@/lib/phone';
-import { useResetPassword } from '../hooks';
+import { useForm } from '@/lib/forms/use-form';
+import { formatPhone, localPhone } from '@/lib/phone';
+import { newPasswordForm, phoneForm } from '../forms';
+import { useResetPassword, useSession } from '../hooks';
 import { useTextedCode } from '../use-texted-code';
 import { CodeSentNote } from './code-sent-note';
 import { CodeField, PasswordField, PhoneField } from './fields';
 
 /** A new password with a code texted to the phone. Also how a logged-in user changes theirs. */
 export function ResetPasswordForm() {
-  const reset = useResetPassword();
+  const { data: user } = useSession();
   const code = useTextedCode('PASSWORD_RESET');
-  const [step, setStep] = useState<'phone' | 'code'>('phone');
-  const [phone, setPhone] = useState('');
-  const [phoneError, setPhoneError] = useState<string>();
-  const [otp, setOtp] = useState('');
-  const [newPassword, setNewPassword] = useState('');
+  /** The phone the code went to. */
+  const [phone, setPhone] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
 
-  const codeError = reset.error instanceof ApiError && reset.error.code === 'OTP_INVALID' ? reset.error.message : undefined;
-
-  function askForCode(e: FormEvent) {
-    e.preventDefault();
-    if (!isPhone(phone)) {
-      setPhoneError('Enter a Bangladeshi mobile number, like 01712 345678');
-      return;
-    }
-    setPhoneError(undefined);
-    code.send(normalizePhone(phone), () => setStep('code'));
-  }
-
-  function save(e: FormEvent) {
-    e.preventDefault();
-    reset.mutate({ phone: normalizePhone(phone), otp, newPassword });
-  }
-
-  if (reset.isSuccess) {
+  if (done) {
     return (
-      <AuthFrame title="Password changed">
+      <AuthFrame bar="New password" title="Password changed">
         <Alert tone="success">Every device was logged out. Log in with your new password.</Alert>
         <ButtonLink href="/login" size="lg" className="w-full">
           Log in
@@ -48,32 +30,55 @@ export function ResetPasswordForm() {
       </AuthFrame>
     );
   }
+  if (phone) return <NewPassword phone={phone} code={code} onBack={() => setPhone(null)} onDone={() => setDone(true)} />;
+  // The key: a user who is logged in finds their own number here.
+  return <AskPhone key={user?.phone} phone={user?.phone} code={code} onSent={setPhone} />;
+}
 
+type TextedCode = ReturnType<typeof useTextedCode>;
+
+function AskPhone({ phone = '', code, onSent }: { phone?: string; code: TextedCode; onSent: (phone: string) => void }) {
+  const form = useForm(phoneForm, { phone: localPhone(phone) });
   return (
-    <AuthFrame
-      title="Set a new password"
-      description="We text a code to the phone of your account. A new password logs every device out."
-    >
-      {step === 'phone' ? (
-        <form onSubmit={askForCode} className="space-y-4">
-          <PhoneField required value={phone} onChange={setPhone} error={phoneError} />
-          <ErrorAlert error={code.error} title="The code was not sent" />
-          <Button type="submit" size="lg" className="w-full" loading={code.isSending} disabled={code.waitSeconds > 0}>
-            {code.waitSeconds > 0 ? `Text me a code in ${code.waitSeconds} s` : 'Text me a code'}
-          </Button>
-        </form>
-      ) : (
-        <form onSubmit={save} className="space-y-4">
-          <CodeSentNote code={code} phone={normalizePhone(phone)} onChangePhone={() => setStep('phone')} />
-          {!codeError && <ErrorAlert error={reset.error} title="The password was not changed" />}
-          <CodeField required autoFocus value={otp} onChange={setOtp} error={codeError} />
-          <PasswordField required isNew label="New password" value={newPassword} onChange={setNewPassword} />
-          <Button type="submit" size="lg" className="w-full" disabled={otp.length !== 6} loading={reset.isPending}>
-            Save the new password
-          </Button>
-        </form>
-      )}
+    <AuthFrame bar="New password" title="Set a new password" description="We send a code to the phone of your account. A new password logs every device out.">
+      <form
+        className="space-y-5"
+        {...form.sendTo(async (input) => {
+          await code.send(input.phone);
+          onSent(input.phone);
+        })}
+      >
+        <ErrorAlert error={form.error} title="The code was not sent" />
+        <PhoneField required autoComplete="username" hint="We will send a 6-digit code by SMS" {...form.text('phone')} error={form.problem('phone')} />
+        <Button type="submit" size="lg" className="w-full" loading={form.busy} disabled={code.waitSeconds > 0}>
+          {code.waitSeconds > 0 ? `Send me a code in ${code.waitSeconds} s` : 'Send me a code'}
+        </Button>
+      </form>
       <AuthSwitch question="Remember it after all?" href="/login" action="Log in" />
+    </AuthFrame>
+  );
+}
+
+function NewPassword({ phone, code, onBack, onDone }: { phone: string; code: TextedCode; onBack: () => void; onDone: () => void }) {
+  const reset = useResetPassword();
+  const form = useForm(newPasswordForm, { otp: '', newPassword: '' });
+  return (
+    <AuthFrame bar="Check your number" onBack={onBack} title="Enter the 6-digit code" description={`We sent it by SMS to ${formatPhone(phone)}`}>
+      <form
+        className="space-y-5"
+        {...form.sendTo(async (input) => {
+          await reset.mutateAsync({ phone, ...input });
+          onDone();
+        })}
+      >
+        <ErrorAlert error={form.error} title="The password was not changed" />
+        <CodeField required autoFocus {...form.text('otp')} error={form.problem('otp')} />
+        <CodeSentNote code={code} phone={phone} onChangePhone={onBack} />
+        <PasswordField required isNew label="New password" {...form.text('newPassword')} error={form.problem('newPassword')} />
+        <Button type="submit" size="lg" className="w-full" loading={form.busy}>
+          Save the new password
+        </Button>
+      </form>
     </AuthFrame>
   );
 }

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useHydrated } from '@/components/ui/use-hydrated';
+import { HOME_BY_ROLE, loginPageFor } from '@/lib/auth/roles';
 import {
   createStaff,
   deactivateUser,
@@ -22,7 +23,7 @@ import {
   updateUser,
   verifyDriver,
 } from './api';
-import type { DriverFilters, EmergencyContactInput, OtpPurpose, UpdateUserInput, UserFilters, VerifyDriverInput } from './types';
+import type { DriverFilters, EmergencyContactInput, OtpPurpose, SessionUser, UpdateUserInput, UserFilters, VerifyDriverInput } from './types';
 
 export const identityKeys = {
   session: ['session'] as const,
@@ -63,8 +64,9 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSettled: () => {
+      const user = queryClient.getQueryData<SessionUser>(identityKeys.session);
       queryClient.clear();
-      router.replace('/login');
+      router.replace(user ? loginPageFor(HOME_BY_ROLE[user.role]) : '/login');
       router.refresh();
     },
   });

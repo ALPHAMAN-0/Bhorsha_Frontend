@@ -1,12 +1,12 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Segmented } from '@/components/ui/field';
 import { PhoneField } from '@/features/identity/components/fields';
+import { contactForm, MAX, profileForm } from '@/features/identity/forms';
 import {
   useEmergencyContact,
   useGender,
@@ -18,20 +18,22 @@ import {
 } from '@/features/identity/hooks';
 import type { EmergencyContact, Gender, SessionUser } from '@/features/identity/types';
 import { formatDateTime } from '@/lib/format';
-import { isPhone, normalizePhone } from '@/lib/phone';
+import { useForm } from '@/lib/forms/use-form';
+import { formatPhone, localPhone } from '@/lib/phone';
 
-/** /account: who I am, who gets my SOS, and whether I am suspended. */
+/** /account: who I am, who gets my SOS, and whether my account is paused. */
 export function Profile() {
   const { data: user } = useSession();
   const contact = useEmergencyContact();
   return (
     <div className="max-w-2xl space-y-6">
       <Suspensions />
-      {user ? <DetailsForm key={user.id} user={user} /> : <Skeleton className="h-64 w-full" />}
+      {user ? <DetailsForm key={user.id} user={user} /> : <Skeleton className="h-100 w-full" />}
+      <Password />
       {contact.isError ? (
         <ErrorAlert error={contact.error} title="Your emergency contact did not load" />
       ) : contact.isPending ? (
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-116 w-full" />
       ) : (
         <ContactForm contact={contact.data} />
       )}
@@ -40,49 +42,48 @@ export function Profile() {
   );
 }
 
-/** Suspensions in force; past ones are listed with the strikes. */
+/** Pauses in force (the API says suspensions); past ones are listed with the strikes. */
 export function Suspensions() {
   const active = useMySuspensions().data?.filter((suspension) => suspension.active) ?? [];
   return active.map((suspension) => (
     <Alert
       key={suspension.id}
       tone="warning"
-      title={`Your account is suspended until ${formatDateTime(suspension.endsAt)}`}
+      title={`Your account is paused until ${formatDateTime(suspension.endsAt)}`}
     >
       You have {suspension.strikeCount} strikes that count. You can still finish a trip, cancel a booking and appeal a strike. An accepted appeal can end the
-      suspension early.
+      pause early.
     </Alert>
   ));
 }
 
 function DetailsForm({ user }: { user: SessionUser }) {
   const update = useUpdateUser(user.id);
-  const [fullName, setFullName] = useState(user.fullName);
-  const [email, setEmail] = useState(user.email ?? '');
-  const isChanged = fullName.trim() !== user.fullName || email.trim().toLowerCase() !== (user.email ?? '');
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    update.mutate({ fullName: fullName.trim(), email: email.trim() || null });
-  }
+  const form = useForm(profileForm, { fullName: user.fullName, email: user.email ?? '' });
 
   return (
     <Card>
       <CardHeader title="Your details" description="Drivers and co-riders see only your first name and rating." />
       <CardBody>
-        <form onSubmit={submit} className="space-y-4">
-          <Field label="Full name">
-            <Input required maxLength={100} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        <form
+          className="space-y-4"
+          {...form.sendTo(async ({ fullName, email }) => {
+            const saved = await update.mutateAsync({ fullName, email: email ?? null });
+            form.reset({ fullName: saved.fullName, email: saved.email ?? '' });
+          })}
+        >
+          <Field label="Full name" error={form.problem('fullName')}>
+            <Input required maxLength={MAX.fullName} autoComplete="name" {...form.text('fullName')} />
           </Field>
-          <Field label="Email (optional)">
-            <Input type="email" maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label="Email (optional)" error={form.problem('email')}>
+            <Input type="email" maxLength={MAX.email} autoComplete="email" {...form.text('email')} />
           </Field>
           <Field label="Phone number" hint="You log in with it, so it cannot be changed here.">
-            <Input value={user.phone} disabled readOnly />
+            <Input value={formatPhone(user.phone)} disabled readOnly />
           </Field>
-          <ErrorAlert error={update.error} title="Your details were not saved" />
-          {update.isSuccess && !isChanged && <Alert tone="success">Saved.</Alert>}
-          <Button type="submit" loading={update.isPending} disabled={!isChanged || !fullName.trim()}>
+          <ErrorAlert error={form.error} title="Your details were not saved" />
+          {form.sent && <Alert tone="success">Saved.</Alert>}
+          <Button type="submit" loading={form.busy} disabled={!form.changed || form.sent}>
             Save
           </Button>
         </form>
@@ -91,31 +92,27 @@ function DetailsForm({ user }: { user: SessionUser }) {
   );
 }
 
+/** The password is changed with a code by SMS, so that a phone left open is not enough. */
+function Password() {
+  return (
+    <Card>
+      <CardHeader
+        title="Password"
+        description="To change it, we send a code to your phone. Every device is logged out then."
+        actions={
+          <ButtonLink href="/reset-password" variant="secondary" size="sm">
+            Change password
+          </ButtonLink>
+        }
+      />
+    </Card>
+  );
+}
+
 function ContactForm({ contact }: { contact: EmergencyContact | null }) {
   const save = useSaveEmergencyContact();
-  const [name, setName] = useState(contact?.name ?? '');
-  const [phone, setPhone] = useState(contact?.phone ?? '');
-  const [relation, setRelation] = useState(contact?.relation ?? '');
-  const [phoneError, setPhoneError] = useState<string>();
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!isPhone(phone)) {
-      setPhoneError('Enter a Bangladeshi mobile number, for example 01712 345678');
-      return;
-    }
-    save.mutate({ name: name.trim(), phone: normalizePhone(phone), ...(relation.trim() ? { relation: relation.trim() } : {}) });
-  }
-
-  function remove() {
-    save.mutate(null, {
-      onSuccess: () => {
-        setName('');
-        setPhone('');
-        setRelation('');
-      },
-    });
-  }
+  const remove = useSaveEmergencyContact();
+  const form = useForm(contactForm, { name: contact?.name ?? '', phone: localPhone(contact?.phone ?? ''), relation: contact?.relation ?? '' });
 
   return (
     <Card>
@@ -124,33 +121,28 @@ function ContactForm({ contact }: { contact: EmergencyContact | null }) {
         description="When you press SOS, this person gets a text message with a link that shows where you are."
       />
       <CardBody>
-        <form onSubmit={submit} className="space-y-4">
+        <form className="space-y-4" {...form.sendTo((input) => save.mutateAsync(input))}>
           {!contact && <Alert tone="warning">Nobody gets a text message when you press SOS until you add someone here.</Alert>}
-          <Field label="Their name">
-            <Input required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+          <Field label="Their name" error={form.problem('name')}>
+            <Input required maxLength={MAX.contactName} autoComplete="off" {...form.text('name')} />
           </Field>
-          <PhoneField
-            label="Their phone number"
-            autoComplete="off"
-            required
-            value={phone}
-            error={phoneError}
-            onChange={(value) => {
-              setPhone(value);
-              setPhoneError(undefined);
-            }}
-          />
-          <Field label="Who are they to you? (optional)">
-            <Input maxLength={40} placeholder="Sister" value={relation} onChange={(e) => setRelation(e.target.value)} />
+          <PhoneField label="Their phone number" autoComplete="off" required {...form.text('phone')} error={form.problem('phone')} />
+          <Field label="Who are they to you? (optional)" error={form.problem('relation')}>
+            <Input maxLength={MAX.relation} placeholder="Sister" {...form.text('relation')} />
           </Field>
-          <ErrorAlert error={save.error} title="Your emergency contact was not changed" />
-          {save.isSuccess && save.data && <Alert tone="success">Saved.</Alert>}
+          <ErrorAlert error={form.error ?? remove.error} title="Your emergency contact was not changed" />
+          {form.sent && <Alert tone="success">Saved.</Alert>}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" loading={save.isPending}>
+            <Button type="submit" loading={form.busy} disabled={!form.changed || form.sent || remove.isPending}>
               Save contact
             </Button>
             {contact && (
-              <Button type="button" variant="secondary" disabled={save.isPending} onClick={remove}>
+              <Button
+                variant="secondary"
+                disabled={form.busy}
+                loading={remove.isPending}
+                onClick={() => remove.mutate(null, { onSuccess: () => form.reset({ name: '', phone: '', relation: '' }) })}
+              >
                 Remove
               </Button>
             )}

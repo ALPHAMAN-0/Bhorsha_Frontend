@@ -45,10 +45,6 @@ export type RegisterInput = {
 
 export type ResetPasswordInput = { phone: string; otp: string; newPassword: string };
 
-/** Password lengths the API accepts (identity/dto/user-fields.ts). */
-export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 72;
-
 /** The person an SOS alerts (GET /users/me/emergency-contact). */
 export interface EmergencyContact {
   name: string;

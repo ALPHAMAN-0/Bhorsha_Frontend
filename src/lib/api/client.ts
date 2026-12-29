@@ -1,4 +1,5 @@
 import 'client-only';
+import { loginPageFor } from '../auth/roles';
 import { ApiError, type ErrorEnvelope } from './errors';
 import { idempotencyKeyFor, settleIdempotencyKey } from './idempotency';
 import { sessionFetch } from './keep-alive';
@@ -48,9 +49,9 @@ function withQuery(path: string, query?: Query): string {
 
 /** The login is over (keep-alive could not renew it): back to the login page, then back here. */
 export function sendToLogin(): void {
-  if (window.location.pathname === '/login') return;
-  const next = window.location.pathname + window.location.search;
-  window.location.assign(`/login?reason=expired&next=${encodeURIComponent(next)}`);
+  const { pathname, search } = window.location;
+  if (pathname.startsWith('/login')) return;
+  window.location.assign(`${loginPageFor(pathname)}?reason=expired&next=${encodeURIComponent(pathname + search)}`);
 }
 
 /**
