@@ -7,7 +7,7 @@ This section says what the app is for, how far it has been built, and which qual
 Bhorsha Ride (ভরসা রাইড; ভরসা means "trust") is a ride-hailing and seat-sharing platform for Dhaka. It offers bike, car and CNG rides, and shared seats. The API locks the fare at booking and caps it at the legal ceiling. This repository is the web app. It serves four kinds of user from one Next.js app:
 
 - **Riders** book and share rides, follow them live, pay for them and ask for help.
-- **Drivers** see their earnings and settle dues here. Rides, offers and vehicles are in the driver app, a separate app in the [Bhorsha_Backend repository](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app).
+- **Drivers** see their earnings and settle dues here. Rides, offers and vehicles are in the driver app, a separate app in the folder [`driver-app/`](../../driver-app/README.md) of this repository.
 - **Support Officers** and **Admins** use the ops console for SOS alerts, the live map, cases, strikes, appeals, rides, payments and zones. Admins also manage users, driver checks and fare rules.
 - **Visitors** see the landing page and log in or sign up.
 
@@ -17,10 +17,11 @@ Key features that the code has today:
 - Login, sign-up and password reset. The login is kept in httpOnly cookies and renews itself (`src/app/api/session/`, `src/lib/api/keep-alive.ts`).
 - Gateway from the browser to the API, with the token added on the server (`src/app/api/v1/[...path]/route.ts`).
 - Role-based page guard (`src/proxy.ts`, `src/lib/auth/roles.ts`).
-- Booking with a quote and a map, shared rides, and the ride as it happens with PIN, chat, receipt and rating (`src/features/trips/`).
-- SOS for riders, and SOS alerts for officers on every ops page (`src/features/safety/`, `src/features/sos/`).
+- Booking with a quote and a map, shared rides, and the ride as it happens with PIN, chat, receipt and rating. Each step has its own page (`src/features/rider/`, `src/features/trips/`).
+- A dashboard for the rider, with the rides and the spending of each month, counted from the ride history (`src/features/rider/components/rider-dashboard.tsx`).
+- SOS for riders on every rider page, also as a page with a button to hold for one second, and SOS alerts for officers on every ops page (`src/features/safety/`, `src/features/rider/components/rider-sos.tsx`, `src/features/sos/`).
 - bKash and cash payments, refunds, earnings and dues (`src/features/ledger/`).
-- Problem reports, strikes and appeals (`src/features/account/`, `src/features/cases/`).
+- Problem reports with photos, strikes and appeals (`src/features/account/`, `src/features/cases/`).
 - The ops console, with a dashboard and a live map of the city (`src/app/ops/`, `src/features/dashboard/`, `src/features/realtime/`).
 - An installable app with an offline page (`src/app/manifest.ts`, `public/sw.js`).
 
@@ -37,7 +38,8 @@ The full list of requirements, with their status and tests, is in the [requireme
 | Google map | Built, but never tried with a real key ([R-20](11-risks-and-technical-debt.md)) |
 | bKash | Built, but never tried with the real bKash ([R-31](11-risks-and-technical-debt.md)) |
 | Push notifications, Bangla | Not built ([R-22, R-25](11-risks-and-technical-debt.md)) |
-| Hosting | Online: the web app, the driver app, the API and the database ([§7](07-deployment-view.md#hosting)). A merge into `main` puts a new version of the web app online. |
+| Hosting | Online: the web app, the driver app, the support app, the API and the database ([§7](07-deployment-view.md#hosting)). A merge into `main` puts a new version of the web app online. |
+| Container image | Built, started and published by the workflow ([§7](07-deployment-view.md#the-image-of-the-web-app)) |
 
 ## Quality goals
 

@@ -4,11 +4,11 @@ This section describes how the app runs: on a developer's computer, in container
 
 ## Infrastructure
 
-The web app is a Next.js server. It runs on any host with Node.js 20.9 or newer (`pnpm start`). The API must be reachable from that server at `BACKEND_URL`, and from the browser at `NEXT_PUBLIC_API_ORIGIN`.
+The web app is a Next.js server. It runs on any host with Node.js 20.9 or newer (`pnpm start`), or as a [container](#the-image-of-the-web-app). The API must be reachable from that server at `BACKEND_URL`, and from the browser at `NEXT_PUBLIC_API_ORIGIN`.
 
 Online, each part runs with a provider that fits it: the web app on Vercel, the API on Render and the database on Neon. All three are in Singapore, so a call from one to the other is short.
 
-GitHub Actions checks every push and every pull request. It also deploys `main` ([below](#from-main-to-the-live-site)).
+GitHub Actions checks every push and every pull request. It also deploys `main` and publishes the image of the web app ([below](#from-main-to-the-live-site)).
 
 ## Environments
 
@@ -16,7 +16,7 @@ GitHub Actions checks every push and every pull request. It also deploys `main` 
 |-------------|---------------|-------------------|
 | Local development | The developer's machine, with the API started from Bhorsha_Backend | `http://localhost:3001` |
 | Everything in containers | The developer's machine, with one compose file ([below](#everything-in-containers)) | `http://localhost:3001` |
-| CI | GitHub Actions | Not reachable. It checks the code, and deploys `main`. |
+| CI | GitHub Actions | Not reachable. It checks the code, deploys `main` and publishes the image. |
 | Production | Vercel, Render and Neon | `https://bhorsha-frontend.vercel.app` |
 
 ## Build and run
@@ -30,7 +30,7 @@ The README gives these commands. The `package.json` scripts match them.
 | Develop | `pnpm dev` | Development server at port 3001 |
 | Build | `pnpm build` | Production build (`next build`) |
 | Serve | `pnpm start` | Serves the production build at port 3001 |
-| Test | `pnpm test` | Vitest: 363 tests in 57 files on 2026-12-29. No API and no database are needed. |
+| Test | `pnpm test` | Vitest: 466 tests in 69 files on 2026-12-30. No API and no database are needed. |
 | Lint | `pnpm lint` | ESLint |
 | Type check | `pnpm typecheck` | Generates the route types (`next typegen`), then runs `tsc --noEmit` |
 
@@ -46,8 +46,21 @@ docker compose --profile app up -d --build
 
 It starts the database, the API, this web app, and Mailpit for the emails. Without `--profile app` it starts only the database and Mailpit, as before.
 
-- The web app comes from `main` on GitHub. To use the code on your computer, set `WEB_SOURCE` to its folder.
-- The web app has no Dockerfile of its own yet. Until then the compose file holds a short one. When this repository gets a `Dockerfile`, delete `dockerfile_inline` from the compose file.
+- The web app comes from `main` on GitHub and is built with its own `Dockerfile`. To use the code on your computer, set `WEB_SOURCE` to its folder.
+
+### The image of the web app
+
+The `Dockerfile` in this repository packs the web app alone ([ADR-0017](../04-adr/0017-ship-the-web-app-as-a-container-image-too.md)):
+
+```bash
+docker build -t bhorsha-web .
+docker run --rm -p 3001:3001 -e BACKEND_URL=http://host.docker.internal:3002 bhorsha-web
+```
+
+- `BACKEND_URL` and `WEB_GATEWAY_SECRET` are read when the container starts. The `NEXT_PUBLIC_` values are built in: give them to the build with `--build-arg`. Without them the image has the defaults of `.env.example`.
+- The container runs without root rights. It is healthy when the login page answers.
+- No `.env` file gets into the image: `.dockerignore` lets in only what the `Dockerfile` copies.
+- `ghcr.io/alphaman-0/bhorsha-web` is the image of `main`, built for the API that is online. Anybody can read it.
 
 ## Configuration
 
@@ -66,14 +79,14 @@ Only the names are listed here. Values are set by each environment and are never
 
 ## Hosting
 
-State on 2026-12-29. Every address uses HTTPS.
+State on 2026-12-30. Every address uses HTTPS.
 
 | Part | Host | Address | Settings on the host |
 |------|------|---------|----------------------|
 | Web app | Vercel, project `bhorsha-frontend` | `https://bhorsha-frontend.vercel.app` | `BACKEND_URL`, `NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_DRIVER_APP_URL`, `NEXT_PUBLIC_GOOGLE_MAP_ID` |
 | Driver app (`driver-app/`) | Vercel, project `bhorsha-driver-app`: static files | `https://bhorsha-driver-app.vercel.app` | `NEXT_PUBLIC_API_URL`: the address of the API with `/api/v1` |
 | Support app (`support-app/`) | Vercel, project `bhorsha-support-app` | `https://bhorsha-support-app.vercel.app` | `BACKEND_URL`, `NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_GOOGLE_MAP_ID` |
-| Bhorsha API | Render, service `bhorsha-api` | `https://bhorsha-api.onrender.com/api/v1` | In `render.yaml` and the [backend's guide](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/bhorsha/doc/DEPLOY.md): among them `CORS_ORIGINS`, `PAYMENT_RETURN_URL` and `DRIVER_PAYMENT_RETURN_URL` with the addresses of the apps |
+| Bhorsha API | Render, service `bhorsha-api` | `https://bhorsha-api.onrender.com/api/v1` | In `render.yaml` and the [backend's guide](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/bhorsha/doc/DEPLOY.md): among them `CORS_ORIGINS` with the addresses of all three apps, `PAYMENT_RETURN_URL` and `DRIVER_PAYMENT_RETURN_URL` |
 | Database | Neon (PostgreSQL) | Only the API knows it | None here |
 
 What to know:
@@ -89,9 +102,9 @@ What to know:
 
 **The web app** has the same in `.github/workflows/ci.yml`:
 
-1. The workflow checks the web app and the driver app: types, lint, tests and build.
-2. Only when both are green, the job `deploy` puts the web app online, and then opens the login page of the live site.
-3. The job `image` builds the container image of the web app and publishes it as `ghcr.io/alphaman-0/bhorsha-web`. It has nothing to do until a `Dockerfile` is on `main`.
+1. The workflow checks the web app and the driver app: types, lint, tests and build. It checks the support app too: types, lint and build. That app has no tests.
+2. When the web app and the driver app are green, the job `deploy` puts the web app online, and then opens the login page of the live site.
+3. When all three are green, the job `image` builds the container image, starts it and waits until it is healthy. It does this for every push and pull request. On `main` it then publishes the image, once as `latest` and once with the number of the commit.
 
 This works since 2026-12-29. The job is skipped where the repository has no variable `VERCEL_ORG_ID`, for example in a copy of it.
 
@@ -125,10 +138,10 @@ For the other two apps, use `bhorsha-driver-app` or `bhorsha-support-app` in the
 
 - Session cookies have the `secure` flag only when `NODE_ENV` is `production`. Serve the app over HTTPS.
 - A change to any `NEXT_PUBLIC_` variable needs a new build.
-- The API needs two settings for this app: its address in `CORS_ORIGINS` for the live connection, and `PAYMENT_RETURN_URL` with the path `/payments/return` for bKash. The backend's own settings are in its [deployment view](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/07-deployment-view.md).
+- The API needs two settings for this app: its address in `CORS_ORIGINS` for the live connection, and `PAYMENT_RETURN_URL` with the path `/payments/return` for bKash. A changed value in `render.yaml` has to be applied to the Blueprint on Render ([how](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/bhorsha/doc/DEPLOY.md)). The backend's own settings are in its [deployment view](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/07-deployment-view.md).
 - Set `WEB_GATEWAY_SECRET` only on a host that writes the header `X-Forwarded-For` itself, as Vercel does. Otherwise a visitor can choose the address that the API sees.
 - Real riders need a Google key or own map servers ([R-18](11-risks-and-technical-debt.md)).
 - The Google key is public in the browser. Restrict it by website and by API, as `.env.example` and the README describe. See [R-08](11-risks-and-technical-debt.md).
 - The build fetches the fonts from Google through `next/font/google` (inferred). The build machine needs network access.
 
-**Evidence:** `package.json`, `.env.example`, `.gitignore`, `README.md`, `src/lib/env.ts`, `src/features/geo/config.ts`, `src/features/realtime/config.ts`, `src/lib/api/backend.ts`, `.github/workflows/ci.yml`, `src/lib/auth/session.ts`, `src/app/map-check/page.tsx`, `src/app/layout.tsx`, `driver-app/README.md`, `driver-app/next.config.ts`, the compose file and `render.yaml` of Bhorsha_Backend, and the settings on Vercel, Render and Neon (read on 2026-12-29)
+**Evidence:** `package.json`, `.env.example`, `.gitignore`, `README.md`, `src/lib/env.ts`, `src/features/geo/config.ts`, `src/features/realtime/config.ts`, `src/lib/api/backend.ts`, `.github/workflows/ci.yml`, `src/lib/auth/session.ts`, `src/app/map-check/page.tsx`, `src/app/layout.tsx`, `Dockerfile`, `.dockerignore`, `next.config.ts`, `driver-app/README.md`, `driver-app/next.config.ts`, the compose file and `render.yaml` of Bhorsha_Backend, and the settings on Vercel, Render and Neon (read on 2026-12-30)

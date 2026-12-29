@@ -19,8 +19,10 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Browser key | The Google Maps key that the browser uses. It is public, so it must be restricted in Google Cloud. |
 | C4 model | The architecture diagram model (context, container, component, code, deployment). See [docs/03-c4-model/](../03-c4-model/README.md). |
 | Cache Components | A Next.js 16 option (`cacheComponents`) that changes how route params and data are read. With it, one page can have static parts and parts that the server sends later. |
+| Capacitor | A tool that packs web pages as an app for phones. The driver app uses it for Android. |
 | Case | A problem report of a user. Officers work on it in the ops console, and can issue a strike when it is upheld. |
 | Closed account | An account that an Admin has switched off. The API says inactive. Its user is logged out everywhere, and nothing is deleted. |
+| Container image | A program with everything that it needs to run, for Docker. The web app has one ([ADR-0017](../04-adr/0017-ship-the-web-app-as-a-container-image-too.md)). |
 | Co-rider | Another rider in the same shared ride. |
 | Deep water | A flooded place. Riders and drivers report it, and the API can close it for some vehicle types. |
 | Demo data | The sample accounts and rides in the database image, used for local development. |
@@ -51,6 +53,7 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Paused account | An account that cannot start anything new until a certain time, because of three strikes or by an Admin. The API says suspended. |
 | Pickup PIN | A 4-digit code that the rider sees and tells the driver. The driver types it into the driver app to start the trip. |
 | Places API (New) | The Google place search used by the place picker. |
+| Planned trip | The two places that a rider has chosen, and the distance. The tab keeps them from page to page until a driver has the ride ([ADR-0018](../04-adr/0018-a-page-for-each-step-of-a-ride.md)). |
 | PWA | Progressive web app: a website that can be installed on a phone. |
 | Refresh token | The long proof of a login. It works once and gives a new pair of tokens. It is in the cookie `bhorsha_refresh`. |
 | Ride credit | Change that a driver could not give a rider. It pays part of the next cash fare. |

@@ -130,7 +130,7 @@ sequenceDiagram
     participant M as "Map services"
     participant G as "API Gateway"
 
-    R->>M: search a pickup and a drop-off
+    R->>M: /rider: search a pickup and a drop-off
     M-->>R: places with coordinates
     R->>M: ask for the road between them
     alt road found
@@ -138,12 +138,18 @@ sequenceDiagram
     else no answer
         R->>R: use the straight line and call it an estimate
     end
-    R->>G: GET rides/quote for each vehicle type
-    G-->>R: fare, legal ceiling, and vehicles that may not take this route
-    R->>R: choose a vehicle, sharing yes or no
+    R->>R: keep the planned trip in this tab
+    loop /rider/choose: every 30 seconds
+        R->>G: GET rides/quote for each vehicle type
+        G-->>R: fare, legal ceiling, and vehicles that may not take this route
+    end
+    R->>R: choose a vehicle, alone or shared
     R->>G: POST rides with both ends and the distance
     G-->>R: the ride with its locked fare
+    R->>R: open /rider/ride/{id}
 ```
+
+Each step has its own page ([ADR-0018](../04-adr/0018-a-page-for-each-step-of-a-ride.md)). A price is shown only when it belongs to the chosen vehicle and places. While it is asked, the button cannot be pressed. When the API refuses the booking, the page stays and says why.
 
 The map services are Google with a key, and Photon, Nominatim and OSRM without one ([ADR-0008](../04-adr/0008-openstreetmap-maps-without-a-google-key.md)). The API raises a distance that is shorter than the straight line, but it does not measure the road ([R-26](11-risks-and-technical-debt.md)).
 
@@ -171,6 +177,8 @@ sequenceDiagram
     Note over R,A: when the socket is down, the page asks every 4 seconds and connects again with a new ticket
 ```
 
+The page is `/rider/ride/{id}`. It takes the step of the ride from the answer of the API: the search, the driver on the way, the driver at the pickup, the trip, a breakdown, or the end (`ridePart` in `src/features/rider/logic.ts`). When a driver has the ride, the planned trip is deleted from the tab.
+
 The page uses `ride:updated` only as a sign. It always reads the ride itself from the API, so a lost event cannot leave a wrong price (`src/features/trips/use-ride-live.ts`). The first try to connect again comes after 1 second, and the wait doubles up to 30 seconds (`src/features/realtime/live-state.ts`).
 
 ## 6.7 An SOS reaches the officers
@@ -192,6 +200,8 @@ sequenceDiagram
     G-->>O: the newest alerts
     O->>O: show the alert on every ops page
 ```
+
+The rider sends it from the red button that is on every rider page, or from the page `/rider/sos`, where the button has to be held for one second. The page reads the position when it opens, and uses the ride that is on.
 
 The page says when nobody was texted, and offers a call to 999 and the tracking link to share. No text message reaches a phone yet, because the API has no SMS gateway ([backend R21](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/11-risks-and-technical-debt.md)). The answer 429 means that the limit for repeats is reached. The page then says that help has already been told, not that the SOS failed (`src/features/safety/components/sos-button.tsx`).
 
@@ -398,4 +408,4 @@ Notable points:
 - The welcome page and the pages before the login wake the API up as soon as they open. So a part of the minute is over before the visitor has typed a password.
 - The decision and the other options are in [ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md).
 
-**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/prefetch.tsx`, `src/lib/api/keep-alive.ts`, `src/lib/api/wake.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`, `src/features/identity/`, `src/features/fleet/`
+**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/prefetch.tsx`, `src/lib/api/keep-alive.ts`, `src/lib/api/wake.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/rider/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`, `src/features/identity/`, `src/features/fleet/`

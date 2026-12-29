@@ -56,8 +56,9 @@ flowchart LR
 | Container | Next.js Server | The Next.js 16 server: page guard, the pages with their first data, login routes, ticket route and API gateway |
 | External system | Bhorsha API | The NestJS API in the Bhorsha_Backend repository: REST under `/api/v1`, and Socket.IO |
 | External system | Driver App | The web app for drivers, in `driver-app/` of this repository |
+| External system | Support App | A second app with the pages of a Support Officer, in `support-app/` of this repository. Drawn only on the deployment page. |
 | External system | Google Maps Platform | Maps JavaScript API, Places API (New) and Routes API. Used by the rider pages when a key is set. |
-| External system | Public map services | OpenStreetMap, CARTO and Esri (map tiles), Photon and Nominatim (places), OSRM (roads) |
+| External system | Public map services | OpenStreetMap and Esri (map tiles), Photon and Nominatim (places), OSRM (roads) |
 | External system | bKash | The payment page that a payer is sent to |
 
 Source for the names: `src/app/`, `src/proxy.ts`, `src/features/`, `src/lib/`, `src/components/`, `package.json`, `README.md`.
