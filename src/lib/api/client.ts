@@ -50,12 +50,18 @@ async function request(
   path: string,
   options: { query?: Query; body?: unknown } = {},
 ): Promise<SuccessEnvelope | null> {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  // Booking, flood, join and payment POSTs require this header; without it
+  // the backend rejects the request before it runs.
+  if (method === 'POST') headers['Idempotency-Key'] = crypto.randomUUID();
+
   let response: Response;
   try {
     response = await fetch(withQuery(path, options.query), {
       method,
       cache: 'no-store',
-      headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: Object.keys(headers).length > 0 ? headers : undefined,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
