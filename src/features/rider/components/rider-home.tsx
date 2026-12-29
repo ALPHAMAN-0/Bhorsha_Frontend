@@ -317,6 +317,7 @@ export function ChooseRide() {
         distance_km: checked.data.distanceKm,
         vehicle_type: checked.data.vehicleType,
         is_shared: checked.data.rideOption !== 'SOLO',
+        women_only: checked.data.rideOption === 'WOMEN_ONLY',
       },
       { onSuccess: (ride) => router.push(`/rider/ride/${ride.id}`) },
     );
@@ -449,11 +450,6 @@ export function ChooseRide() {
           )}
         </div>
 
-        {rideOption === 'WOMEN_ONLY' && (
-          <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            Women-only booking is not confirmed by the backend yet, so this request will go as a shared ride.
-          </p>
-        )}
 
         {createRide.isError && (
           <ErrorAlert
