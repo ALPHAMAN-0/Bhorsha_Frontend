@@ -213,7 +213,7 @@ export function DhakaMap({
 
     if (fromLat !== undefined && fromLng !== undefined) {
       const markerA = L.marker([fromLat, fromLng], {
-        icon: pinIcon('#14532d', 'A'),
+        icon: pinIcon('#0B7266', 'A'),
         title: 'Pickup',
         draggable: interactive,
       })
@@ -296,7 +296,7 @@ export function DhakaMap({
           const latLngs = coords.map(([lng, lat]) => [lat, lng] as [number, number]);
           L.polyline(latLngs, { color: '#ffffff', weight: 11, opacity: 0.9 }).addTo(group);
           const line = L.polyline(latLngs, {
-            color: '#14532d',
+            color: '#0B7266',
             weight: 7,
             opacity: 1,
           }).addTo(group);
@@ -332,7 +332,7 @@ export function DhakaMap({
             [fromLat!, fromLng!],
             [toLat!, toLng!],
           ],
-          { color: '#14532d', weight: 7, opacity: 1 },
+          { color: '#0B7266', weight: 7, opacity: 1 },
         ).addTo(group);
       }
     }
@@ -394,7 +394,7 @@ export function DhakaMap({
               className={cn(
                 'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
                 mapLayer === layerKey
-                  ? 'bg-[#14532d] text-white'
+                  ? 'bg-[#0B7266] text-white'
                   : 'text-slate-600 hover:bg-slate-100',
               )}
             >
@@ -412,7 +412,7 @@ export function DhakaMap({
                 className={cn(
                   'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
                   focusRequest?.target === 'pickup'
-                    ? 'bg-[#14532d] text-white'
+                    ? 'bg-[#0B7266] text-white'
                     : 'text-slate-700 hover:bg-slate-100',
                 )}
               >
@@ -455,7 +455,7 @@ export function DhakaMap({
       {!hideChrome && (
       <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] flex items-center gap-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs ring-1 ring-slate-200">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-full bg-[#14532d]" aria-hidden />
+          <span className="inline-block size-2.5 rounded-full bg-[#0B7266]" aria-hidden />
           Pickup (A)
         </span>
         <span className="inline-flex items-center gap-1.5">
