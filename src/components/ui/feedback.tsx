@@ -11,8 +11,9 @@ export function Spinner({ label = 'Loading', className }: { label?: string; clas
   );
 }
 
+/** A <span>, so that it can also stand in a title or a line of text. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-xl bg-line', className)} />;
+  return <span className={cn('block animate-pulse rounded-xl bg-line', className)} />;
 }
 
 /** A page-sized loading placeholder, for loading.tsx files and Suspense fallbacks. */

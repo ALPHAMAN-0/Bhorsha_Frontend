@@ -1,10 +1,10 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/feedback';
-import { Field, Input, Select } from '@/components/ui/field';
+import { Field, Input, Segmented, Select } from '@/components/ui/field';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import { humanize } from '@/lib/format';
 import { positiveInt } from '@/lib/query-params';
@@ -50,6 +50,36 @@ export function ListState<T>({
 
 export function FilterBar({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-end gap-3 border-b border-line px-5 py-4">{children}</div>;
+}
+
+/** The filters of a list, above its card. */
+export function Toolbar({ children }: { children: ReactNode }) {
+  return <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">{children}</div>;
+}
+
+/** One filter as chips. With `all`, a first chip takes the filter away. */
+export function FilterChips<T extends string>({
+  label,
+  all,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  all?: string;
+  value: T | undefined;
+  options: ReadonlyArray<{ value: T; label: ReactNode }>;
+  onChange: (value: T | undefined) => void;
+}) {
+  return (
+    <Segmented
+      name={useId()}
+      label={label}
+      value={value ?? ''}
+      options={[...(all ? [{ value: '' as const, label: all }] : []), ...options]}
+      onChange={(next) => onChange(next || undefined)}
+    />
+  );
 }
 
 /** One dropdown of a filter bar; "any" clears it. */
