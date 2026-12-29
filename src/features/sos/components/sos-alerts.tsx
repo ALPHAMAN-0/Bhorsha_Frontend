@@ -2,10 +2,11 @@
 
 import { Phone, Siren } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { createContext, type ReactNode, use, useLayoutEffect, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { ButtonLink } from '@/components/ui/button';
 import { useSession } from '@/features/identity/hooks';
-import { useRole } from '@/features/identity/use-role';
 import { useNow } from '@/features/ops/use-now';
 import { errorMessage } from '@/lib/api/errors';
 import { ROLE_LABEL } from '@/lib/auth/roles';
@@ -15,15 +16,37 @@ import { useSosWatch } from '../hooks';
 import { ago, mapUrl, openAlerts, placeText, readSeen, rideText, saveSeen } from '../sos';
 import type { Sos } from '../types';
 
-/** On every ops page: each SOS of the last 30 minutes, until this officer has seen it. */
-export function SosAlerts() {
-  const role = useRole();
+/** Each SOS of the last 30 minutes, until this officer has seen it. */
+export function SosAlerts({ onMap = false }: { onMap?: boolean }) {
   const { data: user } = useSession();
-  if (!user || (role !== 'ADMIN' && role !== 'SUPPORT')) return null;
-  return <OpenAlerts key={user.id} officerId={user.id} />;
+  if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPPORT')) return null;
+  return <OpenAlerts key={user.id} officerId={user.id} onMap={onMap} />;
 }
 
-function OpenAlerts({ officerId }: { officerId: number }) {
+const TakeOver = createContext<(onMap: boolean) => void>(() => {});
+
+/** The ops pages under the bar with the alerts. No page can hide it: only cards on a map take its place (SosOnMap). */
+export function SosFrame({ bar, children }: { bar: ReactNode; children: ReactNode }) {
+  const [onMap, setOnMap] = useState(false);
+  return (
+    <TakeOver value={setOnMap}>
+      {!onMap && bar}
+      {children}
+    </TakeOver>
+  );
+}
+
+/** The alerts as cards on a map, for as long as that map is there. */
+export function SosOnMap() {
+  const takeOver = use(TakeOver);
+  useLayoutEffect(() => {
+    takeOver(true);
+    return () => takeOver(false);
+  }, [takeOver]);
+  return <SosAlerts onMap />;
+}
+
+function OpenAlerts({ officerId, onMap }: { officerId: number; onMap: boolean }) {
   const list = useSosWatch();
   const now = useNow(10_000);
   const [seen, setSeen] = useState(() => readSeen(officerId));
@@ -35,14 +58,25 @@ function OpenAlerts({ officerId }: { officerId: number }) {
 
   const alerts = now ? openAlerts(list.data?.items ?? [], seen, now) : [];
   if (alerts.length === 0 && !list.error) return null;
+  const Shape = onMap ? SosCard : SosBar;
   return (
-    // Below the bar with the menu, which a wide screen has at the side.
-    <section aria-label="SOS alerts" className="sticky top-31 z-20 mb-6 max-h-[40dvh] space-y-3 overflow-y-auto lg:top-4">
+    <section
+      aria-label="SOS alerts"
+      className={cn(
+        'max-h-[40dvh] divide-y overflow-y-auto shadow-float',
+        onMap
+          ? 'divide-line rounded-2xl bg-white'
+          : // The bar stays in sight, below the menu bar of a narrow screen.
+            'sticky top-31 z-20 mb-6 divide-danger/15 rounded-xl bg-danger-pale lg:top-4',
+      )}
+    >
       {alerts.map((sos) => (
-        <SosCard key={sos.id} sos={sos} now={now} onSeen={() => markSeen(sos.id)} />
+        <Shape key={sos.id} sos={sos} now={now}>
+          <Actions sos={sos} onMap={onMap} onSeen={() => markSeen(sos.id)} />
+        </Shape>
       ))}
       {list.error && (
-        <Alert tone="warning" title="New SOS alerts may be missing here">
+        <Alert tone="warning" title="New SOS alerts may be missing here" className="rounded-none">
           {errorMessage(list.error)}. This page keeps trying.
         </Alert>
       )}
@@ -50,45 +84,87 @@ function OpenAlerts({ officerId }: { officerId: number }) {
   );
 }
 
-const ACTION = 'inline-flex h-9 items-center gap-2 rounded-lg px-3 font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white';
-const FILLED = cn(ACTION, 'bg-white text-rose-800 hover:bg-rose-50 focus-visible:outline-rose-800');
+interface ShapeProps {
+  sos: Sos;
+  now: number;
+  children: ReactNode;
+}
 
-function SosCard({ sos, now, onSeen }: { sos: Sos; now: number; onSeen: () => void }) {
-  const { person, ride, position } = sos;
+const OpenAlert = ({ id, className }: { id: number; className?: string }) => (
+  <ButtonLink href={`/ops/sos?alert=${id}`} variant="danger" className={className}>
+    Open alert
+  </ButtonLink>
+);
+
+/** Not read out again each time the minutes change. */
+const Sent = ({ at, children }: { at: string; children: ReactNode }) => (
+  <time dateTime={at} title={formatDateTime(at)} aria-live="off">
+    {children}
+  </time>
+);
+
+function SosBar({ sos, now, children }: ShapeProps) {
+  const { person, position } = sos;
   return (
-    <div role="alert" className="flex gap-3 rounded-xl bg-rose-700 px-4 py-4 text-sm text-white shadow-lg sm:px-5">
-      <Siren className="mt-0.5 size-5 shrink-0" aria-hidden />
-      <div className="min-w-0 space-y-1">
-        <p className="text-base font-semibold">
+    <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 text-note text-muted sm:flex-nowrap">
+      <Siren className="hidden size-6 shrink-0 self-start text-danger sm:block" aria-hidden />
+      <div className="min-w-0 flex-1 basis-full space-y-1 sm:basis-auto">
+        <p className="text-sm font-semibold text-danger">
           SOS from {person.full_name} ({ROLE_LABEL[person.role].toLowerCase()})
         </p>
-        {/* Not read out again each time the minutes change. */}
         <p aria-live="off">
-          <time dateTime={sos.sent_at} title={formatDateTime(sos.sent_at)}>
-            Sent {ago(sos.sent_at, now)}
-          </time>
-          . {rideText(sos)}. {placeText(position, now)}.
+          <Sent at={sos.sent_at}>Sent {ago(sos.sent_at, now)}</Sent>. {rideText(sos)}. {placeText(position, now)}.
         </p>
-        <div className="flex flex-wrap gap-2 pt-2">
-          <a href={`tel:${person.phone}`} className={FILLED}>
-            <Phone className="size-4" aria-hidden />
-            Call {person.phone}
-          </a>
-          {position && (
-            <a href={mapUrl(position)} target="_blank" rel="noreferrer" className={FILLED}>
-              Open the map
-            </a>
-          )}
-          {ride && (
-            <Link href={`/ops/dispatch?rideId=${ride.id}`} className={FILLED}>
-              Ride #{ride.id}
-            </Link>
-          )}
-          <button type="button" onClick={onSeen} className={cn(ACTION, 'border border-rose-300 hover:bg-rose-800')}>
-            Seen
-          </button>
-        </div>
+        {children}
       </div>
+      <OpenAlert id={sos.id} className="max-sm:w-full" />
+    </div>
+  );
+}
+
+function SosCard({ sos, now, children }: ShapeProps) {
+  const { person, ride } = sos;
+  const who = `${person.full_name} (${ROLE_LABEL[person.role].toLowerCase()})`;
+  return (
+    <div role="alert" className="space-y-1.5 p-4 text-note text-muted sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <Badge tone="red">SOS</Badge>
+        <Sent at={sos.sent_at}>{ago(sos.sent_at, now)}</Sent>
+      </div>
+      <p className="text-card font-semibold text-ink">{ride ? `Ride ${ride.id}` : who}</p>
+      <p>
+        {ride && `${who}. `}
+        {rideText(sos)}
+      </p>
+      {children}
+      <OpenAlert id={sos.id} className="mt-2 w-full" />
+    </div>
+  );
+}
+
+const LINK = 'inline-flex min-h-8 items-center gap-1.5 rounded font-semibold text-danger underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-danger';
+
+/** What an officer may have to do at once, without opening the alert first. On a map, the alert has its pin. */
+function Actions({ sos: { person, position, ride }, onMap, onSeen }: { sos: Sos; onMap: boolean; onSeen: () => void }) {
+  return (
+    <div className="flex flex-wrap gap-x-5 text-sm">
+      <a href={`tel:${person.phone}`} className={LINK}>
+        <Phone className="size-4" aria-hidden />
+        Call {person.phone}
+      </a>
+      {position && !onMap && (
+        <a href={mapUrl(position)} target="_blank" rel="noreferrer" className={LINK}>
+          Open the map
+        </a>
+      )}
+      {ride && (
+        <Link href={`/ops/dispatch?rideId=${ride.id}`} className={LINK}>
+          Ride #{ride.id}
+        </Link>
+      )}
+      <button type="button" onClick={onSeen} className={LINK}>
+        Seen
+      </button>
     </div>
   );
 }

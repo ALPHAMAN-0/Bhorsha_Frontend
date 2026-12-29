@@ -1,10 +1,7 @@
-import { api, sendToLogin } from '@/lib/api/client';
+import { sendToLogin } from '@/lib/api/client';
 import { ApiError, type ErrorEnvelope } from '@/lib/api/errors';
 import { sessionFetch } from '@/lib/api/keep-alive';
-import type { OpsLiveSnapshot, SocketTicket } from './types';
-
-/** First paint of the ops map (through the gateway, so the token stays in the cookie). */
-export const getOpsLive = () => api.get<OpsLiveSnapshot>('/ops/live');
+import type { SocketTicket } from './types';
 
 /** A one-time ticket from this app's own BFF route; the browser never sees the JWT. */
 export async function fetchSocketTicket(): Promise<SocketTicket> {

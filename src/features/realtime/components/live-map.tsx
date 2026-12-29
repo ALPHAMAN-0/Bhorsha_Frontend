@@ -1,83 +1,134 @@
 'use client';
 
-import { AdvancedMarker, APILoadingStatus, Map as GoogleMap, Pin, useApiLoadingStatus, useMap } from '@vis.gl/react-google-maps';
-import { useEffect } from 'react';
-import { Alert } from '@/components/ui/alert';
-import { CITY_ZOOM, DHAKA_CENTER, GOOGLE_MAP_ID } from '@/features/geo/config';
-import { MapsProvider } from '@/features/geo/components/maps-provider';
-import { hasPosition, isStaleDriver, type LiveDriver } from '../live-state';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import { useEffect, useRef } from 'react';
+import { CITY_ZOOM, DHAKA_CENTER, STREET_ZOOM } from '@/features/geo/config';
+import type { Pin, PinKind } from '../live-view';
+import { PIN_PICTURE } from './pin-pictures';
 
-/** Online drivers as pins: teal when free, violet on a ride, grey when silent for minutes, red ring when selected. Marker positions follow driver:location. */
+/** What lies on the map: the chips above, the legend below. With a card above the legend, a pin needs more room. */
+const FREE = { paddingTopLeft: [40, 80], paddingBottomRight: [40, 140] } satisfies L.FitBoundsOptions;
+const FREE_BY_CARD = { paddingTopLeft: [40, 120], paddingBottomRight: [40, 270] } satisfies L.FitBoundsOptions;
+
+const icons = new Map<string, L.Icon>();
+
+/** One icon for all pins of a kind. The chosen pin has a ring around it. */
+function iconOf(kind: PinKind, chosen: boolean): L.Icon {
+  const key = `${kind} ${chosen}`;
+  const { src, width, height } = PIN_PICTURE[kind];
+  // The tip of the rider's pin is at the place. The other pictures lie around it.
+  const y = kind === 'rider' ? height - 3 : height / 2;
+  const icon =
+    icons.get(key) ??
+    L.icon({
+      iconUrl: src,
+      iconSize: [width, height],
+      iconAnchor: [width / 2, y],
+      tooltipAnchor: [0, -y],
+      className: chosen ? 'rounded-full outline-3 outline-offset-2 outline-focus' : '',
+    });
+  icons.set(key, icon);
+  return icon;
+}
+
+/** People typed some of the words, and Leaflet reads a string as HTML: it gets text. */
+function words(pin: Pin | undefined): HTMLElement {
+  const box = document.createElement('div');
+  for (const line of pin ? [pin.title, ...pin.lines] : []) box.appendChild(document.createElement('div')).textContent = line;
+  return box;
+}
+
+interface Stage {
+  map: L.Map;
+  markers: Map<string, L.Marker>;
+  fitted?: string;
+}
+
+/**
+ * The pins on OpenStreetMap, which needs no key. Loaded in the browser only (next/dynamic): Leaflet
+ * does not run on a server. The keyboard does not reach the pins: the list has the same drivers and rides.
+ */
 export function LiveMap({
-  drivers,
-  nowMs,
-  selectedId,
-  onSelect,
+  pins,
+  fit,
+  chosenId,
+  onChoose,
 }: {
-  drivers: LiveDriver[];
-  nowMs: number;
-  selectedId: number | null;
-  onSelect: (driverId: number) => void;
+  pins: Pin[];
+  /** Another word moves the map to the pins. Otherwise it stays where the officer has put it. Null: not yet. */
+  fit: string | null;
+  chosenId: string | null;
+  onChoose: (id: string | null) => void;
 }) {
-  return (
-    <MapsProvider>
-      <MapBody drivers={drivers} nowMs={nowMs} selectedId={selectedId} onSelect={onSelect} />
-    </MapsProvider>
-  );
-}
+  const box = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage>(null);
+  const latest = useRef({ pins, onChoose });
 
-function MapBody({ drivers, nowMs, selectedId, onSelect }: { drivers: LiveDriver[]; nowMs: number; selectedId: number | null; onSelect: (id: number) => void }) {
-  const status = useApiLoadingStatus();
-  const positioned = drivers.filter(hasPosition);
-
-  if (status === APILoadingStatus.AUTH_FAILURE) {
-    return (
-      <Alert tone="error" title="Google refused the API key">
-        The table below still shows every driver. Check the key, billing and the key&apos;s website restrictions.
-      </Alert>
-    );
-  }
-
-  return (
-    <div className="h-[28rem] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-      <GoogleMap mapId={GOOGLE_MAP_ID} defaultCenter={DHAKA_CENTER} defaultZoom={CITY_ZOOM} disableDefaultUI zoomControl clickableIcons={false}>
-        {positioned.map((driver) => {
-          const selected = driver.driverId === selectedId;
-          const onRide = driver.rideId !== null;
-          const stale = isStaleDriver(driver, nowMs);
-          return (
-            <AdvancedMarker
-              key={driver.driverId}
-              position={{ lat: driver.lat, lng: driver.lng }}
-              title={`Driver ${driver.driverId}${onRide ? ` on ride ${driver.rideId}` : ' (free)'}${stale ? ', no recent position' : ''}`}
-              zIndex={selected ? 10 : 1}
-              onClick={() => onSelect(driver.driverId)}
-            >
-              <Pin
-                background={stale ? '#94a3b8' : onRide ? '#7c3aed' : '#0f766e'}
-                borderColor={selected ? '#be123c' : stale ? '#64748b' : onRide ? '#5b21b6' : '#115e59'}
-                glyphColor="#ffffff"
-                scale={selected ? 1.4 : 1}
-              />
-            </AdvancedMarker>
-          );
-        })}
-        <PanToSelected driver={positioned.find((driver) => driver.driverId === selectedId)} />
-      </GoogleMap>
-    </div>
-  );
-}
-
-/** Moves the camera when another driver is chosen (not on every location update, so the map stays where you put it). */
-function PanToSelected({ driver }: { driver?: LiveDriver & { lat: number; lng: number } }) {
-  const map = useMap();
-  const id = driver?.driverId;
-  const lat = driver?.lat;
-  const lng = driver?.lng;
   useEffect(() => {
-    if (map && id !== undefined && lat !== undefined && lng !== undefined) map.panTo({ lat, lng });
-    // Only a new selection pans.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, id]);
-  return null;
+    latest.current = { pins, onChoose };
+  });
+
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const map = L.map(element, { center: DHAKA_CENTER, zoom: CITY_ZOOM, zoomControl: false });
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+    map.on('click', () => latest.current.onChoose(null));
+    const size = new ResizeObserver(() => map.invalidateSize());
+    size.observe(element);
+    stage.current = { map, markers: new Map() };
+    return () => {
+      size.disconnect();
+      map.remove();
+      stage.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!stage.current) return;
+    const { map, markers } = stage.current;
+    const ids = new Set(pins.map(({ id }) => id));
+    for (const [id, marker] of markers) {
+      if (ids.has(id)) continue;
+      marker.remove();
+      markers.delete(id);
+    }
+    for (const pin of pins) {
+      const { id, kind, lat, lng, silent } = pin;
+      const icon = iconOf(kind, id === chosenId);
+      let marker = markers.get(id);
+      if (!marker) {
+        marker = L.marker([lat, lng], { icon, alt: pin.title, keyboard: false })
+          .on('click', () => latest.current.onChoose(id))
+          .bindTooltip(() => words(latest.current.pins.find((one) => one.id === id)), { direction: 'top' })
+          .addTo(map);
+        markers.set(id, marker);
+      }
+      if (marker.options.icon !== icon) marker.setIcon(icon);
+      marker
+        .setLatLng([lat, lng])
+        .setOpacity(silent ? 0.5 : 1)
+        .setZIndexOffset(id === chosenId ? 2000 : kind === 'sos' ? 1000 : 0);
+    }
+  }, [pins, chosenId]);
+
+  useEffect(() => {
+    const held = stage.current;
+    if (!held || fit === null || held.fitted === fit) return;
+    const chosen = pins.filter(({ id }) => id === chosenId);
+    const places = (chosen.length > 0 ? chosen : pins).map(({ lat, lng }): [number, number] => [lat, lng]);
+    if (places.length === 0) return;
+    held.fitted = fit;
+    held.map.fitBounds(places, { ...FREE, maxZoom: STREET_ZOOM, animate: false });
+  }, [pins, fit, chosenId]);
+
+  useEffect(() => {
+    const marker = chosenId && stage.current?.markers.get(chosenId);
+    if (marker) stage.current?.map.panInside(marker.getLatLng(), FREE_BY_CARD);
+  }, [chosenId]);
+
+  // "isolate" keeps Leaflet's own layers below what lies on the map.
+  return <div ref={box} role="region" aria-label="Map" className="absolute inset-0 isolate bg-subtle [&.leaflet-container]:font-sans" />;
 }

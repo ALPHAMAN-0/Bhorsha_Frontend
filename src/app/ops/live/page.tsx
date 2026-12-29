@@ -1,15 +1,29 @@
 import type { Metadata } from 'next';
-import { PageHeader } from '@/components/layout/page-header';
+import { Suspense } from 'react';
 import { LiveConsole } from '@/features/realtime/components/live-console';
+import { LiveCanvas, LiveFrame } from '@/features/realtime/components/live-frame';
+import { opsLiveRead } from '@/features/realtime/reads';
+import { liveFloodsRead } from '@/features/zones/reads';
+import { Prefetch } from '@/lib/api/prefetch';
 
 export const metadata: Metadata = { title: 'Live map' };
 
-/** Online drivers and active rides: a snapshot from GET /ops/live, then the /ops socket. */
+/**
+ * The numbers come with the page. The map is made in the browser: Leaflet needs one, and what it shows
+ * changes every second (first GET /ops/live, then the /ops socket).
+ */
 export default function OpsLivePage() {
   return (
-    <>
-      <PageHeader title="Live map" description="Online drivers and active rides in Dhaka. Positions move as drivers report them." />
-      <LiveConsole />
-    </>
+    <Suspense
+      fallback={
+        <LiveFrame fill>
+          <LiveCanvas />
+        </LiveFrame>
+      }
+    >
+      <Prefetch reads={[opsLiveRead, liveFloodsRead]}>
+        <LiveConsole />
+      </Prefetch>
+    </Suspense>
   );
 }
