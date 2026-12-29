@@ -145,7 +145,7 @@ export function PlaceAutocompleteInput({
           />
           <div className="absolute inset-y-0 right-2 flex items-center gap-1">
             {(searching || locating) && (
-              <LoaderCircle className="size-4 animate-spin text-teal-700" aria-hidden />
+              <LoaderCircle className="size-4 animate-spin text-[#14532d]" aria-hidden />
             )}
             {onUseCurrentLocation && !disabled && (
               <button
@@ -163,7 +163,7 @@ export function PlaceAutocompleteInput({
                   e.preventDefault();
                   e.stopPropagation();
                 }}
-                className="rounded-md p-1 text-teal-700 hover:bg-teal-50"
+                className="rounded-md p-1 text-[#14532d] hover:bg-[#dcf2e3]"
               >
                 <LocateFixed className="size-4" aria-hidden />
               </button>
@@ -210,9 +210,9 @@ export function PlaceAutocompleteInput({
                   setOpen(false);
                   onUseCurrentLocation();
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium text-teal-800 hover:bg-teal-50"
+                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium text-[#14532d] hover:bg-[#dcf2e3]"
               >
-                <LocateFixed className="size-4 shrink-0 text-teal-700" aria-hidden />
+                <LocateFixed className="size-4 shrink-0 text-[#14532d]" aria-hidden />
                 <span>Use my current location (GPS)</span>
               </button>
             </li>
@@ -240,11 +240,11 @@ export function PlaceAutocompleteInput({
                   className={cn(
                     'flex w-full items-start gap-2.5 px-3 py-2 text-left text-sm transition-colors',
                     idx === activeIndex
-                      ? 'bg-teal-50 text-teal-950'
+                      ? 'bg-[#dcf2e3] text-[#10231b]'
                       : 'text-slate-700 hover:bg-slate-50',
                   )}
                 >
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-teal-700" aria-hidden />
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-[#14532d]" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{place.label}</span>
                     <span className="block font-mono text-[11px] text-slate-400">
