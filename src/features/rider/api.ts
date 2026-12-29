@@ -18,6 +18,8 @@ export const UNCONFIRMED_ENDPOINTS = {
   floodReports: '/flood-reports',
   emergencyContact: '/users/me/emergency-contact',
   safetySummary: '/users/me/safety',
+  safetySettings: '/users/me/safety',
+  myPayments: '/payments/my',
   appealStrike: (strikeId: number) => `/strikes/${strikeId}/appeal`,
   startRidePayment: (rideId: number) => `/rides/${rideId}/payment`,
 } as const;
@@ -57,3 +59,27 @@ export const appealStrike = (input: AppealForm) =>
 /** Planned ledger route named in src/features/ledger/api.ts. */
 export const startRidePayment = (rideId: number, input: PaymentForm) =>
   api.post<RidePaymentResult>(UNCONFIRMED_ENDPOINTS.startRidePayment(rideId), input);
+
+export interface SafetySettings {
+  shareEveryTrip: boolean;
+  askForPin: boolean;
+  womenOnlyFirst: boolean;
+}
+
+export const saveSafetySettings = (input: SafetySettings) =>
+  api.put(UNCONFIRMED_ENDPOINTS.safetySettings, input);
+
+export interface RiderPayment {
+  id?: number | string;
+  ride_id?: number | null;
+  rideId?: number | null;
+  amount_bdt?: number;
+  amount?: number;
+  method?: string | null;
+  status?: string | null;
+  created_at?: string | null;
+  createdAt?: string | null;
+}
+
+export const getMyPayments = (page = 1, limit = 10) =>
+  api.page<RiderPayment>(UNCONFIRMED_ENDPOINTS.myPayments, { page, limit });
