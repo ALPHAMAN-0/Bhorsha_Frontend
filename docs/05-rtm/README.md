@@ -131,7 +131,7 @@ Unverified, because reading the code cannot show it:
 
 - FR-10. Nobody has tried the Google place search with a real key. The Google part of FR-11 is not tried either; its other part, the road from OSRM, does not need a key.
 - FR-17. Nobody has made a payment with the real bKash ([R-31](../02-arc42/11-risks-and-technical-debt.md)).
-- NFR-07. On 2026-12-28 and 2026-12-29 the pages were opened in a browser at 390, 1024 and 1440 px, and none was wider than the screen. Nobody has tried them on a real phone.
+- NFR-07. On 2026-12-28 and 2026-12-29 the pages were opened in a browser at 390, 1024 and 1440 px, and none was wider than the screen. The pages of the `siam` part also fit 360 px. Nobody has tried them on a real phone.
 - NFR-08. The key restrictions are set in Google Cloud, outside the repository.
 
 Implemented, with a limit that a reader should know:
