@@ -25,6 +25,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Shown to Admins only; Support Officers get 403 from these endpoints. */
   adminOnly?: boolean;
+  /** Design nav name only; opens no page here. */
+  inert?: boolean;
 }
 
 export const NAV: Record<Area, NavItem[]> = {
@@ -34,7 +36,7 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/rider', label: 'Home', icon: House },
     { href: '/rider/rides', label: 'Trips', icon: History },
     { href: '/rider/safety', label: 'Safety', icon: ShieldCheck },
-    { href: '/rider/account', label: 'Account', icon: UserRound },
+    { href: '/rider/account', label: 'Account', icon: UserRound, inert: true },
   ],
   driver: [
     { href: '/driver', label: 'Dashboard', icon: LayoutDashboard },
@@ -63,6 +65,6 @@ export const NAV: Record<Area, NavItem[]> = {
 /** The item for a path: the longest href that is the path or a parent of it. */
 export function activeHref(items: NavItem[], pathname: string): string | undefined {
   return items
-    .filter((item) => item.href !== '/' && (pathname === item.href || pathname.startsWith(`${item.href}/`)))
+    .filter((item) => !item.inert && item.href !== '/' && (pathname === item.href || pathname.startsWith(`${item.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
