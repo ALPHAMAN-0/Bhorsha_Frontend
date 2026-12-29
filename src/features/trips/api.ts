@@ -26,6 +26,7 @@ export const createRide = (input: CreateRideInput) => {
   const payload: CreateRideInput = {
     vehicle_type: input.vehicle_type,
     is_shared: input.vehicle_type === 'BIKE' ? false : Boolean(input.is_shared),
+    ...(input.women_only ? { women_only: true } : {}),
     origin_lat: input.origin_lat,
     origin_lng: input.origin_lng,
     dest_lat: input.dest_lat,
