@@ -31,6 +31,8 @@ export function NewStaff() {
             className="space-y-5"
             {...form.sendTo(async (input) => {
               const user = await create.mutateAsync(input);
+              // Next keeps this page in memory: without this, the next new account would open with this password.
+              form.reset();
               router.push(`/ops/users/${user.id}`);
             })}
           >
