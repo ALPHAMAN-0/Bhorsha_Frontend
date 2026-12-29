@@ -154,6 +154,23 @@ describe('trips API DTO contracts (matches Bhorsha_Backend ValidationPipe)', () 
     });
   });
 
+  it('sends women_only with a shared women-only booking', async () => {
+    postMock.mockResolvedValue({});
+    await createRide({
+      vehicle_type: 'CAR',
+      is_shared: true,
+      women_only: true,
+      origin_lat: 23.7465,
+      origin_lng: 90.376,
+      dest_lat: 23.7782,
+      dest_lng: 90.4182,
+    });
+    expect(postMock).toHaveBeenCalledWith('/rides', expect.objectContaining({
+      is_shared: true,
+      women_only: true,
+    }));
+  });
+
   it('sends strictly one of ride_id OR route_offer_id in createJoinRequest with dropoff_lat/lng', async () => {
     postMock.mockResolvedValue({});
     await createJoinRequest({
