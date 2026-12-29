@@ -24,6 +24,7 @@ Notable points:
 - The route sends only `phone` and `password` to the API. Other fields are dropped (`src/app/api/session/route.ts`).
 - No token is in the answer to the browser. `bhorsha_token` and `bhorsha_refresh` are httpOnly cookies. `bhorsha_user` holds the name, phone, email and role. It is httpOnly too, but not signed (`src/lib/auth/session.ts`).
 - If the API cannot be reached, the route answers 502 with the code `BACKEND_UNREACHABLE`. If the API refuses the login, its status and its message are passed on.
+- After the login the page opens the address that the user wanted, or the home of their role. Only a page of this site counts (`src/lib/auth/wanted-page.ts`), so a link to the login cannot lead to a copy of it on another site.
 - A logout (`DELETE /api/session`) ends the session at the API, then deletes the cookies. The cookies are deleted even if the API does not answer.
 
 ## 6.2 Call the API through the gateway
@@ -245,9 +246,9 @@ sequenceDiagram
 Notable points:
 
 - The account is made only with the right code. If only the login after it fails, the page sends the new user to `/login` (`src/features/identity/components/register-form.tsx`).
-- The API gives the wait before a new code. The button counts it down (`src/features/identity/use-texted-code.ts`).
+- The API gives the wait before a new code. The button counts it down for this phone number. Another number does not have to wait (`src/features/identity/use-texted-code.ts`).
 - The API gives the same answer whether or not the phone has an account, so nobody can look up phone numbers.
-- A password reset works the same way: `POST auth/otp` for a reset, then `POST auth/password/reset` with the code and the new password. The API then logs every device out (`src/features/identity/components/reset-password-form.tsx`).
+- A password reset works the same way: `POST auth/otp` for a reset, then `POST auth/password/reset` with the code and the new password. The API then logs every device out. "Log in" deletes the cookies of this browser too, and opens the login page (`src/features/identity/components/reset-password-form.tsx`).
 - The code reaches no phone yet, because the API has no SMS gateway ([backend R21](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/02-arc42/11-risks-and-technical-debt.md)).
 
 ## 6.10 Review a driver

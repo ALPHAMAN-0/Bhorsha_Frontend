@@ -20,7 +20,7 @@ In short:
 | R01 | [Welcome](#r01-welcome) | `/` | Visitor | None |
 | R02 | [Sign up](#r02-sign-up-and-r03-enter-code) | `/register`, `/register/driver` | Visitor | `src/features/identity/forms.test.ts`, `src/features/identity/identity-forms.test.tsx` |
 | R03 | [Enter code](#r02-sign-up-and-r03-enter-code) | The same, second step | Visitor | `src/features/identity/identity-forms.test.tsx` |
-| – | [Log in](#log-in-and-o01-ops-sign-in) | `/login` | Rider, driver | `src/features/identity/identity-forms.test.tsx`, `src/app/api/session/session-routes.test.ts` |
+| – | [Log in](#log-in-and-o01-ops-sign-in) | `/login` | Rider, driver | `src/features/identity/identity-forms.test.tsx`, `src/lib/auth/wanted-page.test.ts`, `src/app/api/session/session-routes.test.ts` |
 | – | [Profile](#profile-and-password) | `/account` | Every role | `src/features/account/account.test.tsx` |
 | – | [Reset password](#profile-and-password) | `/reset-password` | Everyone | `src/features/identity/identity-forms.test.tsx` |
 | O01 | [Ops sign in](#log-in-and-o01-ops-sign-in) | `/login/staff` | Support Officer, Admin | The same as for the login |
@@ -29,8 +29,8 @@ In short:
 | O12 | [Drivers](#o12-drivers-and-o13-review-a-driver) | `/ops/drivers` | Admin | `src/features/fleet/fleet.test.ts`, `src/features/fleet/documents.test.ts` |
 | O13 | [Review a driver](#o12-drivers-and-o13-review-a-driver) | `/ops/drivers/{id}` | Admin | `src/features/fleet/documents.test.ts` |
 | O14 | [Users](#o14-users-and-o15-add-staff-account) | `/ops/users`, `/ops/users/{id}` | Admin | `src/features/users/filters.test.ts` |
-| O15 | [Add staff account](#o14-users-and-o15-add-staff-account) | `/ops/users/new` | Admin | `src/features/identity/forms.test.ts` (the rules of the form) |
-| O16 | [Fare rules](#o16-fare-rules) | `/ops/fare-rules` | Admin | `src/features/fares/fares.test.ts` |
+| O15 | [Add staff account](#o14-users-and-o15-add-staff-account) | `/ops/users/new` | Admin | `src/features/identity/forms.test.ts` (the rules of the form), `src/features/users/new-staff.test.tsx` |
+| O16 | [Fare rules](#o16-fare-rules) | `/ops/fare-rules` | Admin | `src/features/fares/fares.test.ts`, `src/features/fares/fare-rules.test.tsx` |
 | O17 | [Flood reports](#o17-flood-reports-and-zones) | `/ops/floods` | Support Officer, Admin | `src/features/zones/zones.test.ts` |
 | – | [Zones](#o17-flood-reports-and-zones) | `/ops/zones`, `/ops/zones/new` | Support Officer, Admin | `src/features/zones/zones.test.ts` |
 | – | [Payments](#payments) | `/ops/payments`, `/ops/payments/{id}` | Support Officer, Admin | `src/features/ledger/filters.test.ts` |
@@ -138,6 +138,8 @@ const form = useForm(() => import('@/features/identity/forms').then((rules) => r
 ```
 
 - `form.error` is only what no field can show, such as "The API does not answer".
+- The second argument is what the form starts with. It may be what the API has now, as in `src/features/users/components/ops-user.tsx`: when that changes, the fields that nobody has typed in follow it.
+- Next.js keeps the last pages in memory, with their forms. When a form leads to another page, call `form.reset()` first, as in `src/features/users/components/new-staff.tsx`.
 - A schema of the full Zod works as well.
 - The rules are about the shape of the input. What needs data, such as "this phone has an account", is the job of the API.
 
@@ -172,7 +174,7 @@ What the server reads, and why, is in [Rendering and speed](rendering-and-speed.
 
 - Riders sign up on `/register`, drivers on `/register/driver`. Both screens are steps of one page. The flow is in [§6.9](../02-arc42/06-runtime-view.md#69-sign-up-with-a-texted-code).
 - The first step asks for the full name, a Bangladeshi mobile number, a password of 8 to 72 characters, and from a driver the licence number.
-- The second step has six boxes for the code from the text message. A phone can fill them in by itself, and a code can be pasted. After a minute a new code can be sent. "Wrong number? Change it" goes back without losing the rest.
+- The second step has six boxes for the code from the text message. A phone can fill them in by itself, and a code can be pasted. After a minute a new code can be sent. "Wrong number? Change it" goes back without losing the rest, and the right number gets its code at once.
 - After a wrong code, the page says how many tries are left. The code is valid for 5 minutes.
 - API: `POST /auth/otp`, `POST /auth/register`, then the login through `/api/session`.
 - Code: `src/features/identity/components/register-form.tsx`, `src/features/identity/components/code-sent-note.tsx`, `src/features/identity/components/fields.tsx`, `src/features/identity/use-texted-code.ts`.
@@ -237,7 +239,7 @@ What the server reads, and why, is in [Rendering and speed](rendering-and-speed.
 - The form does not accept a price above the legal limit. The API gives the limits.
 - Beside the form is what a ride of 10 km costs with the typed prices, alone and shared. Nobody pays this number: the API works out every real fare, with the minutes and the busy hours ([ADR-0004](../04-adr/0004-frontend-holds-no-business-rules.md)).
 - Each change makes a new version. New prices count for new bookings only. The page lists all versions, with a filter by vehicle type.
-- When another Admin changed the same price in the meantime, the API refuses the change. The page shows why, and reads the new prices.
+- When another Admin has saved new prices in the meantime, the form cannot be saved any more. It says so, and "Show the new prices" starts it again with them. The API refuses a change to old prices as well.
 - API: `GET /fare-rules`, `PATCH /fare-rules/{id}`, `GET /fare-rules/history`.
 - Code: `src/features/fares/components/fare-rules.tsx`, `src/features/fares/components/change-fare.tsx`, `src/features/fares/components/fare-history.tsx`, `src/features/fares/fares.ts`.
 

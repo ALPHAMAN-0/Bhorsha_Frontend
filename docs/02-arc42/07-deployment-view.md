@@ -30,7 +30,7 @@ The README gives these commands. The `package.json` scripts match them.
 | Develop | `pnpm dev` | Development server at port 3001 |
 | Build | `pnpm build` | Production build (`next build`) |
 | Serve | `pnpm start` | Serves the production build at port 3001 |
-| Test | `pnpm test` | Vitest: 316 tests in 49 files on 2026-12-29. No API and no database are needed. |
+| Test | `pnpm test` | Vitest: 334 tests in 53 files on 2026-12-29. No API and no database are needed. |
 | Lint | `pnpm lint` | ESLint |
 | Type check | `pnpm typecheck` | Generates the route types (`next typegen`), then runs `tsc --noEmit` |
 
@@ -78,7 +78,7 @@ State on 2026-12-29. Every address uses HTTPS.
 
 What to know:
 
-- The API runs on a free plan. It sleeps after 15 minutes without a visitor. The first request then takes about a minute ([R-39](11-risks-and-technical-debt.md)). Open the site a minute before you show it to somebody.
+- The API runs on a free plan. It sleeps after 15 minutes without a visitor. The first request then takes a minute or two ([R-39](11-risks-and-technical-debt.md)). Open the address of the API two minutes before you show the site to somebody.
 - No text message and no email leaves the online API ([R-40](11-risks-and-technical-debt.md)).
 - The online database has the demo accounts. Their password is public, and one of them is an admin. Change this before real people use the apps ([R-16](11-risks-and-technical-debt.md)).
 - The projects on Vercel are not connected to GitHub. All three apps are deployed [by hand](#by-hand). For the web app the workflow below can take this over.

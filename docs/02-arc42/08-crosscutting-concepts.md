@@ -37,7 +37,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 - The client (`src/lib/api/client.ts`) turns a failure into an `ApiError` with the HTTP status, code, message, field details and request ID (`src/lib/api/errors.ts`). A network failure becomes the code `NETWORK_ERROR` with status 0.
 - `fieldErrors` maps a validation error (`VALIDATION_FAILED`) to one message per field. `errorMessage()` joins the messages for display.
 - After a 401 the login is renewed once. If that fails, the browser goes to the login page with reason set to `expired` and the page to come back to.
-- The gateway returns 502 with `BACKEND_UNREACHABLE` when the API cannot be reached.
+- The gateway returns 502 with `BACKEND_UNREACHABLE` when the API cannot be reached. The same happens when its host answers for it with a web page, as Render does while the API starts (`src/lib/api/backend.ts`). The message says that the server may be starting.
 - `ErrorAlert` (`src/components/ui/alert.tsx`) shows the message and the first 8 characters of the request ID as a reference. Support finds the request with it.
 - `DownloadButton` shows a refusal next to the button, so a private file never opens as a page of JSON (`src/components/ui/download-button.tsx`).
 - When a page has a fault, `error.tsx` of its area shows a page with "Try again" and a way back. The menu and the SOS alerts stay. A fault outside the areas goes to `src/app/error.tsx`, and one in the root layout to `src/app/global-error.tsx`. An unknown address gets `src/app/not-found.tsx`.
@@ -48,6 +48,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 - The forms for the login, the sign-up, the account and the ops pages of the `siam` part check their fields with Zod Mini before they send anything. The rules are those of the API: the same lengths, the same phone pattern and the same limits ([ADR-0015](../04-adr/0015-check-forms-with-zod-mini.md)). They are in the `forms.ts` files of the features, and the common ones in `src/lib/forms/fields.ts`.
 - `useForm` (`src/lib/forms/use-form.ts`) shows each problem beside its field and moves to the first one. The button is off while the form is sent. What the API refuses (400 and 409) goes beside its field too (`src/lib/forms/refused-fields.ts`). How to build a form is in [the `siam` part](../parts/siam-branch.md#a-form).
 - The rules of a form are loaded when somebody goes into its first field. If they cannot be loaded, the form says so and sends nothing.
+- When the page reads its data again, the fields that nobody has typed in follow it. So a form never saves an old value over what somebody else has just changed.
 - The forms of the other parts check their fields by themselves, without a schema.
 - Phone numbers are checked and brought into one form in `src/lib/phone.ts`.
 - The login route sends only `phone` and `password` to the API. Other fields are dropped.
@@ -142,7 +143,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 ## Testing
 
 - Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
-- On 2026-12-29 there were 49 test files with 316 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- On 2026-12-29 there were 53 test files with 334 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
 - CI runs types, lint, tests and the build on every push and pull request. The job that deploys `main` needs all of them (`.github/workflows/ci.yml`).
 - There are no end-to-end browser tests in the repository, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 
