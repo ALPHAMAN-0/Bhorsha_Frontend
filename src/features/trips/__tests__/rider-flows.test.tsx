@@ -153,10 +153,12 @@ describe('Rider domain UI flows', () => {
 
     renderWithQuery(<BookConfirmFlow onBooked={onBooked} />);
 
-    // Drop-off starts empty and no interactive map or hardcoded Dhanmondi/Gulshan defaults render beforehand
+    // Drop-off starts empty; the interactive map is visible from the start so
+    // pickup and drop-off can both be set by tapping the map or by search.
     const comboboxes = screen.getAllByRole('combobox');
     expect(comboboxes[1]).toHaveValue('');
-    expect(screen.queryByLabelText(/Interactive road map/i)).not.toBeInTheDocument();
+    expect(await screen.findByLabelText(/Interactive road map/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tap map to set/i)).toBeInTheDocument();
 
     // Pickup combobox exposes inline GPS current-location action inside input and dropdown
     fireEvent.focus(comboboxes[0]);
@@ -165,8 +167,8 @@ describe('Rider domain UI flows', () => {
     fireEvent.mouseDown(await screen.findByRole('button', { name: /Banani/i }));
     await waitFor(() => expect(comboboxes[0]).toHaveValue('Banani'));
 
-    // Map remains hidden until Drop-off is selected
-    expect(screen.queryByLabelText(/Interactive road map/i)).not.toBeInTheDocument();
+    // Map stays available for tap-to-set and pin dragging
+    expect(screen.getByLabelText(/Interactive road map/i)).toBeInTheDocument();
 
     // Type in Drop-off combobox and select a suggested location -> reveals map, calculates distance & loads quotes
     const dropoffInput = comboboxes[1];
@@ -396,8 +398,7 @@ describe('Rider domain UI flows', () => {
 
     renderWithQuery(<OpsRidesView />);
     expect(await screen.findByText('#88')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Inspect/i }));
-    expect(await screen.findByText(/Inspect Ride #88/i)).toBeInTheDocument();
+    expect(screen.getByText('ROUTE')).toBeInTheDocument();
     expect(await screen.findByText(/Rider #3/i)).toBeInTheDocument();
   });
 });
