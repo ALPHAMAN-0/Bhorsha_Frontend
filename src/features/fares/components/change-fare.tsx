@@ -11,7 +11,17 @@ import { EXAMPLE_KM, exampleRide, fareChanges, fareName, firstKm, overTheLimit }
 import { useChangeFareRule } from '../hooks';
 import type { FareRule } from '../types';
 
-export function ChangeFare({ rule, onClose, onSaved }: { rule: FareRule; onClose: () => void; onSaved: () => void }) {
+interface ChangeFareProps {
+  /** The prices the form was opened with. */
+  rule: FareRule;
+  /** The prices in use, once they are no longer those. */
+  newer: FareRule | undefined;
+  /** Opens the form with these prices, or closes it with null. */
+  onEdit: (rule: FareRule | null) => void;
+  onSaved: () => void;
+}
+
+export function ChangeFare({ rule, newer, onEdit, onSaved }: ChangeFareProps) {
   const change = useChangeFareRule();
   const form = useForm(() => import('../forms').then((rules) => rules.fareForm(rule)), {
     baseTk: String(rule.baseTk),
@@ -41,7 +51,7 @@ export function ChangeFare({ rule, onClose, onSaved }: { rule: FareRule; onClose
             className="space-y-5"
             {...form.sendTo(async (checked) => {
               const changes = fareChanges(rule, checked);
-              if (Object.keys(changes).length === 0) return onClose();
+              if (Object.keys(changes).length === 0) return onEdit(null);
               await change.mutateAsync({ id: rule.id, ...changes }).catch((refusal: unknown) => Promise.reject(overTheLimit(refusal)));
               onSaved();
             })}
@@ -65,12 +75,21 @@ export function ChangeFare({ rule, onClose, onSaved }: { rule: FareRule; onClose
                 Lower {tooHigh.join(' and ')} or less to save.
               </Alert>
             )}
-            <ErrorAlert error={form.error} title="The fare was not saved" />
+            {newer && !form.busy ? (
+              <Alert tone="warning" title={`The ${fareName(rule.vehicleType)} has changed since you opened this form`}>
+                <p>Somebody else has saved new prices. Yours were not saved.</p>
+                <Button variant="secondary" size="sm" className="mt-3" onClick={() => onEdit(newer)}>
+                  Show the new prices
+                </Button>
+              </Alert>
+            ) : (
+              <ErrorAlert error={form.error} title="The fare was not saved" />
+            )}
             <div className="flex flex-wrap justify-end gap-3">
-              <Button variant="secondary" disabled={form.busy} onClick={onClose}>
+              <Button variant="secondary" disabled={form.busy} onClick={() => onEdit(null)}>
                 Cancel
               </Button>
-              <Button type="submit" loading={form.busy} disabled={!form.changed}>
+              <Button type="submit" loading={form.busy} disabled={!form.changed || newer !== undefined}>
                 Save fare
               </Button>
             </div>

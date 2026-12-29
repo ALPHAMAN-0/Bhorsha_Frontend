@@ -44,6 +44,20 @@ function Form() {
   );
 }
 
+/** A form that starts with what the API has, as the page of a user does. */
+function UserForm({ user }: { user: { fullName: string; phone: string } }) {
+  const form = useForm(rules, user);
+  return (
+    <form aria-label="Staff" {...form.sendTo(send)}>
+      <Input aria-label="Full name" {...form.text('fullName')} />
+      <Input aria-label="Phone" {...form.text('phone')} />
+      <Button type="submit" disabled={!form.changed}>
+        Save
+      </Button>
+    </form>
+  );
+}
+
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const submit = () => fireEvent.submit(screen.getByRole('form', { name: 'Staff' }));
 const describedAs = (label: string, text: string) => waitFor(() => expect(screen.getByLabelText(label)).toHaveAccessibleDescription(text));
@@ -103,6 +117,20 @@ describe('useForm', () => {
     submit();
     expect(await screen.findByRole('alert')).toHaveTextContent('The database is busy');
     expect(screen.getByLabelText('Phone')).toBeValid();
+  });
+
+  it('follows data that was read again, but never over what was typed', () => {
+    const { rerender } = render(<UserForm user={{ fullName: 'Rana Das', phone: '1712 345 678' }} />);
+    rerender(<UserForm user={{ fullName: 'Rana Das', phone: '1812 345 678' }} />);
+    expect(screen.getByLabelText('Phone')).toHaveValue('1812 345 678');
+    // Somebody else has changed the phone. That is not a change of this form, so there is nothing to save.
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    type('Full name', 'Rana Kumar Das');
+    rerender(<UserForm user={{ fullName: 'R. Das', phone: '1912 345 678' }} />);
+    expect(screen.getByLabelText('Full name')).toHaveValue('Rana Kumar Das');
+    expect(screen.getByLabelText('Phone')).toHaveValue('1912 345 678');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
   it('takes a schema of the full Zod as well', async () => {

@@ -19,23 +19,24 @@ import { FareHistory } from './fare-history';
 /** O16 (Admin): the prices in use, a form to change one, and every earlier version. */
 export function FareRules() {
   const rules = useRead(fareRulesRead);
-  const [editing, setEditing] = useState<VehicleType | null>(null);
+  /** The prices as they were when "Change" was pressed: the API refuses to change prices that are no longer in use. */
+  const [editing, setEditing] = useState<FareRule | null>(null);
   const [saved, setSaved] = useState<VehicleType | null>(null);
-  const edit = (type: VehicleType | null) => {
+  const edit = (rule: FareRule | null) => {
     setSaved(null);
-    setEditing(type);
+    setEditing(rule);
   };
   return (
     <div className="space-y-6">
       <ListState query={rules} what="the prices" isEmpty={(items) => items.length === 0} empty={<EmptyState title="No prices are set" />}>
         {(items) => {
-          const rule = items.find(({ vehicleType }) => vehicleType === editing);
+          const inUse = items.find(({ vehicleType }) => vehicleType === editing?.vehicleType);
           return (
             <>
               <ul className="grid gap-6 md:grid-cols-3">
                 {items.map((item) => (
                   <li key={item.vehicleType}>
-                    <FareCard rule={item} editing={item === rule} onEdit={() => edit(item.vehicleType)} />
+                    <FareCard rule={item} editing={item === inUse} onEdit={() => edit(item)} />
                   </li>
                 ))}
               </ul>
@@ -44,14 +45,15 @@ export function FareRules() {
                   New bookings use it from now. Rides that are already booked keep their price.
                 </Alert>
               )}
-              {rule && (
+              {editing && (
                 <ChangeFare
-                  key={rule.vehicleType}
-                  rule={rule}
-                  onClose={() => edit(null)}
+                  key={editing.id}
+                  rule={editing}
+                  newer={inUse?.id === editing.id ? undefined : inUse}
+                  onEdit={edit}
                   onSaved={() => {
                     setEditing(null);
-                    setSaved(rule.vehicleType);
+                    setSaved(editing.vehicleType);
                   }}
                 />
               )}
