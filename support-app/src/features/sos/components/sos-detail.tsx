@@ -26,7 +26,7 @@ export function SosDetail({ sos, now, preview }: { sos: Sos; now: number; previe
         <p className="mt-1 text-xs text-slate-500">{ride ? `Ride ${ride.id}` : 'Not on a ride'}, sent {relativeSeconds(sentAgo)} ago</p>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,0.98fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,0.98fr)]">
         <div className="space-y-4">
           <SosMapPanel position={position} visualPreview={Boolean(preview)} />
           <Card className="overflow-hidden rounded-2xl">
