@@ -59,7 +59,7 @@ async function sendLogin(input: LoginInput): Promise<{ user: SessionUser; home: 
 
 export async function logout(): Promise<void> {
   // Ending the session at the API needs a token that still works; without one the cookies still go.
-  await keepAlive().catch(() => undefined);
+  await keepAlive(true).catch(() => undefined);
   await fetch('/api/session', { method: 'DELETE' });
   forgetToken();
 }

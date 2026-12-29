@@ -154,7 +154,7 @@ The API sleeps after 15 minutes without a call and needs about a minute to wake 
 ## Testing
 
 - Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
-- On 2026-12-29 there were 56 test files with 361 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- On 2026-12-29 there were 57 test files with 363 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
 - CI runs types, lint, tests and the build on every push and pull request. The job that deploys `main` needs all of them (`.github/workflows/ci.yml`).
 - There are no end-to-end browser tests in the repository, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 

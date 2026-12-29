@@ -30,7 +30,7 @@ The README gives these commands. The `package.json` scripts match them.
 | Develop | `pnpm dev` | Development server at port 3001 |
 | Build | `pnpm build` | Production build (`next build`) |
 | Serve | `pnpm start` | Serves the production build at port 3001 |
-| Test | `pnpm test` | Vitest: 361 tests in 56 files on 2026-12-29. No API and no database are needed. |
+| Test | `pnpm test` | Vitest: 363 tests in 57 files on 2026-12-29. No API and no database are needed. |
 | Lint | `pnpm lint` | ESLint |
 | Type check | `pnpm typecheck` | Generates the route types (`next typegen`), then runs `tsc --noEmit` |
 
