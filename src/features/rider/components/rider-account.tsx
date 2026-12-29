@@ -21,7 +21,7 @@ export function RiderAccount() {
       <div className="space-y-5">
       <Card>
         <CardBody className="flex items-center gap-4">
-          <span className="grid size-16 place-items-center rounded-full bg-[#dcf2e3] text-xl font-bold text-[#14532d]">{initials}</span>
+          <span className="grid size-16 place-items-center rounded-full bg-[#dcf2e3] text-xl font-bold text-[#0B7266]">{initials}</span>
           <div>
             <p className="text-xl font-bold">{user?.fullName ?? 'Rider'}</p>
             <p className="text-sm text-slate-600">{user?.phone ?? 'Phone not loaded'}</p>
@@ -47,7 +47,7 @@ export function RiderAccount() {
           { href: '/rider/safety', label: 'Safety', icon: ShieldCheck },
         ].map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className="flex items-center gap-3 rounded-[1.25rem] border border-emerald-950/10 bg-white p-5 font-bold shadow-sm transition hover:bg-[#eef8f1]">
-            <span className="grid size-10 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]"><Icon className="size-5" aria-hidden /></span>{label}
+            <span className="grid size-10 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]"><Icon className="size-5" aria-hidden /></span>{label}
           </Link>
         ))}
       </div>
