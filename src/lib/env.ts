@@ -6,5 +6,5 @@ import 'server-only';
  * sees the token.
  */
 export function backendUrl(): string {
-  return (process.env.BACKEND_URL ?? 'http://localhost:3002').replace(/\/+$/, '');
+  return (process.env.BACKEND_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 }
