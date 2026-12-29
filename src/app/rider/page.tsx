@@ -1,17 +1,13 @@
 import type { Metadata } from 'next';
-import { PageHeader } from '@/components/layout/page-header';
-import { BookRideWorkspace } from '@/features/trips/components/book-ride-workspace';
+import { AppShell } from '@/components/layout/app-shell';
+import { RiderHome } from '@/features/rider/components/rider-home';
 
-export const metadata: Metadata = { title: 'Book a ride' };
+export const metadata: Metadata = { title: 'Home' };
 
-export default function RiderBookPage() {
+export default function RiderHomePage() {
   return (
-    <>
-      <PageHeader
-        title="Book a ride"
-        description="Get an upfront quote capped at the BRTA legal ceiling, lock your fare, and track your trip."
-      />
-      <BookRideWorkspace />
-    </>
+    <AppShell area="rider">
+      <RiderHome />
+    </AppShell>
   );
 }

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { LatLngPoint } from '../types';
 
-type MapLayer = 'osm' | 'clean' | 'satellite';
+type MapLayer = 'osm' | 'streets' | 'satellite';
 
 const TILE_LAYERS: Record<MapLayer, { url: string; attr: string; label: string }> = {
   osm: {
@@ -14,9 +14,9 @@ const TILE_LAYERS: Record<MapLayer, { url: string; attr: string; label: string }
     attr: '&copy; OpenStreetMap contributors',
     label: 'Detailed',
   },
-  clean: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attr: '&copy; OpenStreetMap &copy; CARTO',
+  streets: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attr: 'Tiles &copy; Esri',
     label: 'Streets',
   },
   satellite: {
@@ -40,6 +40,8 @@ export interface MapArea {
   points?: LatLngPoint[];
 }
 
+/** The brand colour. Leaflet draws with plain colour values, not with class names. */
+const ROUTE_COLOR = '#0b7266';
 const NO_AREAS: MapArea[] = [];
 const AREA_COLOR: Record<MapArea['tone'], string> = { ban: '#b45309', water: '#0369a1' };
 
@@ -69,6 +71,7 @@ export function DhakaMap({
   onDragPin,
   onRoute,
   className,
+  hideChrome = false,
 }: {
   pickup?: LatLngPoint | null;
   dropoff?: LatLngPoint | null;
@@ -82,6 +85,8 @@ export function DhakaMap({
   onDragPin?: (target: 'pickup' | 'dropoff', point: LatLngPoint) => void;
   onRoute?: (summary: { distanceKm: number; durationMin: number | null }) => void;
   className?: string;
+  /** For a small map: no buttons for the map style, the view and the zoom, and no legend. */
+  hideChrome?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
@@ -131,6 +136,7 @@ export function DhakaMap({
 
     let cancelled = false;
     let mapInstance: Leaflet.Map | null = null;
+    let resizeObserver: ResizeObserver | null = null;
 
     async function initMap() {
       const L = (await import('leaflet')).default;
@@ -143,7 +149,7 @@ export function DhakaMap({
         zoomControl: false,
       });
       // The layer and view buttons are at the top.
-      L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
+      if (!hideChrome) L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
 
       const initialTile = TILE_LAYERS.osm;
       tileLayerRef.current = L.tileLayer(initialTile.url, {
@@ -168,6 +174,11 @@ export function DhakaMap({
           mapInstance?.invalidateSize();
         }
       }, 60);
+      // The map fills its place on a wide screen: when that place changes, load the missing tiles.
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => mapInstance?.invalidateSize());
+        resizeObserver.observe(containerRef.current);
+      }
 
       setMapReady(true);
     }
@@ -177,15 +188,16 @@ export function DhakaMap({
     return () => {
       cancelled = true;
       setMapReady(false);
+      resizeObserver?.disconnect();
       mapInstance?.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
       tileLayerRef.current = null;
       routeBoundsRef.current = null;
     };
-  }, [interactive]);
+  }, [interactive, hideChrome]);
 
-  // Switch tile provider cleanly (Detailed / Clean Streets / Satellite)
+  // Switch tile provider cleanly (Detailed / Streets / Satellite)
   useEffect(() => {
     const map = mapRef.current;
     const L = leafletRef.current;
@@ -224,7 +236,7 @@ export function DhakaMap({
 
     if (fromLat !== undefined && fromLng !== undefined) {
       const markerA = L.marker([fromLat, fromLng], {
-        icon: pinIcon('#0f766e', 'A'),
+        icon: pinIcon(ROUTE_COLOR, 'A'),
         title: 'Pickup',
         draggable: interactive,
       })
@@ -284,7 +296,7 @@ export function DhakaMap({
 
     // On initial load or explicit route view, fit both points cleanly.
     if (!focusTargetRef.current || focusTargetRef.current === 'route') {
-      map.fitBounds(endpointBounds, { padding: [44, 44], maxZoom: 15 });
+      map.fitBounds(endpointBounds, { padding: [40, 40], maxZoom: 16 });
     }
 
     const controller = new AbortController();
@@ -305,16 +317,14 @@ export function DhakaMap({
         const coords = route?.geometry?.coordinates;
         if (!controller.signal.aborted && coords && coords.length > 1 && L && group && map) {
           const latLngs = coords.map(([lng, lat]) => [lat, lng] as [number, number]);
-          const line = L.polyline(latLngs, {
-            color: '#0f766e',
-            weight: 5,
-            opacity: 0.9,
-          }).addTo(group);
+          // White under the line, so that it stands out from the roads of every map style.
+          L.polyline(latLngs, { color: '#ffffff', weight: 10, opacity: 0.9 }).addTo(group);
+          const line = L.polyline(latLngs, { color: ROUTE_COLOR, weight: 6, opacity: 1 }).addTo(group);
           const lineBounds = line.getBounds();
           routeBoundsRef.current = lineBounds;
 
           if (!focusTargetRef.current || focusTargetRef.current === 'route') {
-            map.fitBounds(lineBounds, { padding: [40, 40], maxZoom: 15 });
+            map.fitBounds(lineBounds, { padding: [40, 40], maxZoom: 16 });
           }
 
           if (route?.distance !== undefined) {
@@ -335,7 +345,7 @@ export function DhakaMap({
             [fromLat!, fromLng!],
             [toLat!, toLng!],
           ],
-          { color: '#0f766e', weight: 4, opacity: 0.7, dashArray: '6 6' },
+          { color: ROUTE_COLOR, weight: 4, opacity: 0.7, dashArray: '6 6' },
         ).addTo(group);
       }
     }
@@ -416,7 +426,7 @@ export function DhakaMap({
             ])
           : null);
       if (targetBounds) {
-        map.fitBounds(targetBounds, { padding: [44, 44], maxZoom: 15 });
+        map.fitBounds(targetBounds, { padding: [40, 40], maxZoom: 16 });
       }
     }
   }, [mapReady, focusRequest]);
@@ -424,8 +434,8 @@ export function DhakaMap({
   return (
     <div
       className={cn(
-        'relative z-0 h-80 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100',
-        className,
+        'relative z-0 w-full overflow-hidden rounded-xl border border-line bg-subtle',
+        className ?? 'h-80',
       )}
     >
       <div
@@ -435,9 +445,9 @@ export function DhakaMap({
       />
 
       {/* Camera navigation & Map style switcher */}
-      <div className="absolute top-2.5 right-2.5 z-[400] flex flex-wrap items-center gap-2">
+      {!hideChrome && <div className="absolute top-2.5 right-2.5 z-[400] flex flex-wrap items-center gap-2">
         <div className="flex gap-1 rounded-lg bg-white/95 p-1 shadow-xs ring-1 ring-slate-200">
-          {(['osm', 'clean', 'satellite'] as const).map((layerKey) => (
+          {(['osm', 'streets', 'satellite'] as const).map((layerKey) => (
             <button
               key={layerKey}
               type="button"
@@ -500,9 +510,9 @@ export function DhakaMap({
             )}
           </div>
         )}
-      </div>
+      </div>}
 
-      <div className="pointer-events-none absolute bottom-7 left-2.5 z-[400] flex items-center gap-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs ring-1 ring-slate-200">
+      {!hideChrome && <div className="pointer-events-none absolute bottom-7 left-2.5 z-[400] flex items-center gap-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs ring-1 ring-slate-200">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-full bg-teal-700" aria-hidden />
           Pickup (A)
@@ -518,7 +528,7 @@ export function DhakaMap({
           </span>
         )}
         {interactive && <span className="text-slate-400 max-sm:hidden">· Click or drag pins</span>}
-      </div>
+      </div>}
     </div>
   );
 }

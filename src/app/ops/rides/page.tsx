@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
-import { PageHeader } from '@/components/layout/page-header';
+import { AppShell } from '@/components/layout/app-shell';
 import { OpsRidesView } from '@/features/trips/components/ops-rides-view';
 
-export const metadata: Metadata = { title: 'All rides' };
+export const metadata: Metadata = { title: 'Rides' };
 
 export default function OpsRidesPage() {
   return (
-    <>
-      <PageHeader title="Rides" description="Every ride on the platform, for Support Officers and Admins." />
+    <AppShell area="ops">
       <OpsRidesView />
-    </>
+    </AppShell>
   );
 }
