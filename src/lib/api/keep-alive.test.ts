@@ -101,6 +101,25 @@ describe('sessionFetch', () => {
     expect((await tab.sessionFetch('/api/v1/rides/my')).status).toBe(200);
   });
 
+  it('while the API seems to be starting, reads wait, but what a user has pressed is tried', async () => {
+    const tab = await openTab();
+    const wake = await import('./wake');
+    tab.rememberToken(900);
+    vi.advanceTimersByTime(20 * 60_000);
+    // The question about the API gets no answer, as on a very slow line.
+    fetchMock.mockImplementation(async (url) => {
+      if (String(url) === '/api/awake') return new Promise<Response>(() => {});
+      return String(url).endsWith('/refresh') ? refreshed() : Response.json({});
+    });
+    void wake.untilAwake();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(wake.apiStart.isStarting()).toBe(true);
+    await expect(tab.sessionFetch('/api/v1/rides/my')).rejects.toMatchObject({ code: 'SERVER_STARTING' });
+    expect(urls()).toEqual(['/api/awake']);
+    expect((await tab.sessionFetch('/api/v1/sos', { method: 'POST' }, true)).ok).toBe(true);
+    expect(urls()).toEqual(['/api/awake', '/api/session/refresh', '/api/v1/sos']);
+  });
+
   it('works without Web Locks and without storage, one renewal per tab', async () => {
     vi.stubGlobal('navigator', {});
     vi.stubGlobal('window', {});

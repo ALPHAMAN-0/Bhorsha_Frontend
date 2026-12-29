@@ -134,6 +134,27 @@ describe('whenAwake', () => {
     expect(apiStart.isStarting()).toBe(false);
   });
 
+  it('does not wait for an API that is down, so the page can say so', async () => {
+    const { whenAwake, apiStart, refusal, ApiError } = await load();
+    fetchMock.mockImplementation(answer(502));
+    const down = new ApiError(502, 'BACKEND_UNREACHABLE', 'No answer');
+    const result = whenAwake(vi.fn().mockRejectedValueOnce(refusal).mockRejectedValue(down)).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await result).toBe(down);
+    expect(asked()).toEqual(['/api/awake']);
+    expect(apiStart.isStarting()).toBe(false);
+  });
+
+  it('does not wait for ever on a connection that has died without a word', async () => {
+    const limit = vi.spyOn(AbortSignal, 'timeout');
+    const { untilAwake } = await load();
+    fetchMock.mockImplementation(answer(204));
+    await untilAwake();
+    expect(limit).toHaveBeenCalledExactlyOnceWith(35_000);
+    expect(fetchMock.mock.calls[0][1]?.signal).toBe(limit.mock.results[0].value);
+    limit.mockRestore();
+  });
+
   it('pauses before it repeats a call that the host refuses although the API is awake', async () => {
     const { whenAwake, refusal } = await load();
     fetchMock.mockImplementation(answer(204));

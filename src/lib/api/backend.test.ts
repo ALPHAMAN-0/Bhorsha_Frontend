@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callBackend, isAwake } from './backend';
+import { callBackend } from './backend';
 
 const call = () => callBackend(new Request('https://ride.example'), '/sos', { method: 'POST' });
 const answers = (response: Response) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
@@ -35,24 +35,5 @@ describe('callBackend', () => {
     const response = await call();
     expect(response?.status).toBe(429);
     expect(await response?.json()).toMatchObject({ error });
-  });
-});
-
-describe('isAwake', () => {
-  const ask = () => isAwake(new Request('https://ride.example'), 3_000);
-
-  it('is true only when the API itself answers', async () => {
-    answers(Response.json({ success: true, message: 'OK', data: 'Hello World!', meta: {} }));
-    expect(await ask()).toBe(true);
-    answers(new Response('<!DOCTYPE html>', { status: 503, headers: { 'content-type': 'text/html' } }));
-    expect(await ask()).toBe(false);
-  });
-
-  it('does not wait as long as the host holds the call', async () => {
-    const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
-    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => init.signal?.throwIfAborted()));
-    expect(await ask()).toBe(false);
-    expect(limit).toHaveBeenCalledWith(3_000);
-    limit.mockRestore();
   });
 });

@@ -1,6 +1,9 @@
-import { isAwake, starting } from '@/lib/api/backend';
+import { notAwake } from '@/lib/api/backend';
 
-/** GET /api/awake: 204 as soon as the API answers, 503 when it is not awake after 30 seconds. The question also wakes it up (lib/api/wake.ts). */
+/**
+ * GET /api/awake: wakes the API up (lib/api/wake.ts). 204 as soon as it answers, 503 when it is still
+ * asleep after 30 seconds, and 502 when nobody answers.
+ */
 export async function GET(request: Request) {
-  return (await isAwake(request, 30_000)) ? new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } }) : starting();
+  return (await notAwake(request, 30_000)) ?? new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
 }

@@ -15,6 +15,8 @@ const GIVE_UP_MS = 180_000;
 const SLOW_CALL_MS = 1_000;
 /** By then an API that is awake has said so. */
 const ASLEEP_MS = 3_000;
+/** /api/awake answers within 30 seconds. After this the connection has died without a word. */
+const NO_ANSWER_MS = 35_000;
 
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -41,10 +43,9 @@ async function ask(): Promise<void> {
   const slow = setTimeout(tell, ASLEEP_MS, true);
   for (;;) {
     const next = pause(ASK_AGAIN_MS);
-    // The answer comes when the API is awake, or after 30 seconds.
-    const response = await fetch('/api/awake', { cache: 'no-store' }).catch(() => null);
+    const response = await fetch('/api/awake', { cache: 'no-store', signal: AbortSignal.timeout(NO_ANSWER_MS) }).catch(() => null);
     clearTimeout(slow);
-    // Without a connection there is nothing to wait for: the call itself then says so.
+    // It is awake, or there is nothing to wait for: no connection, or an API that is down. The call itself then says so.
     if (response?.status !== 503 || Date.now() > giveUpAt) return;
     tell(true);
     await next;

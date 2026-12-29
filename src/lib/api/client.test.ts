@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './client';
+import { forgetToken, rememberToken } from './keep-alive';
+import { untilAwake } from './wake';
 
 const fetchMock = vi.fn<typeof fetch>();
 const keyOf = (call: number) => (fetchMock.mock.calls[call][1]?.headers as Record<string, string>)['Idempotency-Key'];
@@ -56,6 +58,24 @@ describe('api client', () => {
     fetchMock.mockResolvedValueOnce(asleep());
     await expect(api.post('/sos', { lat: 23.8 })).rejects.toMatchObject({ code: 'SERVER_STARTING' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('sends an SOS also when the API only seems to be starting and the login must be renewed first', async () => {
+    vi.useFakeTimers();
+    rememberToken(-60);
+    // A slow line: the answer about the API takes 10 seconds.
+    fetchMock.mockImplementation(async (url) => {
+      if (url === '/api/awake') return new Promise((done) => setTimeout(done, 10_000, new Response(null, { status: 204 })));
+      return url === '/api/session/refresh' ? Response.json({ expiresInSeconds: 900 }) : ok({ id: 1 });
+    });
+    const question = untilAwake();
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(await api.post('/sos', { lat: 23.8 })).toEqual({ id: 1 });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/awake', '/api/session/refresh', '/api/v1/sos']);
+    await vi.advanceTimersByTimeAsync(6_000);
+    await question;
+    forgetToken();
     vi.useRealTimers();
   });
 

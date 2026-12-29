@@ -97,6 +97,8 @@ describe('POST /api/session', () => {
 describe('POST /api/session/refresh', () => {
   /** The route first asks whether the API is awake. */
   const awake = () => fetchMock.mockResolvedValueOnce(ok('Hello World!'));
+  /** What the host of the API says for it while it sleeps. */
+  const refusal = () => new Response('<!DOCTYPE html>', { status: 503, headers: { 'content-type': 'text/html' } });
 
   it('stores the new pair, with the role the token has now', async () => {
     jar.values.set('bhorsha_refresh', 'refresh-1');
@@ -129,13 +131,31 @@ describe('POST /api/session/refresh', () => {
 
   it('does not give the token, which works once, to an API that sleeps', async () => {
     jar.values.set('bhorsha_refresh', 'refresh-1');
-    const refusal = new Response('<!DOCTYPE html>', { status: 503, headers: { 'content-type': 'text/html' } });
-    const heldTooLong = new DOMException('The operation timed out.', 'TimeoutError');
-    fetchMock.mockResolvedValueOnce(refusal).mockRejectedValueOnce(heldTooLong);
-    const refresh = async () => (await REFRESH(call('/api/session/refresh', 'POST'))).json();
-    expect((await refresh()).error.code).toBe('SERVER_STARTING');
-    expect((await refresh()).error.code).toBe('SERVER_STARTING');
-    expect(fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${new URL(String(url)).pathname}`)).toEqual(['GET /api/v1', 'GET /api/v1']);
+    const refresh = async () => (await (await REFRESH(call('/api/session/refresh', 'POST'))).json()).error.code;
+    fetchMock.mockResolvedValueOnce(refusal());
+    expect(await refresh()).toBe('SERVER_STARTING');
+
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    fetchMock.mockImplementationOnce(async (_url, init) => {
+      init?.signal?.throwIfAborted();
+      return ok('Hello World!');
+    });
+    expect(await refresh()).toBe('SERVER_STARTING');
+    expect(limit).toHaveBeenCalledWith(5_000);
+    limit.mockRestore();
+
+    fetchMock.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    expect(await refresh()).toBe('BACKEND_UNREACHABLE');
+    expect(fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${new URL(String(url)).pathname}`)).toEqual(Array(3).fill('GET /api/v1'));
+    expect(jar.deleted).toEqual([]);
+  });
+
+  it('lets the browser send the token again when the host refused the renewal itself', async () => {
+    jar.values.set('bhorsha_refresh', 'refresh-1');
+    awake().mockResolvedValueOnce(refusal());
+    const response = await REFRESH(call('/api/session/refresh', 'POST'));
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe('SERVER_STARTING');
     expect(jar.deleted).toEqual([]);
   });
 

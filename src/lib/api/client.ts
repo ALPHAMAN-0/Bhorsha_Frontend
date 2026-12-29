@@ -78,7 +78,7 @@ async function request(
 
   let response: Response;
   try {
-    response = await explained(() => sessionFetch(url, { method, cache: 'no-store', headers, body }));
+    response = await explained(() => sessionFetch(url, { method, cache: 'no-store', headers, body }, method !== 'GET'));
   } catch (error) {
     if (error instanceof ApiError) throw error;
     // The API may have done it: the key is kept, so trying again cannot book or pay twice.

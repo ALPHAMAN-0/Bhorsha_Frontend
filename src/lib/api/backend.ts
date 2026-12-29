@@ -39,15 +39,11 @@ function clientHeaders(incoming: Headers): Record<string, string> {
   return headers;
 }
 
-/**
- * Calls /api/v1<path> on NestJS for the browser that sent `request`. Null when it cannot be reached,
- * or not in time, and `starting` when its host refused the call because the API sleeps.
- */
-export async function callBackend(
-  request: Pick<Request, 'headers'>,
-  path: string,
-  init: { method: string; token?: string | null; headers?: Record<string, string>; body?: BodyInit; signal?: AbortSignal },
-): Promise<Response | null> {
+type Incoming = Pick<Request, 'headers'>;
+type Call = { method: string; token?: string | null; headers?: Record<string, string>; body?: BodyInit; signal?: AbortSignal };
+
+/** The API's own answer, or why there is none: its host refused the call, or nobody knows what became of it. */
+async function send(request: Incoming, path: string, init: Call): Promise<Response | 'refused' | 'lost'> {
   try {
     const response = await fetch(`${backendUrl()}/api/v1${path}`, {
       method: init.method,
@@ -65,18 +61,31 @@ export async function callBackend(
     // The API sends its errors as JSON, so any other error comes from its host. Render refuses calls
     // with 503 or 429 while the API sleeps. After a 502 or 504, nobody knows whether the API got the call.
     const fromHost = response.status >= 400 && !response.headers.get('content-type')?.includes('json');
-    if (fromHost && (response.status === 503 || response.status === 429)) return starting();
-    return fromHost && response.status >= 500 ? null : response;
+    if (fromHost && (response.status === 503 || response.status === 429)) return 'refused';
+    return fromHost && response.status >= 500 ? 'lost' : response;
   } catch {
-    return null;
+    return 'lost';
   }
 }
 
 /**
- * Whether the API answers in time. The question also wakes it up. An API that is awake needs less
- * than a second; for one that sleeps, the host can hold the question for a minute.
+ * Calls /api/v1<path> on NestJS for the browser that sent `request`. Null when it cannot be reached,
+ * or not in time, and `starting` when its host refused the call because the API sleeps.
  */
-export async function isAwake(request: Pick<Request, 'headers'>, withinMs: number): Promise<boolean> {
-  const response = await callBackend(request, '', { method: 'GET', signal: AbortSignal.timeout(withinMs) });
-  return response?.ok ?? false;
+export async function callBackend(request: Incoming, path: string, init: Call): Promise<Response | null> {
+  const answer = await send(request, path, init);
+  if (answer === 'refused') return starting();
+  return answer === 'lost' ? null : answer;
+}
+
+/**
+ * Asks the API for a sign of life, which also wakes it up. Null when it is awake. Otherwise the answer
+ * for the browser: `starting` when the host refuses the question or holds it for longer than
+ * `withinMs`, and `unreachable` when nobody answers. An API that is awake needs less than a second.
+ */
+export async function notAwake(request: Incoming, withinMs: number): Promise<Response | null> {
+  const limit = AbortSignal.timeout(withinMs);
+  const answer = await send(request, '', { method: 'GET', signal: limit });
+  if (answer === 'refused' || (answer === 'lost' && limit.aborted)) return starting();
+  return answer === 'lost' ? unreachable() : null;
 }
