@@ -20,6 +20,7 @@ const TABS: Array<{ status: CaseStatus; label: string }> = [
   { status: 'UPHELD', label: 'Upheld' },
   { status: 'DISMISSED', label: 'Dismissed' },
 ];
+const EMPTY_CASES: SupportCase[] = [];
 
 export function CaseQueue({ previewData }: { previewData?: { cases: SupportCase[]; people: Record<number, string> } }) {
   const router = useRouter();
@@ -28,12 +29,12 @@ export function CaseQueue({ previewData }: { previewData?: { cases: SupportCase[
   const requestedStatus = searchParams.get('status');
   const status: CaseStatus = CASE_STATUSES.includes(requestedStatus as CaseStatus) ? requestedStatus as CaseStatus : 'OPEN';
   const [search, setSearch] = useState('');
-  const { data: me } = useSession();
+  const { data: me } = useSession(!previewData);
   const cases = useCases({ assignee: 'all', limit: 100 }, !previewData);
   const users = useUsers({ page: 1, limit: 100 }, !previewData);
 
   const names = useMemo(() => previewData ? new Map(Object.entries(previewData.people).map(([id, name]) => [Number(id), name])) : new Map((users.data?.items ?? []).map((user) => [user.id, user.fullName])), [previewData, users.data]);
-  const items = previewData?.cases ?? cases.data ?? [];
+  const items = previewData?.cases ?? cases.data ?? EMPTY_CASES;
   const counts = useMemo(() => {
     const result = new Map<CaseStatus, number>();
     for (const item of items) result.set(item.status, (result.get(item.status) ?? 0) + 1);
@@ -95,7 +96,7 @@ export function CaseQueue({ previewData }: { previewData?: { cases: SupportCase[
                 <th className="w-[12%] px-4 py-3 text-right font-medium"><span className="sr-only">Action</span></th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.map((item) => <CaseQueueRow key={item.id} item={item} meId={me?.id} names={names} />)}
+                {rows.map((item) => <CaseQueueRow key={item.id} item={item} meId={me?.id} names={names} preview={!!previewData} />)}
               </tbody>
             </table>
           </div>
@@ -105,7 +106,7 @@ export function CaseQueue({ previewData }: { previewData?: { cases: SupportCase[
   );
 }
 
-function CaseQueueRow({ item, meId, names }: { item: SupportCase; meId: number | undefined; names: Map<number, string> }) {
+function CaseQueueRow({ item, meId, names, preview = false }: { item: SupportCase; meId: number | undefined; names: Map<number, string>; preview?: boolean }) {
   const update = useUpdateCase(item.id);
   const assignToMe = () => {
     if (meId === undefined) return;
@@ -121,14 +122,14 @@ function CaseQueueRow({ item, meId, names }: { item: SupportCase; meId: number |
 
   return (
     <tr className="h-[56px] hover:bg-slate-50/70">
-      <td className="px-4 py-2.5"><Link href={`/ops/cases/${item.id}`} className="font-medium text-slate-700 hover:text-teal-800">Case {item.id}</Link></td>
+      <td className="px-4 py-2.5"><Link href={`${preview ? '/preview' : '/ops'}/cases/${item.id}`} className="font-medium text-slate-700 hover:text-teal-800">Case {item.id}</Link></td>
       <td className="px-3 py-2.5"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium ${typeTone[item.type]}`}><span className="size-1 rounded-full bg-current" />{humanize(item.type)}</span></td>
       <td className="truncate px-3 py-2.5 text-slate-700" title={names.get(item.reporter_id) ?? `User ${item.reporter_id}`}>{names.get(item.reporter_id) ?? `#${item.reporter_id}`}</td>
       <td className="truncate px-3 py-2.5 text-slate-700" title={item.subject_id === null ? 'Not specified' : names.get(item.subject_id) ?? `User ${item.subject_id}`}>{item.subject_id === null ? '—' : names.get(item.subject_id) ?? `#${item.subject_id}`}</td>
       <td className="truncate px-3 py-2.5 text-slate-700" title={item.description}>{item.description}</td>
       <td className="truncate px-3 py-2.5 text-slate-600" title={assigned ?? 'Nobody yet'}>{assigned ?? 'Nobody yet'}</td>
       <td className="px-4 py-2.5 text-right">
-        {item.assigned_to === null ? <button type="button" onClick={assignToMe} disabled={meId === undefined || update.isPending} className="font-medium text-teal-700 hover:text-teal-900 disabled:opacity-50">{update.isPending ? 'Taking…' : 'Take'}</button> : <Link href={`/ops/cases/${item.id}`} className="font-medium text-teal-700 hover:text-teal-900">View</Link>}
+        {item.assigned_to === null ? <button type="button" onClick={assignToMe} disabled={preview || meId === undefined || update.isPending} className="font-medium text-teal-700 hover:text-teal-900 disabled:opacity-50">{update.isPending ? 'Taking…' : 'Take'}</button> : <Link href={`${preview ? '/preview' : '/ops'}/cases/${item.id}`} className="font-medium text-teal-700 hover:text-teal-900">View</Link>}
         {update.error && <span className="sr-only">Could not assign case. {update.error.message}</span>}
       </td>
     </tr>

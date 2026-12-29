@@ -20,7 +20,7 @@ export function SosResponsePanel({ sos, preview }: { sos: Sos; preview?: SosPrev
           <a href={`tel:${person.phone}`} className="flex h-12 items-center justify-center rounded-full bg-[#cb2b21] px-4 text-sm font-semibold text-white hover:bg-[#b8241b]">Call {person.full_name.split(' ')[0]}</a>
           <a href="tel:999" className="flex h-9 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-xs font-medium text-slate-800 hover:bg-slate-50">Call 999</a>
           {preview?.driverPhone ? <a href={`tel:${preview.driverPhone}`} className="flex h-9 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-xs font-medium text-slate-800 hover:bg-slate-50">Call the driver</a> : ride?.driver_name ? <span title="The SOS response does not include the driver’s phone number." className="flex h-9 items-center justify-center rounded-full border border-slate-200 bg-white px-4 text-xs text-slate-400">Call the driver</span> : null}
-          {preview?.caseId ? <Link href={`/ops/cases/${preview.caseId}`} className="flex h-9 w-full items-center justify-center rounded-full bg-[#edf8f6] px-4 text-xs font-medium text-[#075d56] hover:bg-[#dff2ef]">View case {preview.caseId}</Link> : null}
+          {preview?.caseId ? <Link href={`/preview/cases/${preview.caseId}`} className="flex h-9 w-full items-center justify-center rounded-full bg-[#edf8f6] px-4 text-xs font-medium text-[#075d56] hover:bg-[#dff2ef]">View case {preview.caseId}</Link> : null}
           <button type="button" disabled className="h-9 w-full rounded-full px-4 text-xs font-medium text-[#08766c] disabled:cursor-default">Mark as safe</button>
         </div>
       </Card>

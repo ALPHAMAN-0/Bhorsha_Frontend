@@ -52,6 +52,7 @@ export const config = {
     '/',
     '/login/:path*',
     '/register/:path*',
+    '/report-problem',
     '/rider/:path*',
     '/driver/:path*',
     '/ops/:path*',

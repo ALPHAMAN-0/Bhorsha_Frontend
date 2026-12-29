@@ -3,7 +3,7 @@
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,12 @@ import { CASE_TYPE_TEXT, REPORT_STATUS, TEXT_MAX } from '../types';
 
 /** /account/cases: report a problem (about a ride with ?ride=), and follow the ones reported. */
 export function MyCases() {
+  const router = useRouter();
   const rideId = Number(useSearchParams().get('ride')) || undefined;
+  useEffect(() => {
+    if (rideId) router.replace(`/report-problem?ride=${rideId}`);
+  }, [rideId, router]);
+  if (rideId) return <Skeleton className="h-96 w-full" />;
   return (
     <div className="max-w-3xl space-y-6">
       <ReportForm key={rideId} rideId={rideId} />
