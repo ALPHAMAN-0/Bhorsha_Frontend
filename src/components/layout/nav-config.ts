@@ -1,20 +1,19 @@
 import {
   ArrowLeft,
-  Banknote,
-  BadgeCheck,
   Car,
   CarFront,
-  CarTaxiFront,
   FileText,
   Flag,
-  Gavel,
   History,
+  House,
   LayoutDashboard,
+  Map,
+  Scale,
+  ShieldCheck,
+  Siren,
   type LucideIcon,
   Route,
-  Scale,
   UserRound,
-  Users,
 } from 'lucide-react';
 
 /** The four parts of the app: the rider app, the driver app, the ops console and the account pages. */
@@ -29,10 +28,13 @@ export interface NavItem {
 }
 
 export const NAV: Record<Area, NavItem[]> = {
+  // The rider header carries only these four. The bonus dashboard keeps its
+  // route (/rider/dashboard) but has no nav entry of its own.
   rider: [
-    { href: '/rider', label: 'Book a ride', icon: CarTaxiFront },
-    { href: '/rider/share', label: 'Share a ride', icon: Users },
-    { href: '/rider/rides', label: 'My rides', icon: History },
+    { href: '/rider', label: 'Home', icon: House },
+    { href: '/rider/rides', label: 'Trips', icon: History },
+    { href: '/rider/safety', label: 'Safety', icon: ShieldCheck },
+    { href: '/rider/account', label: 'Account', icon: UserRound },
   ],
   driver: [
     { href: '/driver', label: 'Dashboard', icon: LayoutDashboard },
@@ -40,16 +42,15 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/driver/offers', label: 'Route offers', icon: Route },
     { href: '/driver/vehicles', label: 'Vehicles', icon: Car },
   ],
+  // The ops console sidebar, in board order.
   ops: [
-    { href: '/ops', label: 'Overview', icon: LayoutDashboard },
-    { href: '/ops/cases', label: 'Cases', icon: FileText },
-    { href: '/ops/strikes', label: 'Strikes', icon: Gavel },
-    { href: '/ops/appeals', label: 'Appeals', icon: Scale },
+    { href: '/ops', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/ops/live-map', label: 'Live map', icon: Map },
+    { href: '/ops/sos-alerts', label: 'SOS alerts', icon: Siren },
     { href: '/ops/rides', label: 'Rides', icon: CarFront },
+    { href: '/ops/cases', label: 'Cases', icon: FileText },
+    { href: '/ops/strikes', label: 'Strikes and appeals', icon: Scale },
     { href: '/ops/audit-logs', label: 'Audit log', icon: History },
-    { href: '/ops/users', label: 'Users', icon: Users, adminOnly: true },
-    { href: '/ops/drivers', label: 'Driver checks', icon: BadgeCheck, adminOnly: true },
-    { href: '/ops/fare-rules', label: 'Fare rules', icon: Banknote, adminOnly: true },
   ],
   account: [
     { href: '/', label: 'Back to the app', icon: ArrowLeft },
