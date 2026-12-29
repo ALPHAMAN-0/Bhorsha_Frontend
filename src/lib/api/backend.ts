@@ -12,7 +12,7 @@ export function failure(status: number, code: string, message: string): Response
 }
 
 export function unreachable(): Response {
-  return failure(502, 'BACKEND_UNREACHABLE', 'The server does not answer. It may be starting: give it a minute.');
+  return failure(502, 'BACKEND_UNREACHABLE', 'The server does not answer. Please try again in a minute.');
 }
 
 /** The API sleeps and has not seen the call, so the browser may send it again (wake.ts). */
