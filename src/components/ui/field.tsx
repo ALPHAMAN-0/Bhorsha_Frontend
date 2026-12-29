@@ -30,7 +30,7 @@ export function Field({
 
 const CONTROL =
   'block w-full rounded-xl border border-emerald-950/15 bg-white px-3 text-sm text-slate-900 shadow-xs ' +
-  'placeholder:text-slate-400 focus:border-[#14532d] focus:ring-2 focus:ring-[#14532d]/15 focus:outline-none ' +
+  'placeholder:text-slate-400 focus:border-[#0B7266] focus:ring-2 focus:ring-[#0B7266]/15 focus:outline-none ' +
   'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-invalid:border-rose-500';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
@@ -64,9 +64,9 @@ export function Segmented<T extends string>({
           key={option.value}
           className={cn(
             'flex cursor-pointer items-center gap-2 h-11 rounded-xl border px-3 text-sm font-medium transition-colors',
-            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#14532d]',
+            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0B7266]',
             value === option.value
-              ? 'border-[#14532d] bg-[#dcf2e3] text-[#10231b]'
+              ? 'border-[#0B7266] bg-[#dcf2e3] text-[#10231b]'
               : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
             option.disabled && 'cursor-not-allowed opacity-50',
           )}
