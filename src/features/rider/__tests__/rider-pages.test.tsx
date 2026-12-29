@@ -311,7 +311,7 @@ describe('Safety page and emergency contact form', () => {
     expect(saveEmergencyContactMock.mock.calls[0][0]).toEqual({
       name: 'Salma Hossain',
       phone: '+8801712345678',
-      relationship: 'Sister',
+      relation: 'Sister',
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith('Salma Hossain'));
     expect(await screen.findByText('Emergency contact saved')).toBeInTheDocument();
