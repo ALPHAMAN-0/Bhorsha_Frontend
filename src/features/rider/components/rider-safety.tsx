@@ -129,7 +129,7 @@ export function EmergencyContactForm({
 }) {
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState('');
-  const [relationship, setRelationship] = useState('');
+  const [relation, setRelation] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
     mutationFn: saveEmergencyContact,
@@ -140,7 +140,7 @@ export function EmergencyContactForm({
     const checked = emergencyContactSchema.safeParse({
       name,
       phone,
-      relationship: relationship || undefined,
+      relation: relation || undefined,
     });
     if (!checked.success) {
       setErrors(zodFieldErrors(checked.error));
@@ -166,11 +166,11 @@ export function EmergencyContactForm({
           />
         </Field>
       </div>
-      <Field label="Relationship (optional)" error={errors.relationship ?? (save.error instanceof ApiError ? save.error.fieldErrors.relationship : undefined)}>
+      <Field label="Relationship (optional)" error={errors.relation ?? (save.error instanceof ApiError ? save.error.fieldErrors.relation : undefined)}>
         <Input
-          value={relationship}
+          value={relation}
           disabled={save.isPending}
-          onChange={(event) => setRelationship(event.target.value)}
+          onChange={(event) => setRelation(event.target.value)}
           placeholder="Sister, friend, parent"
         />
       </Field>
@@ -182,7 +182,7 @@ export function EmergencyContactForm({
       {save.isError && (
         <>
           <ErrorAlert error={save.error} title={conflictTitle(save.error, 'Emergency contact could not be saved')} />
-          {apiFieldErrorList(save.error, ['name', 'phone', 'relationship'])}
+          {apiFieldErrorList(save.error, ['name', 'phone', 'relation'])}
         </>
       )}
       <Button size="lg" className="w-full sm:w-auto" loading={save.isPending} disabled={save.isPending} onClick={submit}>
@@ -601,7 +601,7 @@ export function ReportFlood() {
           {report.isError && (
             <>
               <ErrorAlert error={report.error} title={conflictTitle(report.error, 'Flood report could not be sent')} />
-              {apiFieldErrorList(report.error, ['road', 'waterLevel', 'water_level'])}
+              {apiFieldErrorList(report.error, ['road', 'waterLevel', 'water_level', 'lat', 'lng', 'note'])}
             </>
           )}
 
