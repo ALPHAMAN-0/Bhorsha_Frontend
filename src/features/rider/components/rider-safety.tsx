@@ -80,8 +80,8 @@ function Toggle({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532d]',
-        checked ? 'bg-[#14532d]' : 'bg-slate-300',
+        'relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]',
+        checked ? 'bg-[#0B7266]' : 'bg-slate-300',
       )}
     >
       <span
@@ -107,7 +107,7 @@ function SafetyRow({
 }) {
   return (
     <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
         <Icon className="size-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
@@ -203,9 +203,9 @@ export function RiderSafety() {
     <div className="space-y-5">
       <PageHeader className="mb-0" eyebrow={null} title="Safety" />
 
-      <section className="rounded-[1.25rem] bg-[#10231b] p-5 text-white shadow-sm sm:p-6">
+      <section className="rounded-[1.25rem] bg-[#0B7266] p-5 text-white shadow-sm sm:p-6">
         <div className="flex items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
             <ShieldCheck className="size-5" aria-hidden />
           </span>
           <span className="min-w-0 flex-1"><h2 className="text-lg font-bold sm:text-xl">You are well protected</h2><p className="text-sm text-white/80">3 of 4 safety steps done</p></span>
@@ -230,7 +230,7 @@ export function RiderSafety() {
             title="Emergency contacts"
             subtitle={contactName}
             right={
-              <span className="shrink-0 text-sm font-semibold text-[#14532d]">1 added</span>
+              <span className="shrink-0 text-sm font-semibold text-[#0B7266]">1 added</span>
             }
           />
 
@@ -257,7 +257,7 @@ export function RiderSafety() {
 
           <Link
             href="/rider/report-flood"
-            className="block transition hover:bg-[#f7fbf8] focus-visible:outline-2 focus-visible:outline-[#14532d]"
+            className="block transition hover:bg-[#f7fbf8] focus-visible:outline-2 focus-visible:outline-[#0B7266]"
           >
             <SafetyRow
               icon={Waves}
@@ -346,7 +346,7 @@ export function RiderSos() {
         <CardBody className="space-y-5 py-8 text-center">
           {sos.isSuccess ? (
             <>
-              <span className="mx-auto grid size-24 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+              <span className="mx-auto grid size-24 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
                 <CheckCircle2 className="size-14" aria-hidden />
               </span>
               <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-600">
@@ -417,19 +417,19 @@ export function RiderSos() {
           <h2 className="font-bold text-[#10231b]">This sends your live location to</h2>
           <ul className="space-y-3 text-sm text-slate-700">
             <li className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
                 <UserRound className="size-4" aria-hidden />
               </span>
               Salma (sister)
             </li>
             <li className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
                 <ShieldCheck className="size-4" aria-hidden />
               </span>
               Bhorsha safety team
             </li>
             <li className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
                 <Phone className="size-4" aria-hidden />
               </span>
               999, if you ask us to call
@@ -490,14 +490,14 @@ export function ReportFlood() {
           <div>
             <p className="mb-3 text-sm font-semibold text-[#10231b]">Where is the water?</p>
             <div className="flex items-center gap-3 rounded-[1.25rem] border border-emerald-950/10 bg-[#f7fbf8] px-4 py-4">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
                 <MapPin className="size-5" aria-hidden />
               </span>
               <p className="min-w-0 flex-1 font-bold text-[#10231b]">Mirpur Road, near Technical</p>
               <button
                 type="button"
                 onClick={() => report.reset()}
-                className="shrink-0 text-sm font-semibold text-[#14532d] hover:underline focus-visible:outline-2 focus-visible:outline-[#14532d]"
+                className="shrink-0 text-sm font-semibold text-[#0B7266] hover:underline focus-visible:outline-2 focus-visible:outline-[#0B7266]"
               >
                 Change
               </button>
@@ -522,16 +522,16 @@ export function ReportFlood() {
                     className={cn(
                       'relative rounded-[1.25rem] border p-4 text-left transition disabled:opacity-50',
                       selected
-                        ? 'border-[#14532d] bg-[#dcf2e3]'
-                        : 'border-emerald-950/10 bg-white hover:border-[#14532d]/40',
+                        ? 'border-[#0B7266] bg-[#dcf2e3]'
+                        : 'border-emerald-950/10 bg-white hover:border-[#0B7266]/40',
                     )}
                   >
                     {selected && (
-                      <span className="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-[#14532d] text-white">
+                      <span className="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-[#0B7266] text-white">
                         <Check className="size-4" aria-hidden />
                       </span>
                     )}
-                    <Droplets className={cn('size-7', selected ? 'text-[#14532d]' : 'text-slate-400')} aria-hidden />
+                    <Droplets className={cn('size-7', selected ? 'text-[#0B7266]' : 'text-slate-400')} aria-hidden />
                     <span className="mt-2 block font-bold text-[#10231b]">{option.label}</span>
                     <span className="mt-0.5 block text-sm text-slate-600">{option.hint}</span>
                   </button>
@@ -729,7 +729,7 @@ export function RidesGoingYourWay() {
             <Card key={ride.name}>
               <CardBody>
                 <div className="flex items-center gap-4">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-lg font-extrabold text-[#14532d]">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-lg font-extrabold text-[#0B7266]">
                     {ride.name[0]}
                   </span>
                   <div className="min-w-0 flex-1">
