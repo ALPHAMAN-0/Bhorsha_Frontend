@@ -52,10 +52,17 @@ This is the **`numman`** branch. Numman builds the rider module here and opens a
 
 | Page or folder | What it covers |
 |---|---|
-| `/rider` | Fare quote and booking with a locked fare, and cancel |
+| `/rider` | Rider Home: flood banner, saved/recent places, map and Where to search |
+| `/rider/choose` | Solo, Shared and Women only ride options with live quotes |
+| `/rider/ride/[id]` | Finding driver, driver coming with pickup PIN, on trip, pay fare and rate driver |
+| `/rider/safety` | Emergency contact, flooded-road report, reports, strikes and appeals |
+| `/rider/report` | Report a problem |
+| `/rider/sos` | Hold-to-send SOS |
+| `/rider/dashboard` | Rider cards and monthly rides/spending charts from ride history |
 | `/rider/share` | Nearby route offers, join requests, and accepting or declining driver requests |
 | `/rider/rides` | The rider's own rides and ratings |
-| `/ops/rides` | All-rides view in the ops console |
+| `/ops/rides` | Rides list with search, filters and pagination |
+| `/ops/rides/[id]` | Ride details, trip steps, fare and people |
 | `src/features/safety/` | SOS button and API |
 
 ### Team branches
@@ -236,6 +243,19 @@ Restart `pnpm dev` after changing `.env`. `NEXT_PUBLIC_` values are built into t
 | `pnpm start` | Serve the production build on port 3001 |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | Generate the route types (`next typegen`), then `tsc --noEmit` |
+| `pnpm test` | Vitest unit and UI flow tests |
+
+### Docker
+
+Build and run the web app image:
+
+```bash
+docker build -t bhorsha-frontend .
+docker run --rm -p 3001:3001 -e BACKEND_URL=http://host.docker.internal:3002 bhorsha-frontend
+```
+
+The image uses the Next.js standalone output and serves on port 3001. Set
+`BACKEND_URL` to wherever the NestJS API runs for your setup.
 
 ### Logging in
 
