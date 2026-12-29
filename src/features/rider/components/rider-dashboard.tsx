@@ -27,20 +27,50 @@ async function fetchAllMyRides() {
 
 function BarChart({ months, field, format }: { months: MonthBucket[]; field: 'rides' | 'spending'; format: (value: number) => string }) {
   const max = Math.max(1, ...months.map((month) => month[field]));
+  const total = months.reduce((sum, month) => sum + month[field], 0);
   return (
-    <div className="flex h-48 items-end gap-3" role="img" aria-label={months.map((month) => `${month.label}: ${format(month[field])}`).join(', ')}>
-      {months.map((month) => (
-        <div key={month.key} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-          <span className="text-xs font-bold text-[#0B7266]">{format(month[field])}</span>
-          <div className="flex h-32 w-full items-end rounded-t-2xl bg-[#eef8f1]">
-            <div
-              className={cn('w-full rounded-t-2xl transition-all', field === 'rides' ? 'bg-[#0B7266]' : 'bg-emerald-500')}
-              style={{ height: `${Math.max(month[field] > 0 ? 8 : 0, (month[field] / max) * 100)}%` }}
-            />
-          </div>
-          <span className="text-xs font-medium text-slate-500">{month.label}</span>
-        </div>
-      ))}
+    <div>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
+          <span className="size-2.5 rounded-full bg-[#0B7266]" aria-hidden />
+          Highest month highlighted
+        </span>
+        <span className="rounded-full bg-[#0B7266]/10 px-3 py-1 text-xs font-bold text-[#0B7266]">Total {format(total)}</span>
+      </div>
+      <div
+        className="relative flex h-52 items-end gap-2 sm:gap-3"
+        role="img"
+        aria-label={months.map((month) => `${month.label}: ${format(month[field])}`).join(', ')}
+      >
+        {[75, 50, 25].map((line) => (
+          <span key={line} aria-hidden className="pointer-events-none absolute right-0 left-0 border-t border-dashed border-[#0B7266]/15" style={{ bottom: `${line * 0.72 + 12}%` }} />
+        ))}
+        {months.map((month) => {
+          const isPeak = month[field] === max && month[field] > 0;
+          return (
+            <div key={month.key} className="group relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title={`${month.label}: ${format(month[field])}`}>
+              <span
+                className={cn(
+                  'max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap transition sm:text-xs',
+                  isPeak ? 'bg-[#0B7266] text-white shadow-sm' : 'bg-[#0B7266]/10 text-[#0B7266] group-hover:bg-[#0B7266]/20',
+                )}
+              >
+                {format(month[field])}
+              </span>
+              <div className="flex h-36 w-full max-w-14 items-end overflow-hidden rounded-t-full rounded-b-xl bg-[#0B7266]/10 ring-1 ring-[#0B7266]/10 ring-inset sm:h-40">
+                <div
+                  className={cn(
+                    'w-full rounded-t-full rounded-b-xl bg-gradient-to-t transition-all duration-700 ease-out group-hover:brightness-110',
+                    isPeak ? 'from-[#0B7266] to-[#0B7266]/75 shadow-[0_8px_20px_rgba(11,114,102,0.35)]' : 'from-[#0B7266]/70 to-[#0B7266]/45',
+                  )}
+                  style={{ height: `${Math.max(month[field] > 0 ? 10 : 0, (month[field] / max) * 100)}%` }}
+                />
+              </div>
+              <span className={cn('text-xs', isPeak ? 'font-bold text-[#0B7266]' : 'font-medium text-slate-500')}>{month.label}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
