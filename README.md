@@ -9,7 +9,7 @@
 
 The web app of **Bhorsha Ride (ভরসা রাইড)**, a fair ride-hailing and ride-sharing platform for Dhaka (bike, car and CNG, with shared seats and a fare that is locked at booking and capped at the legal ceiling). One Next.js 16 app serves riders, the ops console for Support Officers and Admins, and the drivers' earnings. Drivers do their rides in the separate [driver app](driver-app/README.md). This app holds no business logic. Every rule lives in the NestJS API, and this app only shows it.
 
-**Online:** [bhorsha-frontend.vercel.app](https://bhorsha-frontend.vercel.app) and, for drivers, [bhorsha-driver-app.vercel.app](https://bhorsha-driver-app.vercel.app). The API sleeps on its free plan, so the first login after a break can take a minute. **Documentation:** [docs](docs/README.md).
+**Online:** [bhorsha-frontend.vercel.app](https://bhorsha-frontend.vercel.app) and, for drivers, [bhorsha-driver-app.vercel.app](https://bhorsha-driver-app.vercel.app). The API sleeps on its free plan. After a break the web app says that the server is starting, and goes on by itself after about a minute. **Documentation:** [docs](docs/README.md).
 
 This repository is one of three:
 
@@ -176,9 +176,10 @@ sequenceDiagram
 2. **Staying logged in.** `startSession()` in `src/lib/auth/session.ts` writes the cookies. `src/lib/api/keep-alive.ts` renews the access token half a minute before it runs out, and once more when a call gets a 401. A refresh token works once and the API ends the login when one is used twice, so only one tab renews at a time (a Web Lock).
 3. **Calling the API.** Feature modules call `api.get/post/patch/...` from `src/lib/api/client.ts` with the same paths that Swagger shows (for example `api.post('/sos', ...)`). The client adds `/api/v1`, and the gateway adds the token and forwards the request.
 4. **Errors.** The backend answers `{ success: false, error: { code, message, details }, meta: { requestId } }`. The client turns that into an `ApiError` with the status, code, field errors and request ID, and `ErrorAlert` shows it, with a short reference (the first 8 characters of the request ID) that support can look up in the request log. A 401 sends the user back to the login page.
-5. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, and `OpsShell` in the dark sidebar of the ops console.
-6. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
-7. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own. The maps of the ops console always use Leaflet with OpenStreetMap.
+5. **A sleeping API.** On its free plan the API sleeps after 15 minutes. `src/lib/api/wake.ts` then asks `/api/awake` until it answers, `ServerStarting` says so at the bottom of the page, and reads and logins are sent again. Other writes fail at once ([ADR-0016](docs/04-adr/0016-the-browser-waits-for-a-sleeping-api.md)).
+6. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, and `OpsShell` in the dark sidebar of the ops console.
+7. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
+8. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own. The maps of the ops console always use Leaflet with OpenStreetMap.
 
 ## Project Structure
 
@@ -193,6 +194,7 @@ Bhorsha_Frontend/
 │   │   ├── error.tsx not-found.tsx global-error.tsx   when something is wrong (each area has its own error.tsx)
 │   │   ├── login/ register/ reset-password/           also login/staff and register/driver
 │   │   ├── api/session/            log in / renew / who am I / log out (httpOnly cookies)
+│   │   ├── api/awake/              wakes the API up and says when it answers
 │   │   ├── api/v1/[...path]/       gateway to the NestJS API
 │   │   ├── api/realtime/ticket/    one-time ticket for the live socket
 │   │   ├── rider/                  book, share, my rides, payments
@@ -223,7 +225,7 @@ Bhorsha_Frontend/
 ├── docs/                           architecture, decisions, requirements, and one page per part
 ├── public/                         app icons, sw.js and offline.html
 ├── doc/                            Google Maps API setup notes and screenshots
-├── .github/workflows/ci.yml        types, lint, tests and build on every push; can deploy main
+├── .github/workflows/ci.yml        types, lint, tests and build on every push; deploys main
 ├── .env.example                    every setting, with placeholders
 └── package.json                    scripts (pnpm)
 ```
@@ -288,7 +290,7 @@ Use the demo accounts that come with the database image. Every password is `Bhor
 | API | Render | [bhorsha-api.onrender.com/api/docs](https://bhorsha-api.onrender.com/api/docs) |
 | Database | Neon (PostgreSQL) | only the API reaches it |
 
-**After a merge into `main`** Render deploys the API by itself, but only when all checks are green. The web app is deployed with one command. The workflow of this repository can do that too, without a key on GitHub, as soon as it is switched on ([how](docs/02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
+**After a merge into `main`** the workflow checks everything again. Only when all checks are green does it deploy the web app to Vercel. Render does the same for the API. No key is stored on GitHub: Vercel trusts this workflow on `main` ([how](docs/02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
 
 To host it somewhere else, use a host that runs a Next.js server, because the login cookies and the gateway live on the server.
 

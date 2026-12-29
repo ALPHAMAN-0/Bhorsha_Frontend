@@ -37,7 +37,7 @@ The full list of requirements, with their status and tests, is in the [requireme
 | Google map | Built, but never tried with a real key ([R-20](11-risks-and-technical-debt.md)) |
 | bKash | Built, but never tried with the real bKash ([R-31](11-risks-and-technical-debt.md)) |
 | Push notifications, Bangla | Not built ([R-22, R-25](11-risks-and-technical-debt.md)) |
-| Hosting | Online: the web app, the driver app, the API and the database ([§7](07-deployment-view.md#hosting)). After a merge the web app is deployed with one command, or by the workflow when it is switched on. |
+| Hosting | Online: the web app, the driver app, the API and the database ([§7](07-deployment-view.md#hosting)). A merge into `main` puts a new version of the web app online. |
 
 ## Quality goals
 

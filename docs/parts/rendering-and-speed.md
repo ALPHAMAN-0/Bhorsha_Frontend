@@ -28,7 +28,7 @@ The server keeps no answer of the API for the next visitor. An answer belongs to
 | Page | Why |
 |------|-----|
 | `/` | The same for everyone. The guard in `src/proxy.ts` sends a person who is logged in to their own area before the page opens. |
-| `/login`, `/login/staff`, `/register`, `/register/driver`, `/reset-password` | A form without data. It has to open fast, also while the API sleeps. |
+| `/login`, `/login/staff`, `/register`, `/register/driver`, `/reset-password` | A form without data. It has to open fast, also while the API sleeps, and wakes it up. |
 | `/payments/return` | bKash sends the payer here. The page asks for the payment again and again until it is decided, and only the browser can do that. |
 | `/driver` | Text and two links |
 | `/ops/users/new`, `/ops/zones/new` | Only a form. There is nothing to read first. |
@@ -106,7 +106,7 @@ const users = useReadPage(usersRead(filters));
 Good to know:
 
 - Put each part that can be slow in its own `<Suspense>` with its own `<Prefetch>`. Two parts that need the same answer ask the API once.
-- What the server cannot read, the browser reads as before: when the API sleeps, when it refuses, or when the 15-minute token has ended. Only the browser can renew a login ([ADR-0009](../04-adr/0009-refresh-token-cookies-renewed-by-the-browser.md)).
+- What the server cannot read, the browser reads as before: when the API sleeps ([ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md)), when it refuses, or when the 15-minute token has ended. Only the browser can renew a login ([ADR-0009](../04-adr/0009-refresh-token-cookies-renewed-by-the-browser.md)).
 - A `reads.ts` imports only types and plain functions. The server loads it as well, so nothing from `src/lib/api/client.ts`.
 - "5 minutes ago" changes between the server and the browser. Take the time from `useNow()`, which starts with the time of the server.
 

@@ -37,11 +37,21 @@ This section describes the concepts that cut across the app: sessions, roles in 
 - The client (`src/lib/api/client.ts`) turns a failure into an `ApiError` with the HTTP status, code, message, field details and request ID (`src/lib/api/errors.ts`). A network failure becomes the code `NETWORK_ERROR` with status 0.
 - `fieldErrors` maps a validation error (`VALIDATION_FAILED`) to one message per field. `errorMessage()` joins the messages for display.
 - After a 401 the login is renewed once. If that fails, the browser goes to the login page with reason set to `expired` and the page to come back to.
-- The gateway returns 502 with `BACKEND_UNREACHABLE` when the API cannot be reached. The same happens when its host answers for it with a web page, as Render does while the API starts (`src/lib/api/backend.ts`). The message says that the server may be starting.
+- The gateway returns 502 with `BACKEND_UNREACHABLE` when the API cannot be reached, or when its host answers for it with an error page. Nobody knows then whether the API got the call (`src/lib/api/backend.ts`).
+- When the host refuses a call because the API sleeps, the answer is 503 with `SERVER_STARTING`. [The next part](#while-the-api-sleeps) says what the browser does then.
 - `ErrorAlert` (`src/components/ui/alert.tsx`) shows the message and the first 8 characters of the request ID as a reference. Support finds the request with it.
 - `DownloadButton` shows a refusal next to the button, so a private file never opens as a page of JSON (`src/components/ui/download-button.tsx`).
 - When a page has a fault, `error.tsx` of its area shows a page with "Try again" and a way back. The menu and the SOS alerts stay. A fault outside the areas goes to `src/app/error.tsx`, and one in the root layout to `src/app/global-error.tsx`. An unknown address gets `src/app/not-found.tsx`.
 - Next.js loads these pages with every other page, so they use no other part of the app and no icons (`src/components/layout/page-error.tsx`).
+
+## While the API sleeps
+
+The API sleeps after 15 minutes without a call and needs about a minute to wake up. The flow is in [section 6.13](06-runtime-view.md#613-open-a-page-while-the-api-sleeps), and the decision in [ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md).
+
+- `whenAwake` (`src/lib/api/wake.ts`) makes a call. When the API sleeps, it waits and makes the call again. `api.get`, `api.page` and `api.cursor` do this by themselves, so a page that only reads needs nothing more.
+- Around a write, use `whenAwake` only when the user may wait for it. The login, the sign-up, the codes by SMS and the new password do. An SOS, a booking or a payment does not: it fails at once, and the user decides.
+- `ServerStarting` (`src/components/layout/server-starting.tsx`) says at the bottom of every page that the server is starting. It is not at the top, because the SOS button of a rider is there.
+- The renewal of a login first asks whether the API is awake. The host keeps every call and hands them all over later, and a refresh token that arrives twice ends the login.
 
 ## Validation
 
@@ -143,7 +153,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 ## Testing
 
 - Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
-- On 2026-12-29 there were 53 test files with 334 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- On 2026-12-29 there were 55 test files with 355 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
 - CI runs types, lint, tests and the build on every push and pull request. The job that deploys `main` needs all of them (`.github/workflows/ci.yml`).
 - There are no end-to-end browser tests in the repository, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 

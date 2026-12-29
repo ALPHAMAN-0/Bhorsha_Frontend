@@ -8,7 +8,7 @@ The web app is a Next.js server. It runs on any host with Node.js 20.9 or newer 
 
 Online, each part runs with a provider that fits it: the web app on Vercel, the API on Render and the database on Neon. All three are in Singapore, so a call from one to the other is short.
 
-GitHub Actions checks every push and every pull request. It can also deploy `main` ([below](#from-main-to-the-live-site)).
+GitHub Actions checks every push and every pull request. It also deploys `main` ([below](#from-main-to-the-live-site)).
 
 ## Environments
 
@@ -16,7 +16,7 @@ GitHub Actions checks every push and every pull request. It can also deploy `mai
 |-------------|---------------|-------------------|
 | Local development | The developer's machine, with the API started from Bhorsha_Backend | `http://localhost:3001` |
 | Everything in containers | The developer's machine, with one compose file ([below](#everything-in-containers)) | `http://localhost:3001` |
-| CI | GitHub Actions | Not reachable. It checks the code. |
+| CI | GitHub Actions | Not reachable. It checks the code, and deploys `main`. |
 | Production | Vercel, Render and Neon | `https://bhorsha-frontend.vercel.app` |
 
 ## Build and run
@@ -30,7 +30,7 @@ The README gives these commands. The `package.json` scripts match them.
 | Develop | `pnpm dev` | Development server at port 3001 |
 | Build | `pnpm build` | Production build (`next build`) |
 | Serve | `pnpm start` | Serves the production build at port 3001 |
-| Test | `pnpm test` | Vitest: 334 tests in 53 files on 2026-12-29. No API and no database are needed. |
+| Test | `pnpm test` | Vitest: 355 tests in 55 files on 2026-12-29. No API and no database are needed. |
 | Lint | `pnpm lint` | ESLint |
 | Type check | `pnpm typecheck` | Generates the route types (`next typegen`), then runs `tsc --noEmit` |
 
@@ -78,10 +78,10 @@ State on 2026-12-29. Every address uses HTTPS.
 
 What to know:
 
-- The API runs on a free plan. It sleeps after 15 minutes without a visitor. The first request then takes a minute or two ([R-39](11-risks-and-technical-debt.md)). Open the address of the API two minutes before you show the site to somebody.
+- The API runs on a free plan. It sleeps after 15 minutes without a visitor and needs about a minute to wake up. The web app says so and goes on by itself ([§6.13](06-runtime-view.md#613-open-a-page-while-the-api-sleeps)). Open the site two minutes before you show it to somebody ([R-39](11-risks-and-technical-debt.md)).
 - No text message and no email leaves the online API ([R-40](11-risks-and-technical-debt.md)).
 - The online database has the demo accounts. Their password is public, and one of them is an admin. Change this before real people use the apps ([R-16](11-risks-and-technical-debt.md)).
-- The projects on Vercel are not connected to GitHub. All three apps are deployed [by hand](#by-hand). For the web app the workflow below can take this over.
+- The projects on Vercel are not connected to GitHub. The workflow below deploys the web app. The driver app and the support app are deployed [by hand](#by-hand).
 
 ## From main to the live site
 
@@ -93,9 +93,9 @@ What to know:
 2. Only when both are green, the job `deploy` puts the web app online, and then opens the login page of the live site.
 3. The job `image` builds the container image of the web app and publishes it as `ghcr.io/alphaman-0/bhorsha-web`. It has nothing to do until a `Dockerfile` is on `main`.
 
-State on 2026-12-29: the job `deploy` is written, but **not switched on**. It is skipped as long as the repository has no variable `VERCEL_ORG_ID`. Until then, deploy the web app [by hand](#by-hand) after a merge, when the checks of `main` are green.
+This works since 2026-12-29. The job is skipped where the repository has no variable `VERCEL_ORG_ID`, for example in a copy of it.
 
-**No key is stored on GitHub.** GitHub vouches for the job, and Vercel gives it a key that ends after 10 minutes. Vercel does this because of a trust policy: it accepts only this repository, only the branch `main`, only one project and only the command `deploy`. The owner of the Vercel team switches the job on once, with these three commands:
+**No key is stored on GitHub.** GitHub vouches for the job, and Vercel gives it a key that ends after 10 minutes. Vercel does this because of a trust policy: it accepts only this repository, only the branch `main`, only one project and only the command `deploy`. The owner of the Vercel team set this up with three commands. They are needed again only for another team or another project:
 
 ```bash
 vercel oidc-policies create --name bhorsha-web-from-main \
@@ -106,7 +106,7 @@ gh variable set VERCEL_ORG_ID --body <id of the team>
 gh variable set VERCEL_PROJECT_ID --body <id of the project>
 ```
 
-The first deployment follows with the next merge, or with "Re-run all jobs" of the last run on `main`. To switch it off again, delete the variable `VERCEL_ORG_ID` and the policy (`vercel oidc-policies delete`).
+To stop the deployments, delete the variable `VERCEL_ORG_ID` and the policy (`vercel oidc-policies delete`). "Re-run all jobs" of the last run on `main` deploys it once more.
 
 When something is wrong online, open the project on Vercel and choose "Instant Rollback" for the version before. Then fix `main`.
 
