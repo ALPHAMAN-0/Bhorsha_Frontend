@@ -15,6 +15,7 @@ import {
 import { formatTk } from '@/lib/rides';
 import type { Earnings, LedgerEntry, RideEarnings } from '@/lib/types';
 import { BalanceCard } from './BalanceCard';
+import { BusyTimes } from './BusyTimes';
 import { RecentTrips } from './RecentTrips';
 import { Choices, ErrorText } from './ui';
 import { WeekChart } from './WeekChart';
@@ -59,6 +60,7 @@ export function EarningsPage() {
       {balance && (
         <BalanceCard earnings={balance} onPaid={() => void reload()} />
       )}
+      <BusyTimes from={periodStart(period, Date.now()).from} />
       <RecentTrips />
       {earned && data && (
         <>
