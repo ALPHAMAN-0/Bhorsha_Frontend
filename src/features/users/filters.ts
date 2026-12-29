@@ -3,6 +3,8 @@ import { ROLES } from '@/lib/auth/roles';
 import { oneOf, type ParamSource, positiveInt, toSearch } from '@/lib/query-params';
 
 export const USER_STATUSES = ['ACTIVE', 'SUSPENDED', 'DEACTIVATED'] as const satisfies readonly UserStatus[];
+/** What the pages call them. */
+export const STATUS_NAME: Record<UserStatus, string> = { ACTIVE: 'Active', SUSPENDED: 'Paused', DEACTIVATED: 'Closed' };
 export const USER_PAGE_SIZE = 20;
 
 export function parseUserFilters(params: ParamSource): UserFilters {
@@ -24,11 +26,11 @@ export function assignableRoles(user: Pick<User, 'id' | 'role'>, myId: number | 
 }
 
 /** Only what was changed: the API refuses an empty change, and an unchanged email must not be sent again. */
-export function userChanges(user: User, form: { fullName: string; email: string; role: User['role'] }): UpdateUserInput {
-  const email = form.email.trim().toLowerCase() || null;
+export function userChanges(user: User, checked: { fullName: string; email?: string; role: User['role'] }): UpdateUserInput {
+  const email = checked.email ?? null;
   return {
-    ...(form.fullName.trim() !== user.fullName ? { fullName: form.fullName.trim() } : {}),
+    ...(checked.fullName !== user.fullName ? { fullName: checked.fullName } : {}),
     ...(email !== user.email ? { email } : {}),
-    ...(form.role !== user.role ? { role: form.role } : {}),
+    ...(checked.role !== user.role ? { role: checked.role } : {}),
   };
 }

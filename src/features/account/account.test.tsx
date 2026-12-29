@@ -42,14 +42,19 @@ vi.mock('@/features/trips/api', () => ({
 }));
 vi.mock('@/features/identity/api', () => ({
   fetchSession: () => Promise.resolve({ id: 3, fullName: 'Nadia Rider', phone: '+8801711000003', email: null, role: 'RIDER' }),
-  listMySuspensions: () => Promise.resolve([]),
-  getEmergencyContact: () => Promise.resolve(null),
-  getGender: () => Promise.resolve({ gender: null, women_only_sharing: { available: false, eligible: false } }),
   saveEmergencyContact,
   removeEmergencyContact: vi.fn(),
   saveGender: vi.fn(),
   updateUser: vi.fn(),
 }));
+vi.mock('@/lib/api/client', () => {
+  const answers: Record<string, unknown> = {
+    '/users/me/suspensions': [],
+    '/users/me/emergency-contact': null,
+    '/users/me/gender': { gender: null, women_only_sharing: { available: false, eligible: false } },
+  };
+  return { api: { get: (path: string) => Promise.resolve(answers[path]) }, leaveFor: vi.fn() };
+});
 
 import { MyCases, peopleOf } from './components/my-cases';
 import { MyStrikes } from './components/my-strikes';
@@ -146,7 +151,7 @@ describe('emergency contact', () => {
     fireEvent.change(screen.getByLabelText(/Their name/), { target: { value: 'Ayesha' } });
     fireEvent.change(screen.getByLabelText(/Their phone number/), { target: { value: '12345' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save contact' }));
-    expect(await screen.findByText(/Enter a Bangladeshi mobile number/)).toBeInTheDocument();
+    expect(await screen.findByText(/Type a mobile number like/)).toBeInTheDocument();
     expect(saveEmergencyContact).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Their phone number/), { target: { value: '01812 345678' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save contact' }));

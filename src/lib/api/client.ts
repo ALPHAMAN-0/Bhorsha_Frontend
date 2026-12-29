@@ -1,7 +1,10 @@
 import 'client-only';
+import { loginPageFor } from '../auth/roles';
+import { toSearch } from '../query-params';
 import { ApiError, type ErrorEnvelope } from './errors';
 import { idempotencyKeyFor, settleIdempotencyKey } from './idempotency';
 import { sessionFetch } from './keep-alive';
+import { explained, whenAwake } from './wake';
 
 /**
  * The browser's only way to the backend. Every call goes to this app's own
@@ -37,20 +40,16 @@ interface SuccessEnvelope {
   meta: Record<string, unknown>;
 }
 
-function withQuery(path: string, query?: Query): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
-  }
-  const search = params.toString();
-  return `/api/v1${path}${search ? `?${search}` : ''}`;
+/** Leaves with a full page load. A move inside the app keeps the last pages in the tab, with the data of whoever was logged in. */
+export function leaveFor(url: string): void {
+  window.location.assign(url);
 }
 
 /** The login is over (keep-alive could not renew it): back to the login page, then back here. */
 export function sendToLogin(): void {
-  if (window.location.pathname === '/login') return;
-  const next = window.location.pathname + window.location.search;
-  window.location.assign(`/login?reason=expired&next=${encodeURIComponent(next)}`);
+  const { pathname, search } = window.location;
+  if (pathname.startsWith('/login')) return;
+  leaveFor(`${loginPageFor(pathname)}?reason=expired&next=${encodeURIComponent(pathname + search)}`);
 }
 
 /**
@@ -67,7 +66,7 @@ async function request(
   path: string,
   options: { query?: Query; body?: unknown } = {},
 ): Promise<SuccessEnvelope | null> {
-  const url = withQuery(path, options.query);
+  const url = `/api/v1${path}${toSearch(options.query ?? {})}`;
   // A form with a file is sent as it is: the browser writes its Content-Type.
   const form = options.body instanceof FormData ? options.body : null;
   const body = form ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
@@ -79,7 +78,7 @@ async function request(
 
   let response: Response;
   try {
-    response = await sessionFetch(url, { method, cache: 'no-store', headers, body });
+    response = await explained(() => sessionFetch(url, { method, cache: 'no-store', headers, body }, method !== 'GET'));
   } catch (error) {
     if (error instanceof ApiError) throw error;
     // The API may have done it: the key is kept, so trying again cannot book or pay twice.
@@ -107,18 +106,20 @@ async function request(
   return json;
 }
 
+const read = (path: string, query?: Query) => whenAwake(() => request('GET', path, { query }));
+
 export const api = {
   async get<T>(path: string, query?: Query): Promise<T> {
-    return (await request('GET', path, { query }))?.data as T;
+    return (await read(path, query))?.data as T;
   },
   /** For the page / limit lists: { items, meta: { page, limit, total } }. */
   async page<T>(path: string, query?: Query): Promise<Page<T>> {
-    const json = await request('GET', path, { query });
+    const json = await read(path, query);
     return { items: (json?.data ?? []) as T[], meta: json?.meta as unknown as PageMeta };
   },
   /** Data and meta together, for the cursor lists: meta is { limit, nextCursor }. */
   async cursor<T>(path: string, query?: Query): Promise<CursorPage<T>> {
-    const json = await request('GET', path, { query });
+    const json = await read(path, query);
     return { data: json?.data as T, nextCursor: (json?.meta.nextCursor as number | null | undefined) ?? null };
   },
   async post<T>(path: string, body?: unknown): Promise<T> {

@@ -1,6 +1,8 @@
-# CI for the Bhorsha web app: runs on every pull request and every push.
-# It must be green before a pull request is merged into main.
-# There are no secrets here: the build only needs a placeholder API origin.
+# CI and CD for the Bhorsha web app: runs on every pull request and every push.
+# It must be green before a pull request is merged into main. On main, the last two jobs then
+# publish the image (as soon as there is a Dockerfile) and deploy the web app to Vercel.
+# There are no secrets here: the build only needs a placeholder API origin, and Vercel can trust this
+# workflow on main by its identity (docs/02-arc42/07-deployment-view.md, "From main to the live site").
 name: CI
 
 on:
@@ -19,10 +21,10 @@ jobs:
     name: Web app (types, lint, tests, build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The pnpm version comes from "packageManager" in package.json.
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -41,9 +43,9 @@ jobs:
       run:
         working-directory: driver-app
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -53,3 +55,67 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+
+  image:
+    name: Web app image (main only)
+    runs-on: ubuntu-latest
+    needs: [web, driver-app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      # The Dockerfile of the web app belongs to another part. As soon as it is on main, the image is
+      # built and published here by itself.
+      - name: No Dockerfile yet
+        if: hashFiles('Dockerfile') == ''
+        run: echo "::notice::No image was built, because the web app has no Dockerfile yet."
+      - if: hashFiles('Dockerfile') != ''
+        uses: docker/setup-buildx-action@v4
+      - if: hashFiles('Dockerfile') != ''
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: The registry takes only small letters
+        if: hashFiles('Dockerfile') != ''
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bhorsha-web" >> "$GITHUB_ENV"
+      - name: Build and publish
+        if: hashFiles('Dockerfile') != ''
+        uses: docker/build-push-action@v7
+        with:
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy the web app to Vercel (main only)
+    runs-on: ubuntu-latest
+    needs: [web, driver-app]
+    # Skipped where the repository has no variable VERCEL_ORG_ID, for example in a copy of it.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VERCEL_ORG_ID != ''
+    permissions:
+      contents: read
+      id-token: write # GitHub vouches for this job, and Vercel gives it a key that ends after 10 minutes
+    environment:
+      name: production
+      url: https://bhorsha-frontend.vercel.app
+    steps:
+      - uses: actions/checkout@v7
+      # From Vercel. Fixed to one commit, because it handles the key.
+      - uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ vars.VERCEL_ORG_ID }}
+      # Vercel builds it with the settings that are saved there (Settings > Environment Variables).
+      - name: Deploy
+        run: npx --yes vercel@69.10.0 deploy --prod --yes
+        env:
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      - name: The live site answers
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null https://bhorsha-frontend.vercel.app/login

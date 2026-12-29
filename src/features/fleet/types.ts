@@ -13,6 +13,8 @@ export const VEHICLE_TYPES = ['BIKE', 'CNG', 'CAR'] as const satisfies readonly 
 export const VEHICLE_LABEL: Record<VehicleType, string> = { BIKE: 'Bike', CAR: 'Car', CNG: 'CNG' };
 
 export type Verification = 'PENDING' | 'VERIFIED' | 'REJECTED';
+/** The longest reason for refusing a driver. */
+export const REASON_MAX = 1000;
 export type Availability = 'OFFLINE' | 'ONLINE';
 
 /** A vehicle (POST /vehicles, GET /vehicles/my, GET|PATCH /vehicles/{id}). */

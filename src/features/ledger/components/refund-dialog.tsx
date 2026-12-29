@@ -1,31 +1,22 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { formatTk } from '@/lib/format';
-import { positiveInt } from '@/lib/query-params';
-import { refundableTk, refundProblem } from '../filters';
+import { useForm } from '@/lib/forms/use-form';
+import { overTheRest, refundableTk } from '../filters';
 import { useRefundPayment } from '../hooks';
-import type { Payment } from '../types';
+import { type Payment, REFUND_REASON_MAX } from '../types';
 
 /** Gives back all or part of a payment (Support and Admin). */
 export function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
   const refund = useRefundPayment(payment.id);
-  const refundable = refundableTk(payment);
-  const [amount, setAmount] = useState(String(refundable));
-  const [reason, setReason] = useState('');
-  const [caseId, setCaseId] = useState('');
-  const problem = refundProblem(amount, refundable);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (problem) return;
-    refund.mutate({ amountTk: Number(amount), reason: reason.trim(), caseId: positiveInt(caseId) }, { onSuccess: onClose });
-  }
-
+  // What is left when the dialog opens. If somebody else is quicker, the API says how much is left then.
+  const [refundable] = useState(() => refundableTk(payment));
+  const form = useForm(() => import('../forms').then((rules) => rules.refundForm(refundable)), { amountTk: String(refundable), reason: '', caseId: '' });
   return (
     <Dialog
       open
@@ -33,29 +24,36 @@ export function RefundDialog({ payment, onClose }: { payment: Payment; onClose: 
       title={`Refund payment #${payment.id}`}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={refund.isPending}>
+          <Button variant="secondary" onClick={onClose} disabled={form.busy}>
             Cancel
           </Button>
-          <Button type="submit" form="refund" variant="danger" loading={refund.isPending} disabled={problem !== null || reason.trim().length < 3}>
-            Refund {problem ? '' : formatTk(Number(amount))}
+          <Button type="submit" form="refund" variant="danger" loading={form.busy}>
+            Refund
           </Button>
         </>
       }
     >
-      <form id="refund" onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-slate-600">
+      <form
+        id="refund"
+        className="space-y-4"
+        {...form.sendTo(async (input) => {
+          await refund.mutateAsync(input).catch((refusal: unknown) => Promise.reject(overTheRest(refusal)));
+          onClose();
+        })}
+      >
+        <p className="text-sm text-muted">
           The money goes back to the bKash account that paid. After the drop-off it comes out of the commission and the driver&apos;s
           earnings, in the same parts as the fare.
         </p>
-        <ErrorAlert error={refund.error} title="The refund was refused" />
-        <Field label="Amount in Tk" hint={`Up to ${formatTk(refundable)}`} error={problem ?? undefined}>
-          <Input inputMode="decimal" required value={amount} aria-invalid={problem !== null} onChange={(event) => setAmount(event.target.value)} />
+        <ErrorAlert error={form.error} title="The refund was refused" />
+        <Field label="Amount (Tk)" hint={`Up to ${formatTk(refundable)}`} error={form.problem('amountTk')}>
+          <Input inputMode="decimal" required {...form.text('amountTk')} />
         </Field>
-        <Field label="Reason" hint="The payer sees the refund; the reason stays in the records.">
-          <Textarea required minLength={3} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />
+        <Field label="Reason" hint="The payer sees the refund; the reason stays in the records" error={form.problem('reason')}>
+          <Textarea required maxLength={REFUND_REASON_MAX} {...form.text('reason')} />
         </Field>
-        <Field label="Case number (optional)">
-          <Input inputMode="numeric" pattern="[0-9]*" value={caseId} onChange={(event) => setCaseId(event.target.value)} />
+        <Field label="Case number" hint="Optional" error={form.problem('caseId')}>
+          <Input inputMode="numeric" {...form.text('caseId')} />
         </Field>
       </form>
     </Dialog>

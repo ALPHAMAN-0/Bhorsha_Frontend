@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { parseProfile, TOKEN_COOKIE, USER_COOKIE } from '@/lib/auth/cookies';
-import { canVisit, HOME_BY_ROLE, type Role } from '@/lib/auth/roles';
+import { canVisit, HOME_BY_ROLE, loginPageFor, type Role } from '@/lib/auth/roles';
 import { readClaims, secondsLeft } from '@/lib/auth/token';
 
 /**
@@ -15,6 +15,9 @@ function roleOf(request: NextRequest): Role | null {
   return parseProfile(request.cookies.get(USER_COOKIE)?.value)?.role ?? null;
 }
 
+/** The welcome, login and sign-up pages: for visitors only. Members go home. */
+const VISITOR_PAGES = ['/', '/login', '/login/staff', '/register', '/register/driver'];
+
 /**
  * Runs before every page in the matcher. An optimistic check from the cookies
  * alone: who is logged in and which area their role may open. The backend still
@@ -26,15 +29,14 @@ export function proxy(request: NextRequest) {
 
   // A page sends people here when the API ends their login. They must see the form even if a cookie
   // still names them, or they would bounce between the two pages.
-  if (pathname === '/login' && request.nextUrl.searchParams.get('reason') === 'expired') return NextResponse.next();
+  if (pathname.startsWith('/login') && request.nextUrl.searchParams.get('reason') === 'expired') return NextResponse.next();
 
-  // The landing, login and register pages are for visitors; members go home.
-  if (pathname === '/' || pathname === '/login' || pathname === '/register') {
+  if (VISITOR_PAGES.includes(pathname)) {
     return role ? NextResponse.redirect(new URL(HOME_BY_ROLE[role], request.url)) : NextResponse.next();
   }
 
   if (!role) {
-    const login = new URL('/login', request.url);
+    const login = new URL(loginPageFor(pathname), request.url);
     login.searchParams.set('next', pathname + search);
     return NextResponse.redirect(login);
   }
@@ -48,8 +50,8 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     '/',
-    '/login',
-    '/register',
+    '/login/:path*',
+    '/register/:path*',
     '/rider/:path*',
     '/driver/:path*',
     '/ops/:path*',

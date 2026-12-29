@@ -4,7 +4,7 @@ This section says what the app is for, how far it has been built, and which qual
 
 ## Requirements overview
 
-Bhorsha (ভরসা, "trust") is a ride-hailing and seat-sharing platform for Dhaka. It offers bike, car and CNG rides, and shared seats. The API locks the fare at booking and caps it at the legal ceiling. This repository is the web app. It serves four kinds of user from one Next.js app:
+Bhorsha Ride (ভরসা রাইড; ভরসা means "trust") is a ride-hailing and seat-sharing platform for Dhaka. It offers bike, car and CNG rides, and shared seats. The API locks the fare at booking and caps it at the legal ceiling. This repository is the web app. It serves four kinds of user from one Next.js app:
 
 - **Riders** book and share rides, follow them live, pay for them and ask for help.
 - **Drivers** see their earnings and settle dues here. Rides, offers and vehicles are in the driver app, a separate app in the [Bhorsha_Backend repository](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app).
@@ -21,7 +21,7 @@ Key features that the code has today:
 - SOS for riders, and SOS alerts for officers on every ops page (`src/features/safety/`, `src/features/sos/`).
 - bKash and cash payments, refunds, earnings and dues (`src/features/ledger/`).
 - Problem reports, strikes and appeals (`src/features/account/`, `src/features/cases/`).
-- The ops console, with a live map of drivers and rides (`src/app/ops/`, `src/features/realtime/`).
+- The ops console, with a dashboard and a live map of the city (`src/app/ops/`, `src/features/dashboard/`, `src/features/realtime/`).
 - An installable app with an offline page (`src/app/manifest.ts`, `public/sw.js`).
 
 The full list of requirements, with their status and tests, is in the [requirements traceability matrix](../05-rtm/README.md).
@@ -37,7 +37,7 @@ The full list of requirements, with their status and tests, is in the [requireme
 | Google map | Built, but never tried with a real key ([R-20](11-risks-and-technical-debt.md)) |
 | bKash | Built, but never tried with the real bKash ([R-31](11-risks-and-technical-debt.md)) |
 | Push notifications, Bangla | Not built ([R-22, R-25](11-risks-and-technical-debt.md)) |
-| Hosting | Not hosted yet ([R-24](11-risks-and-technical-debt.md)) |
+| Hosting | Online: the web app, the driver app, the API and the database ([§7](07-deployment-view.md#hosting)). A merge into `main` puts a new version of the web app online. |
 
 ## Quality goals
 
@@ -47,7 +47,7 @@ The top four goals, in priority order. The full tree is in [section 10](10-quali
 |----------|--------------|------------|
 | 1 | Security (NFR-01, NFR-02, NFR-10 in the [RTM](../05-rtm/README.md#non-functional-requirements)) | The tokens must never reach page scripts. The code comments and the README say so. |
 | 2 | Maintainability (NFR-06) | One source of truth: the backend decides every rule and the frontend only shows it ([ADR-0004](../04-adr/0004-frontend-holds-no-business-rules.md)). |
-| 3 | Performance efficiency, resource use (NFR-04, NFR-05, NFR-09) | Google requests are billed, so a route is asked for only when a point changes. The live connection replaces most of the repeated questions to the API. |
+| 3 | Performance efficiency (NFR-04, NFR-05, NFR-09, NFR-23) | An officer sees the first data of a page as soon as possible, also on a slow line. Google requests are billed, so a route is asked for only when a point changes. The live connection replaces most of the repeated questions to the API. |
 | 4 | Reliability (NFR-04, NFR-11, NFR-12, NFR-14) | A rider uses the app on a phone, on the street, with a connection that comes and goes (inferred). A retry must not book twice, a lost event must not leave a wrong price, and a short break must not log the rider out. |
 
 ## Stakeholders

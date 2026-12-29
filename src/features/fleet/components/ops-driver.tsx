@@ -1,129 +1,160 @@
 'use client';
 
-import Link from 'next/link';
-import { useState } from 'react';
+import { PageHeader } from '@/components/layout/page-header';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
-import { StatusBadge } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
+import { ChoiceCards, Field, FieldSet, Textarea } from '@/components/ui/field';
+import { TextLink } from '@/components/ui/text-link';
 import { useVerifyDriver } from '@/features/identity/hooks';
 import { type DriverReview, userStatus } from '@/features/identity/types';
-import { ConfirmDialog } from '@/features/ops/confirm-dialog';
-import { ReasonDialog } from '@/features/ops/reason-dialog';
-import { formatDateTime } from '@/lib/format';
-import { useDriver, useDriverDocuments } from '../documents';
+import { UserStatusBadge } from '@/features/users/components/user-status-badge';
+import { useRead } from '@/lib/api/use-read';
+import { firstName, formatDateTime } from '@/lib/format';
+import { useForm } from '@/lib/forms/use-form';
+import { formatPhone } from '@/lib/phone';
+import type { DriverDocuments } from '../documents';
+import { driverRead, papersRead } from '../reads';
+import { REASON_MAX, VEHICLE_LABEL, VEHICLE_SEATS } from '../types';
 import { DriverPapers } from './driver-papers';
+import { VERIFICATION_BADGE } from './ops-drivers';
 
-/** One driver (Admin): their papers, then the decision whether they may drive. */
+const ALL_DRIVERS = { href: '/ops/drivers', label: 'All drivers' };
+
+/** O13 (Admin): one driver, their papers, and the decision whether they may drive. */
 export function OpsDriver({ id }: { id: number }) {
-  const { data: driver, error, isPending } = useDriver(id);
-  if (isPending) return <Skeleton className="h-64 w-full" />;
-  if (error) return <ErrorAlert error={error} title="Could not load the driver" />;
-  if (!driver) return <EmptyState title={`Driver #${id} was not found`} description="Check the number, or look for them in the list." />;
+  const { data: driver, error, isPending } = useRead(driverRead(id));
+  const papers = useRead(papersRead(id)).data;
+  if (isPending) return <DriverSkeleton />;
+  if (error || !driver) {
+    return (
+      <>
+        <PageHeader title={`Driver #${id}`} back={ALL_DRIVERS} />
+        {error ? (
+          <ErrorAlert error={error} title="Could not load the driver" />
+        ) : (
+          <EmptyState title={`Driver #${id} was not found`} description="Check the number, or look for them in the list." />
+        )}
+      </>
+    );
+  }
+  const { label, tone } = VERIFICATION_BADGE[driver.verification];
+  const kinds = [...new Set(papers?.vehicles?.map((vehicle) => VEHICLE_LABEL[vehicle.type]))].join(' and ');
   return (
-    <div className="space-y-6">
-      <DriverFacts driver={driver} />
-      <DriverPapers driverId={id} />
-    </div>
+    <>
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {driver.user.fullName} <Badge tone={tone}>{label}</Badge>
+            {userStatus(driver.user) !== 'ACTIVE' && <UserStatusBadge user={driver.user} />}
+          </span>
+        }
+        description={`${kinds ? `${kinds} driver` : 'Driver'}, applied ${formatDateTime(driver.createdAt)}`}
+        back={ALL_DRIVERS}
+      />
+      <div className="grid items-start gap-6 xl:grid-cols-[5fr_3fr]">
+        <DriverPapers driverId={id} />
+        <div className="space-y-6">
+          <Details driver={driver} papers={papers} />
+          {/* The key: after a decision, the form starts again with what can be decided now. */}
+          <Decide key={driver.verification} driver={driver} papers={papers} />
+        </div>
+      </div>
+    </>
   );
 }
 
-function DriverFacts({ driver }: { driver: DriverReview }) {
-  const verify = useVerifyDriver();
-  const papers = useDriverDocuments(driver.userId).data;
-  const [dialog, setDialog] = useState<'verify' | 'reject' | null>(null);
-  const account = userStatus(driver.user);
-  const complete = papers !== undefined && papers.approved === papers.required;
+export function DriverSkeleton() {
+  return (
+    <>
+      <PageHeader title={<Skeleton className="h-8 w-56" />} description={<Skeleton className="h-4.5 w-64" />} back={ALL_DRIVERS} />
+      <div className="grid items-start gap-6 xl:grid-cols-[5fr_3fr]">
+        <Skeleton className="h-150 w-full" />
+        <Skeleton className="h-150 w-full" />
+      </div>
+    </>
+  );
+}
 
-  const close = () => setDialog(null);
-  const open = (which: 'verify' | 'reject') => {
-    verify.reset();
-    setDialog(which);
-  };
-
+function Details({ driver, papers }: { driver: DriverReview; papers: DriverDocuments | undefined }) {
   return (
     <Card>
-      <CardHeader
-        title={
-          <span className="flex flex-wrap items-center gap-2">
-            {driver.user.fullName} <StatusBadge status={driver.verification} />
-            {account !== 'ACTIVE' && <StatusBadge status={account} label={`Account ${account.toLowerCase()}`} />}
-          </span>
-        }
-        actions={
-          <>
-            {driver.verification !== 'VERIFIED' && (
-              <Button size="sm" onClick={() => open('verify')}>
-                Verify driver
-              </Button>
-            )}
-            {driver.verification !== 'REJECTED' && (
-              <Button variant="secondary" size="sm" onClick={() => open('reject')}>
-                {driver.verification === 'VERIFIED' ? 'Take verification back' : 'Reject driver'}
-              </Button>
-            )}
-          </>
-        }
-      />
-      <CardBody className="space-y-4">
-        {driver.rejectionReason && (
-          <Alert tone="error" title="Rejected">
-            {driver.rejectionReason}
-          </Alert>
-        )}
+      <CardHeader title="Details" />
+      <CardBody>
         <DetailList
           items={[
-            { label: 'Phone', value: driver.user.phone },
+            { label: 'Phone', value: formatPhone(driver.user.phone) },
             { label: 'Licence number', value: driver.licenceNo },
-            { label: 'Papers approved', value: papers ? `${papers.approved} of ${papers.required}` : '—' },
-            { label: 'Now', value: <StatusBadge status={driver.status} /> },
-            { label: 'Signed up', value: formatDateTime(driver.createdAt) },
-            { label: 'Last decision', value: driver.reviewedAt ? `${formatDateTime(driver.reviewedAt)} by user #${driver.reviewedBy}` : 'None yet' },
-            {
-              label: 'Account',
-              value: (
-                <Link href={`/ops/users/${driver.userId}`} className="text-teal-800 underline underline-offset-2">
-                  User #{driver.userId}
-                </Link>
-              ),
-            },
+            ...(papers?.vehicles ?? []).map((vehicle) => ({
+              label: `${VEHICLE_LABEL[vehicle.type]}, ${VEHICLE_SEATS[vehicle.type]} ${VEHICLE_SEATS[vehicle.type] === 1 ? 'seat' : 'seats'}`,
+              value: vehicle.reg_no,
+            })),
+            { label: 'Papers that are right', value: papers ? `${papers.approved} of ${papers.required}` : '—' },
+            { label: 'Now', value: driver.status === 'ONLINE' ? 'Online' : 'Offline' },
+            ...(driver.reviewedAt ? [{ label: 'Last decision', value: `${formatDateTime(driver.reviewedAt)} by user #${driver.reviewedBy}` }] : []),
+            { label: 'Account', value: <TextLink href={`/ops/users/${driver.userId}`}>User #{driver.userId}</TextLink> },
           ]}
         />
       </CardBody>
+    </Card>
+  );
+}
 
-      {dialog === 'verify' && (
-        <ConfirmDialog
-          title={`Verify ${driver.user.fullName}?`}
-          action={complete ? 'Verify' : 'Verify anyway'}
-          pending={verify.isPending}
-          error={verify.error}
-          onClose={close}
-          onConfirm={() => verify.mutate({ id: driver.userId, input: { verification: 'VERIFIED' } }, { onSuccess: close })}
+function Decide({ driver, papers }: { driver: DriverReview; papers: DriverDocuments | undefined }) {
+  const verify = useVerifyDriver();
+  const approved = driver.verification === 'VERIFIED';
+  const form = useForm(() => import('../forms').then((rules) => rules.decideForm), { verification: approved ? 'REJECTED' : 'VERIFIED', rejectionReason: '' });
+  const name = firstName(driver.user.fullName);
+  const approving = form.values.verification === 'VERIFIED';
+  const missing = papers ? papers.required - papers.approved : 0;
+
+  return (
+    <Card>
+      <CardHeader title="Decide" />
+      <CardBody>
+        <form
+          className="space-y-5"
+          {...form.sendTo(({ verification, rejectionReason }) =>
+            verify.mutateAsync({ id: driver.userId, input: verification === 'REJECTED' ? { verification, rejectionReason } : { verification } }),
+          )}
         >
-          <p>They can go online and take passengers right away.</p>
-          {!complete && (
-            <Alert tone="warning" title="Not every paper is approved">
-              {papers ? `${papers.approved} of ${papers.required} papers are approved.` : 'The papers did not load.'} Verify only if you have checked the rest
-              yourself.
+          {driver.rejectionReason && (
+            <Alert tone="error" title="Rejected">
+              {driver.rejectionReason}
             </Alert>
           )}
-        </ConfirmDialog>
-      )}
-      {dialog === 'reject' && (
-        <ReasonDialog
-          title={driver.verification === 'VERIFIED' ? `Take verification back from ${driver.user.fullName}?` : `Reject ${driver.user.fullName}?`}
-          description="They cannot go online until they are verified again."
-          hint="The driver sees this."
-          minLength={1}
-          maxLength={1000}
-          action={driver.verification === 'VERIFIED' ? 'Take back' : 'Reject'}
-          pending={verify.isPending}
-          error={verify.error}
-          onClose={close}
-          onSubmit={(rejectionReason) => verify.mutate({ id: driver.userId, input: { verification: 'REJECTED', rejectionReason } }, { onSuccess: close })}
-        />
-      )}
+          <FieldSet label={<span className="sr-only">Your decision</span>}>
+            <ChoiceCards
+              name="verification"
+              value={form.values.verification}
+              onChange={(verification) => form.set('verification', verification)}
+              // The API refuses a decision that changes nothing.
+              options={[
+                ...(approved ? [] : [{ value: 'VERIFIED' as const, title: 'Approve', text: `${name} can go online at once` }]),
+                ...(driver.verification === 'REJECTED'
+                  ? []
+                  : [{ value: 'REJECTED' as const, title: approved ? 'Take the approval back' : 'Reject', text: 'You must give a reason' }]),
+              ]}
+            />
+          </FieldSet>
+          {approving && missing > 0 && (
+            <Alert tone="warning" title={`${missing} of ${papers?.required} papers are not right yet`}>
+              Approve only if you have checked them yourself.
+            </Alert>
+          )}
+          {!approving && (
+            <Field label="Reason" hint={`${name} will see this`} error={form.problem('rejectionReason')}>
+              <Textarea maxLength={REASON_MAX} {...form.text('rejectionReason')} />
+            </Field>
+          )}
+          <ErrorAlert error={form.error} title="Not saved" />
+          <Button type="submit" size="lg" className="w-full" variant={approving ? 'primary' : 'danger'} loading={form.busy}>
+            {approving ? `Approve ${name}` : approved ? 'Take the approval back' : `Reject ${name}`}
+          </Button>
+        </form>
+      </CardBody>
     </Card>
   );
 }

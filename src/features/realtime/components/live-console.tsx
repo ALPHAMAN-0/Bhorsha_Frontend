@@ -1,227 +1,224 @@
 'use client';
 
-import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { keepPreviousData } from '@tanstack/react-query';
+import { List, Map as MapIcon, Wifi, WifiOff, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import { useMemo, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
-import { Badge, StatusBadge } from '@/components/ui/badge';
+import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { Field, Select } from '@/components/ui/field';
-import { EmptyState, Skeleton } from '@/components/ui/feedback';
-import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
-import { GOOGLE_MAPS_API_KEY } from '@/features/geo/config';
-import { cn } from '@/lib/cn';
-import { formatPoint, formatRelative, humanize } from '@/lib/format';
-import { activeRides, driverText, hasPosition, isStaleDriver, onlineDrivers } from '../live-state';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/feedback';
+import { Segmented } from '@/components/ui/field';
+import { TextLink } from '@/components/ui/text-link';
+import { useRole } from '@/features/identity/use-role';
+import { FilterChips } from '@/features/ops/list';
+import { RowsSkeleton } from '@/features/ops/list-skeleton';
+import { useNow } from '@/features/ops/use-now';
+import { useUrlFilters } from '@/features/ops/use-url-filters';
+import { SosOnMap } from '@/features/sos/components/sos-alerts';
+import { useSosList } from '@/features/sos/hooks';
+import { liveFloodsRead } from '@/features/zones/reads';
+import { useRead } from '@/lib/api/use-read';
+import { activeRides, onlineDrivers, waitsForDriver } from '../live-state';
+import {
+  cityText,
+  driverPinId,
+  driverPins,
+  floodPins,
+  liveFiltersToSearch,
+  parseLiveFilters,
+  type Pin,
+  type PinKind,
+  pinsToShow,
+  riderPins,
+  type Show,
+  sosPins,
+} from '../live-view';
+import { waitingRidesRead } from '../reads';
 import { type ConnectionStatus, useOpsLive } from '../use-ops-live';
-import { LiveMap } from './live-map';
-import { ApiError } from '@/lib/api/errors';
-import Link from 'next/link';
+import { LiveCanvas, LiveFrame } from './live-frame';
+import { LiveTables } from './live-tables';
+import { PIN_PICTURE } from './pin-pictures';
 
-const STATUS_LABEL: Record<ConnectionStatus, string> = {
-  connecting: 'Connecting',
-  live: 'Live',
-  reconnecting: 'Reconnecting',
-  unavailable: 'Not connected',
+const LiveMap = dynamic(() => import('./live-map').then((module) => module.LiveMap), {
+  ssr: false,
+  loading: () => <Skeleton className="absolute inset-0 rounded-none" />,
+});
+
+const CONNECTION: Record<ConnectionStatus, { label: string; tone: Tone }> = {
+  connecting: { label: 'Connecting', tone: 'amber' },
+  live: { label: 'Live', tone: 'green' },
+  reconnecting: { label: 'Reconnecting', tone: 'amber' },
+  unavailable: { label: 'Not connected', tone: 'red' },
 };
 
-export function LiveConsole() {
-  const { state, status, socketError, isLoading, error, refetch, isRefetching } = useOpsLive();
-  const [vehicle, setVehicle] = useState('');
-  const [selected, setSelected] = useState<number | null>(null);
+const VIEW_OPTIONS = [
+  { value: 'map', label: <><MapIcon className="size-4" aria-hidden /> Map</> },
+  { value: 'list', label: <><List className="size-4" aria-hidden /> List</> },
+] as const;
 
-  // A clock for the stale rule: a driver that stopped reporting is greyed and not counted as online.
-  // (Starts at 0 for the prerender, which may not read the clock; nothing is stale until the first tick.)
-  const [nowMs, setNowMs] = useState(0);
-  useEffect(() => {
-    const tick = () => setNowMs(Date.now());
-    const first = setTimeout(tick, 0);
-    const timer = setInterval(tick, 15_000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
-  }, []);
+const CHIPS: ReadonlyArray<{ value: Show; label: string }> = [
+  { value: 'free', label: 'Free drivers' },
+  { value: 'busy', label: 'On a ride' },
+  { value: 'sos', label: 'SOS' },
+  { value: 'flood', label: 'Flooded roads' },
+];
+
+const LEGEND: ReadonlyArray<[PinKind, string]> = [
+  ['free', 'Free driver'],
+  ['busy', 'On a ride'],
+  ['rider', 'Waiting rider'],
+  ['flood', 'Flooded road'],
+  ['sos', 'SOS'],
+];
+
+/** O03: where the drivers, the waiting riders, the deep water and the alerts are, as they change. */
+export function LiveConsole() {
+  const { state, status, socketError, error, refetch, isRefetching } = useOpsLive();
+  const now = useNow(15_000);
+  const admin = useRole() === 'ADMIN';
+  const [{ view, show }, change] = useUrlFilters(parseLiveFilters, liveFiltersToSearch);
+  const [chosenId, choose] = useState<string | null>(null);
 
   const drivers = useMemo(() => onlineDrivers(state), [state]);
-  const onlineCount = drivers.filter((driver) => !isStaleDriver(driver, nowMs)).length;
   const rides = useMemo(() => activeRides(state), [state]);
-  const vehicleTypes = useMemo(
-    () => [...new Set(drivers.flatMap((driver) => driver.vehicleTypes))].sort(),
-    [drivers],
+  const waitingIds = rides.filter(waitsForDriver).map(({ rideId }) => rideId);
+  const waiting = useRead(waitingRidesRead(waitingIds), { enabled: waitingIds.length > 0, placeholderData: keepPreviousData });
+  const floods = useRead(liveFloodsRead, { refetchInterval: 60_000 });
+  // The alerts on the map keep this list up to date.
+  const sos = useSosList(1);
+  const pins = useMemo(
+    () =>
+      pinsToShow(
+        [
+          ...floodPins(floods.data?.items ?? [], now),
+          ...driverPins(drivers, admin, now),
+          ...riderPins(waiting.data ?? [], rides, now),
+          ...sosPins(sos.data?.items ?? [], now),
+        ],
+        show,
+      ),
+    [floods.data, drivers, admin, waiting.data, rides, sos.data, now, show],
   );
-  const shown = vehicle ? drivers.filter((driver) => driver.vehicleTypes.includes(vehicle)) : drivers;
-  const withoutPosition = shown.filter((driver) => !hasPosition(driver)).length;
-
-  if (isLoading) {
-    return (
-      <div className="space-y-4" aria-busy>
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-[28rem] w-full" />
-      </div>
-    );
-  }
-  if (error && !state.loaded) {
-    const forbidden = error instanceof ApiError && error.status === 403;
-    return (
-      <div className="space-y-3">
-        <ErrorAlert error={error} title={forbidden ? 'You cannot see the live map' : 'Could not load the live map'} />
-        <Button variant="secondary" onClick={() => void refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
+  const ready = state.loaded && !floods.isLoading && !waiting.isLoading && !sos.isLoading;
+  const chosen = pins.find(({ id }) => id === chosenId);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Badge tone={status === 'live' ? 'green' : status === 'unavailable' ? 'red' : 'amber'}>
-          {status === 'live' ? <Wifi className="size-3" aria-hidden /> : <WifiOff className="size-3" aria-hidden />}
-          {STATUS_LABEL[status]}
-        </Badge>
-        <span role="status" className="text-sm text-slate-600">
-          {onlineCount} online {onlineCount === 1 ? 'driver' : 'drivers'}
-          {drivers.length > onlineCount && ` (${drivers.length - onlineCount} not heard from lately)`} · {rides.length} active{' '}
-          {rides.length === 1 ? 'ride' : 'rides'}
-        </span>
-        <Button variant="secondary" size="sm" loading={isRefetching} onClick={() => void refetch()} className="ml-auto">
-          <RefreshCw className="size-4" aria-hidden /> Reload
-        </Button>
-      </div>
-
+    <LiveFrame
+      fill={view === 'map'}
+      numbers={state.loaded ? cityText(rides, drivers, now) : error ? 'The numbers are not known' : undefined}
+      actions={
+        <>
+          <span role="status" className="self-center">
+            <Badge tone={CONNECTION[status].tone}>
+              {status === 'live' ? <Wifi className="size-3" aria-hidden /> : <WifiOff className="size-3" aria-hidden />}
+              {CONNECTION[status].label}
+            </Badge>
+          </span>
+          <Segmented name="view" label="Show as" value={view} options={VIEW_OPTIONS} onChange={(next) => change({ view: next })} />
+        </>
+      }
+    >
       {status !== 'live' && socketError && (
-        <Alert tone="warning" title="Live updates are paused">
+        <Alert tone="warning" title="Live updates are paused" className="mb-4">
           {socketError}. The page tries again by itself. Until then it reads the positions every 10 seconds.
         </Alert>
       )}
-      {error && state.loaded && <ErrorAlert error={error} title="Could not refresh the snapshot" />}
-
-      {GOOGLE_MAPS_API_KEY ? (
-        <LiveMap drivers={shown} nowMs={nowMs} selectedId={selected} onSelect={setSelected} />
-      ) : (
-        <Alert tone="info" title="Map view is off">
-          No Google Maps key is configured (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY), so the drivers and rides are shown as tables.
-        </Alert>
+      {error && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <ErrorAlert error={error} title={state.loaded ? 'These numbers may be old' : 'Could not load the drivers and rides'} className="flex-1" />
+          <Button variant="secondary" loading={isRefetching} onClick={() => void refetch()}>
+            Try again
+          </Button>
+        </div>
       )}
 
-      <Card>
-        <CardHeader
-          title="Online drivers"
-          description={withoutPosition > 0 ? `${withoutPosition} without a reported position yet.` : 'Positions update as drivers move.'}
-          actions={
-            <Field label="Vehicle" className="w-36">
-              <Select value={vehicle} onChange={(event) => setVehicle(event.target.value)}>
-                <option value="">All</option>
-                {vehicleTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {humanize(type)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          }
+      {view === 'map' ? (
+        <LiveCanvas>
+          <LiveMap pins={pins} fit={ready ? (show ?? 'all') : null} chosenId={chosenId} onChoose={choose} />
+          {/* Between the boxes a hand still reaches the map. The last line belongs to the name of the map's maker. */}
+          <div className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-3 p-3 pb-7 *:*:pointer-events-auto sm:p-5 sm:pb-7">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <FilterChips
+                label="What the map shows"
+                all="All"
+                value={show}
+                options={CHIPS}
+                onChange={(next) => {
+                  change({ show: next });
+                  choose(null);
+                }}
+              />
+              <div className="w-full sm:w-90">
+                <SosOnMap />
+              </div>
+            </div>
+            <div className="flex flex-col items-start gap-3 max-sm:pr-12">
+              {chosen && <PinCard pin={chosen} onClose={() => choose(null)} />}
+              <Legend />
+            </div>
+          </div>
+        </LiveCanvas>
+      ) : state.loaded ? (
+        <LiveTables
+          drivers={drivers}
+          rides={rides}
+          now={now}
+          onShow={(driverId) => {
+            change({ view: 'map', show: undefined });
+            choose(driverPinId(driverId));
+          }}
         />
-        {shown.length === 0 ? (
-          <EmptyState title="No drivers online" description={vehicle ? 'Try another vehicle type.' : 'Drivers appear here when they go online.'} />
-        ) : (
-          <Table>
-            <THead>
-              <tr>
-                <TH>Driver</TH>
-                <TH>Vehicle</TH>
-                <TH>Current ride</TH>
-                <TH>Position</TH>
-                <TH>Updated</TH>
-                {GOOGLE_MAPS_API_KEY && <TH>Map</TH>}
-              </tr>
-            </THead>
-            <TBody>
-              {shown.map((driver) => {
-                const stale = isStaleDriver(driver, nowMs);
-                return (
-                <tr
-                  key={driver.driverId}
-                  className={cn(driver.driverId === selected && 'bg-teal-50/60', stale && 'text-slate-400')}
-                >
-                  <TD className={stale ? 'font-medium' : 'font-medium text-slate-900'}>
-                    #{driver.driverId}
-                    {stale && <Badge tone="gray" className="ml-2">No recent position</Badge>}
-                  </TD>
-                  <TD>{driver.vehicleTypes.length ? driver.vehicleTypes.map(humanize).join(', ') : '—'}</TD>
-                  <TD>
-                    {driver.rideId ? (
-                      <Link href={`/ops/dispatch?rideId=${driver.rideId}`} className="text-teal-800 underline underline-offset-2">
-                        Ride #{driver.rideId}
-                      </Link>
-                    ) : (
-                      <span className="text-slate-500">Free</span>
-                    )}
-                  </TD>
-                  <TD className="font-mono text-xs">{formatPoint(hasPosition(driver) ? driver : null)}</TD>
-                  <TD>{formatRelative(driver.at)}</TD>
-                  {GOOGLE_MAPS_API_KEY && (
-                    <TD>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={!hasPosition(driver)}
-                        aria-pressed={driver.driverId === selected}
-                        onClick={() => setSelected(driver.driverId)}
-                      >
-                        Show
-                      </Button>
-                    </TD>
-                  )}
-                </tr>
-                );
-              })}
-            </TBody>
-          </Table>
-        )}
-      </Card>
+      ) : (
+        !error && (
+          <Card aria-busy>
+            <RowsSkeleton rows={6} />
+          </Card>
+        )
+      )}
+    </LiveFrame>
+  );
+}
 
-      <Card>
-        <CardHeader title="Active rides" description="Status changes arrive over the socket; older versions are ignored." />
-        {rides.length === 0 ? (
-          <EmptyState title="No active rides" />
-        ) : (
-          <Table>
-            <THead>
-              <tr>
-                <TH>Ride</TH>
-                <TH>Status</TH>
-                <TH>Vehicle</TH>
-                <TH>Driver</TH>
-                <TH>Seats</TH>
-                <TH>Requested</TH>
-              </tr>
-            </THead>
-            <TBody>
-              {rides.map((ride) => (
-                <tr key={ride.rideId}>
-                  <TD className="font-medium text-slate-900">
-                    <Link href={`/ops/dispatch?rideId=${ride.rideId}`} className="text-teal-800 underline underline-offset-2">
-                      #{ride.rideId}
-                    </Link>
-                    {ride.isShared && <Badge tone="teal" className="ml-2">Shared</Badge>}
-                  </TD>
-                  <TD>
-                    <StatusBadge status={ride.status} />
-                  </TD>
-                  <TD>{ride.vehicleType ? humanize(ride.vehicleType) : '—'}</TD>
-                  <TD>{driverText(ride)}</TD>
-                  <TD>{ride.isShared && ride.seatsFree !== null ? `${ride.seatsFree} free` : '—'}</TD>
-                  <TD>{formatRelative(ride.createdAt)}</TD>
-                </tr>
-              ))}
-            </TBody>
-          </Table>
-        )}
-        <CardBody className="border-t border-slate-100 text-xs text-slate-500">
-          Snapshot taken {formatRelative(state.snapshotAt)}.
-        </CardBody>
-      </Card>
-    </div>
+function PinCard({ pin, onClose }: { pin: Pin; onClose: () => void }) {
+  return (
+    <section aria-label={pin.title} className="w-full max-w-90 rounded-2xl bg-white p-4 shadow-float">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-card font-semibold text-ink">{pin.title}</h2>
+        <button type="button" aria-label="Close" onClick={onClose} className="-m-1 rounded-full p-1 text-faint hover:bg-subtle focus-visible:outline-2 focus-visible:outline-focus">
+          <X className="size-5" aria-hidden />
+        </button>
+      </div>
+      {pin.lines.map((line) => (
+        <p key={line} className="mt-0.5 text-note text-muted">
+          {line}
+        </p>
+      ))}
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        {pin.links.map(({ href, label }) => (
+          <TextLink key={href} href={href}>
+            {label}
+          </TextLink>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Legend() {
+  return (
+    <section aria-label="What the map shows" className="rounded-2xl bg-white px-3 py-2.5 shadow-float sm:px-5 sm:py-4">
+      <h2 className="mb-2 text-sm font-semibold text-ink max-sm:sr-only">What the map shows</h2>
+      <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-ink-soft sm:gap-x-6 sm:text-sm">
+        {LEGEND.map(([kind, label]) => (
+          <li key={kind} className="flex items-center gap-1.5 sm:gap-2">
+            <Image src={PIN_PICTURE[kind]} alt="" className="h-5 w-auto sm:h-9" />
+            {label}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

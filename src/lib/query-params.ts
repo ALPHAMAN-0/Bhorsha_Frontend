@@ -2,6 +2,11 @@
 
 export type ParamSource = { get(name: string): string | null };
 
+/** The `searchParams` of a page on the server, read as the browser reads its address. */
+export const fromPage = (params: Record<string, string | string[] | undefined>): ParamSource => ({
+  get: (name) => [params[name]].flat()[0] ?? null,
+});
+
 /** A whole number of at least 1, or undefined. */
 export function positiveInt(value: string | null | undefined): number | undefined {
   if (!value || !/^\d{1,9}$/.test(value.trim())) return undefined;
@@ -19,7 +24,7 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /** Builds "?a=1&b=2" from the entries that are set; "" when none are. */
-export function toSearch(entries: Record<string, string | number | undefined | null>): string {
+export function toSearch(entries: Record<string, string | number | boolean | undefined | null>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(entries)) {
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value));

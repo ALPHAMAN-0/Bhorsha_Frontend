@@ -1,7 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { listDrivers } from '@/features/identity/api';
-import { identityKeys } from '@/features/identity/hooks';
-import type { DriverReview } from '@/features/identity/types';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { VEHICLE_LABEL, type VehicleType } from './types';
 
@@ -65,55 +62,14 @@ export type ReviewInput = { decision: 'APPROVED' | 'REJECTED'; note?: string };
 
 export const documentFileUrl = (id: number) => `/api/v1/driver-documents/${id}/file`;
 
-export const QUEUE_PAGE_SIZE = 20;
-
-const keys = {
-  all: ['driver-documents'] as const,
-  queue: (page: number) => ['driver-documents', 'queue', page] as const,
-  ofDriver: (id: number) => ['driver-documents', 'driver', id] as const,
-};
-
-/** Papers waiting for a decision, oldest first. */
-export function useDocumentQueue(page: number) {
-  return useQuery({
-    queryKey: keys.queue(page),
-    queryFn: () => api.page<DriverDocument>('/driver-documents', { page, limit: QUEUE_PAGE_SIZE }),
-  });
-}
-
-export function useDriverDocuments(driverId: number) {
-  return useQuery({ queryKey: keys.ofDriver(driverId), queryFn: () => api.get<DriverDocuments>(`/drivers/${driverId}/documents`) });
-}
-
 /** Admin: approves or rejects one waiting paper. It cannot be changed afterwards; the driver can upload again. */
 export function useReviewDocument() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...input }: ReviewInput & { id: number }) => api.patch<DriverDocument>(`/driver-documents/${id}`, input),
     // Also after a refusal: someone else may have decided it.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['driver-documents'] }),
   });
-}
-
-/**
- * The API has no GET /drivers/:id, so this looks through the list: first the drivers waiting for a
- * decision (the usual case), then all of them.
- */
-export async function findDriver(id: number): Promise<DriverReview | null> {
-  for (const verification of ['PENDING', undefined] as const) {
-    for (let page = 1; ; page++) {
-      const { items, meta } = await listDrivers({ page, limit: 50, verification });
-      const found = items.find((driver) => driver.userId === id);
-      if (found) return found;
-      if (items.length === 0 || page * meta.limit >= meta.total) break;
-    }
-  }
-  return null;
-}
-
-export function useDriver(id: number) {
-  // Under identityKeys.drivers, so a decision on the driver loads it again.
-  return useQuery({ queryKey: [...identityKeys.drivers, 'one', id], queryFn: () => findDriver(id) });
 }
 
 export interface PaperCopies extends RequiredPaper {

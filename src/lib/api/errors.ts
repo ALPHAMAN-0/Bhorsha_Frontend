@@ -11,6 +11,12 @@ export interface ErrorEnvelope {
   meta: { requestId?: string };
 }
 
+/**
+ * The code of a call that the host of the API refused, because the API sleeps. The call has not
+ * reached the API, so it can be sent again (wake.ts).
+ */
+export const SERVER_STARTING = 'SERVER_STARTING';
+
 /** A refused or failed API call, with the backend's own code and message. */
 export class ApiError extends Error {
   constructor(

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './client';
+import { forgetToken, rememberToken } from './keep-alive';
+import { untilAwake } from './wake';
 
 const fetchMock = vi.fn<typeof fetch>();
 const keyOf = (call: number) => (fetchMock.mock.calls[call][1]?.headers as Record<string, string>)['Idempotency-Key'];
@@ -40,6 +42,41 @@ describe('api client', () => {
     await api.post('/rides', { c: 1 });
     expect(keyOf(1)).toBe(keyOf(0));
     expect(keyOf(2)).toBe(keyOf(0));
+  });
+
+  it('repeats a read that met a sleeping API, but tells the user at once about any other action', async () => {
+    const asleep = () =>
+      Response.json({ success: false, error: { code: 'SERVER_STARTING', message: 'Starting', details: null }, meta: {} }, { status: 503 });
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValueOnce(asleep()).mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(ok([7]));
+    const rides = api.get('/rides/my');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await rides).toEqual([7]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/rides/my', '/api/awake', '/api/v1/rides/my']);
+
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValueOnce(asleep());
+    await expect(api.post('/sos', { lat: 23.8 })).rejects.toMatchObject({ code: 'SERVER_STARTING' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('sends an SOS also when the API only seems to be starting and the login must be renewed first', async () => {
+    vi.useFakeTimers();
+    rememberToken(-60);
+    // A slow line: the answer about the API takes 10 seconds.
+    fetchMock.mockImplementation(async (url) => {
+      if (url === '/api/awake') return new Promise((done) => setTimeout(done, 10_000, new Response(null, { status: 204 })));
+      return url === '/api/session/refresh' ? Response.json({ expiresInSeconds: 900 }) : ok({ id: 1 });
+    });
+    const question = untilAwake();
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(await api.post('/sos', { lat: 23.8 })).toEqual({ id: 1 });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/awake', '/api/session/refresh', '/api/v1/sos']);
+    await vi.advanceTimersByTimeAsync(6_000);
+    await question;
+    forgetToken();
+    vi.useRealTimers();
   });
 
   it('uses a new key after a clear refusal', async () => {

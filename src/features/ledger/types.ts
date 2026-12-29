@@ -8,6 +8,11 @@ export type PaymentPurpose = (typeof PAYMENT_PURPOSES)[number];
 
 export type RefundStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED';
 
+/** The largest lengths in RefundPaymentDto and ResolveRefundDto. */
+export const REFUND_REASON_MAX = 300;
+export const PORTAL_NOTE_MAX = 200;
+export const REFUND_ID_MAX = 100;
+
 export interface Refund {
   id: number;
   paymentId: number;

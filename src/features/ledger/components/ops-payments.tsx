@@ -1,76 +1,92 @@
 'use client';
 
-import Link from 'next/link';
-import { Card, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { Pagination, Table, TBody, TD, TH, THead } from '@/components/ui/table';
-import { FilterBar, FilterSelect, ListState } from '@/features/ops/list';
+import { TextLink } from '@/components/ui/text-link';
+import { FilterChips, FilterSelect, ListState, Toolbar } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
+import { UserRef } from '@/features/ops/user-ref';
+import { useReadPage } from '@/lib/api/use-read';
 import { formatDateTime, formatTk } from '@/lib/format';
 import { parsePaymentFilters, paymentFiltersToSearch } from '../filters';
-import { usePayments } from '../hooks';
-import { PAYMENT_PURPOSES, PAYMENT_STATUSES, type PaymentPurpose } from '../types';
-import { PaymentStatusBadge } from './payment-status-badge';
+import { paymentsRead } from '../reads';
+import { PAYMENT_STATUSES, type PaymentPurpose } from '../types';
+import { PAYMENT_STATUS, PaymentStatusBadge } from './payment-status-badge';
 
 export const PURPOSE: Record<PaymentPurpose, string> = { RIDE_FARE: 'Ride fare', DRIVER_DUES: 'Driver dues' };
+
+const PURPOSE_CHIPS = [
+  { value: 'RIDE_FARE', label: 'Ride fares' },
+  { value: 'DRIVER_DUES', label: 'Driver dues' },
+] as const;
 
 /** Every bKash payment, newest first. Cash fares have no payment. */
 export function OpsPayments() {
   const [filters, change] = useUrlFilters(parsePaymentFilters, paymentFiltersToSearch);
-  const payments = usePayments(filters);
+  const payments = useReadPage(paymentsRead(filters));
   return (
-    <Card>
-      <CardHeader title="All payments" description="Cash fares are not listed: they never pass through bKash." />
-      <FilterBar>
-        <FilterSelect label="Status" any="Any status" value={filters.status} options={PAYMENT_STATUSES} onChange={(status) => change({ status })} />
-        <FilterSelect label="Paid for" any="Anything" value={filters.purpose} options={PAYMENT_PURPOSES} names={PURPOSE} onChange={(purpose) => change({ purpose })} />
-      </FilterBar>
-      <ListState
-        query={payments}
-        what="the payments"
-        isEmpty={(page) => page.items.length === 0}
-        empty={<EmptyState title="No payments match" description="Try another status." />}
-      >
-        {(page) => (
-          <>
-            <Table>
-              <THead>
-                <tr>
-                  <TH>Payment</TH>
-                  <TH>Status</TH>
-                  <TH className="text-right">Amount</TH>
-                  <TH className="text-right">Refunded</TH>
-                  <TH>Paid for</TH>
-                  <TH>Payer</TH>
-                  <TH>bKash id</TH>
-                  <TH>Started</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {page.items.map((payment) => (
-                  <tr key={payment.id} className="hover:bg-slate-50">
-                    <TD>
-                      <Link href={`/ops/payments/${payment.id}`} className="font-medium text-teal-800 underline underline-offset-2">
-                        #{payment.id}
-                      </Link>
-                    </TD>
-                    <TD>
-                      <PaymentStatusBadge status={payment.status} />
-                    </TD>
-                    <TD className="text-right tabular-nums">{formatTk(payment.amountTk)}</TD>
-                    <TD className="text-right tabular-nums">{payment.refundedTk > 0 ? formatTk(payment.refundedTk) : '—'}</TD>
-                    <TD>{PURPOSE[payment.purpose]}</TD>
-                    <TD>#{payment.payerUserId}</TD>
-                    <TD className="font-mono text-xs">{payment.providerTrxId ?? '—'}</TD>
-                    <TD className="whitespace-nowrap">{formatDateTime(payment.createdAt)}</TD>
+    <section>
+      <Toolbar>
+        <FilterChips label="Paid for" all="All" value={filters.purpose} options={PURPOSE_CHIPS} onChange={(purpose) => change({ purpose })} />
+        <FilterSelect label="Status" any="Any status" value={filters.status} options={PAYMENT_STATUSES} names={PAYMENT_STATUS} onChange={(status) => change({ status })} />
+      </Toolbar>
+      <Card>
+        <ListState
+          query={payments}
+          what="the payments"
+          isEmpty={({ items }) => items.length === 0}
+          empty={<EmptyState title="No payments match" description="A cash fare is not listed: it never passes through bKash." />}
+        >
+          {({ items, meta }) => (
+            <>
+              <Table>
+                <THead>
+                  <tr>
+                    <TH>Payment</TH>
+                    <TH>Paid by</TH>
+                    <TH>Amount</TH>
+                    <TH>Paid back</TH>
+                    <TH>Started</TH>
+                    <TH>Status</TH>
+                    <TH>
+                      <span className="sr-only">Open</span>
+                    </TH>
                   </tr>
-                ))}
-              </TBody>
-            </Table>
-            <Pagination {...page.meta} onPage={(next) => change({ page: next })} />
-          </>
-        )}
-      </ListState>
-    </Card>
+                </THead>
+                <TBody>
+                  {items.map((payment) => (
+                    <tr key={payment.id}>
+                      <TD>
+                        <span className="block text-sm font-semibold">{PURPOSE[payment.purpose]}</span>
+                        <span className="block text-muted">
+                          #{payment.id}
+                          {payment.providerTrxId && `, bKash ${payment.providerTrxId}`}
+                        </span>
+                      </TD>
+                      <TD>
+                        <UserRef id={payment.payerUserId} />
+                      </TD>
+                      <TD className="font-semibold">{formatTk(payment.amountTk)}</TD>
+                      <TD>{payment.refundedTk > 0 ? formatTk(payment.refundedTk) : '—'}</TD>
+                      <TD>{formatDateTime(payment.createdAt)}</TD>
+                      <TD>
+                        <PaymentStatusBadge status={payment.status} />
+                      </TD>
+                      <TD className="text-right">
+                        <TextLink href={`/ops/payments/${payment.id}`} aria-label={`Open payment ${payment.id}`}>
+                          Open
+                        </TextLink>
+                      </TD>
+                    </tr>
+                  ))}
+                </TBody>
+              </Table>
+              <Pagination {...meta} what="payments" onPage={(page) => change({ page })} />
+            </>
+          )}
+        </ListState>
+      </Card>
+    </section>
   );
 }

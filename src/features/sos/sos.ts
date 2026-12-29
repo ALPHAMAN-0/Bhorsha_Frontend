@@ -1,4 +1,3 @@
-import type { Tone } from '@/components/ui/badge';
 import { VEHICLE_LABEL, type VehicleType } from '@/features/fleet/types';
 import { formatRelative, humanize } from '@/lib/format';
 import type { LatLng } from '@/lib/geo';
@@ -25,15 +24,6 @@ export function pollMs(items: Sos[], live: boolean, now: number): number {
 /** "2 minutes ago", never "in 10 seconds" when the officer's clock is behind. */
 export const ago = (iso: string, now: number): string => formatRelative(iso, Math.max(now, Date.parse(iso)));
 
-/** For the ops home: how many asked for help in the last 24 hours, and who was the last. */
-export function dayText({ items, meta }: { items: Sos[]; meta: { total: number } }, now: number): string {
-  const count = items.filter(({ sent_at }) => now - Date.parse(sent_at) < 24 * 60 * 60_000).length;
-  if (count === 0) return 'Nobody asked for help in the last 24 hours.';
-  // The list is only the newest page.
-  const atLeast = count === items.length && meta.total > count ? 'At least ' : '';
-  return `${atLeast}${count} in the last 24 hours. Newest: ${items[0].person.full_name}, ${ago(items[0].sent_at, now)}.`;
-}
-
 /** Which car to look for: "Car DHAKA METRO-GA 11-2345, driver Karim Uddin". */
 export function rideText({ ride, person }: Pick<Sos, 'ride' | 'person'>): string {
   if (!ride) return 'Not on a ride';
@@ -50,18 +40,20 @@ export function placeText(position: Sos['position'], now: number): string {
 /** Google Maps, because it opens as an app on a phone and can give directions. */
 export const mapUrl = ({ lat, lng }: LatLng): string => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
+export type DeliveryTone = 'green' | 'amber' | 'red' | 'gray';
+
 /** Whether the email to the safety inbox and the text message to the emergency contact went out. */
-export function deliveries({ email_status, sms_status, sms_to }: Pick<Sos, 'email_status' | 'sms_status' | 'sms_to'>): Array<{ text: string; tone: Tone }> {
+export function deliveries({ email_status, sms_status, sms_to }: Pick<Sos, 'email_status' | 'sms_status' | 'sms_to'>): Array<{ text: string; tone: DeliveryTone }> {
   const sms = sms_to ? `SMS to ${sms_to}` : 'SMS';
   return [
-    { PENDING: { text: 'Email on its way', tone: 'amber' }, SENT: { text: 'Email sent', tone: 'green' }, FAILED: { text: 'Email failed', tone: 'red' } }[email_status],
+    { PENDING: { text: 'Email on its way', tone: 'amber' as const }, SENT: { text: 'Email sent', tone: 'green' as const }, FAILED: { text: 'Email failed', tone: 'red' as const } }[email_status],
     {
-      PENDING: { text: `${sms} on its way`, tone: 'amber' },
-      SENT: { text: `${sms} sent`, tone: 'green' },
-      FAILED: { text: `${sms} failed`, tone: 'red' },
-      NO_CONTACT: { text: 'No emergency contact to text', tone: 'gray' },
+      PENDING: { text: `${sms} on its way`, tone: 'amber' as const },
+      SENT: { text: `${sms} sent`, tone: 'green' as const },
+      FAILED: { text: `${sms} failed`, tone: 'red' as const },
+      NO_CONTACT: { text: 'No emergency contact to text', tone: 'gray' as const },
     }[sms_status],
-  ] as Array<{ text: string; tone: Tone }>;
+  ];
 }
 
 const seenKey = (officerId: number) => `bhorsha.sos.seen.${officerId}`;

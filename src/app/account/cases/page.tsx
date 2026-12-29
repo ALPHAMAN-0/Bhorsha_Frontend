@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Report a problem' };
 export default function MyCasesPage() {
   return (
     <>
-      <PageHeader title="Report a problem" description="A person at Bhorsha reads every report. You can add photos after you send it." />
+      <PageHeader title="Report a problem" description="A person at Bhorsha Ride reads every report. You can add photos after you send it." />
       {/* The form reads ?ride= from the address. */}
       <Suspense fallback={<PageSkeleton />}>
         <MyCases />

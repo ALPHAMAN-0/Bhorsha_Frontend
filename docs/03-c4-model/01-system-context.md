@@ -49,7 +49,7 @@ flowchart TB
 | Google Maps Platform | External system | Maps JavaScript API, Places API (New), Routes API | Map, place search and driving routes, with a public browser key. Used only when a key is set. |
 | Public map services | External system | OpenStreetMap, CARTO, Esri, Photon, Nominatim, OSRM | Map tiles, place search, place names and roads. Free servers that other people run. |
 | bKash | External system | Web page | Takes the payment. The Bhorsha API talks to bKash about the money. |
-| Driver App | External system | React web app | Rides, offers and vehicles of a driver. In the Bhorsha_Backend repository. |
+| Driver App | External system | Next.js web app, static files | Rides, offers and vehicles of a driver. It is in `driver-app/` of this repository, calls the Bhorsha API by itself and is deployed alone. Bhorsha_Backend has an older copy ([R-37](../02-arc42/11-risks-and-technical-debt.md)). |
 
 ## Relationships
 
@@ -58,8 +58,10 @@ flowchart TB
 | Visitor, Rider, Driver, Support Officer, Admin | Bhorsha Frontend | Open pages and use the app | HTTPS |
 | Bhorsha Frontend | Bhorsha API | Logs in, forwards every call with the token from the cookie, and gets live changes | REST/JSON, address in `BACKEND_URL`; Socket.IO, address in `NEXT_PUBLIC_API_ORIGIN` |
 | Bhorsha Frontend | Google Maps Platform | The browser loads the map, place search and routes | JavaScript API over HTTPS, key from `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` |
-| Bhorsha Frontend | Public map services | The browser loads tiles, searches places and asks for roads. With a Google key it still asks Nominatim for the name of the pickup, and the zone maps still use OpenStreetMap. | HTTPS |
+| Bhorsha Frontend | Public map services | The browser loads tiles, searches places and asks for roads. With a Google key it still asks Nominatim for the name of the pickup, and the maps of the ops console always use OpenStreetMap. | HTTPS |
 | Bhorsha Frontend | bKash | The browser opens the payment page. bKash sends the payer back to `/payments/return`. | HTTPS |
 | Bhorsha Frontend | Driver App | A button on `/driver` | HTTPS, address in `NEXT_PUBLIC_DRIVER_APP_URL` |
 
-**Evidence:** `src/app/`, `src/lib/env.ts`, `src/features/realtime/config.ts`, `src/features/geo/config.ts`, `src/features/trips/geocoding.ts`, `src/features/trips/components/dhaka-map.tsx`, `src/features/zones/components/zone-map.tsx`, `src/features/ledger/`, `src/components/layout/nav-config.ts`, `README.md`
+`support-app/` in this repository is a second app with the pages of a Support Officer. This web app has these pages too and does not talk to it, so it is not drawn.
+
+**Evidence:** `src/app/`, `driver-app/`, `support-app/`, `src/lib/env.ts`, `src/features/realtime/config.ts`, `src/features/geo/config.ts`, `src/features/trips/geocoding.ts`, `src/features/trips/components/dhaka-map.tsx`, `src/features/zones/components/zone-map.tsx`, `src/features/ledger/`, `src/components/layout/nav-config.ts`, `README.md`

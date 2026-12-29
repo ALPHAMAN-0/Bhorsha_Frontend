@@ -12,7 +12,7 @@ Bhorsha_Frontend is the Next.js 16 web app of the Bhorsha ride-hailing platform 
 | 4 | ADR (MADR) | Why each significant technical decision was made | [04-adr](04-adr/README.md) |
 | 5 | RTM | Requirement, design, code and test, and the gaps | [05-rtm](05-rtm/README.md) |
 
-The folder `parts/` describes the work of one branch at a time, and links to the pillars for the details. It has one page so far: [the `siam` part](parts/siam-branch.md).
+The folder `parts/` has three pages. [The `siam` part](parts/siam-branch.md) describes the work of one branch, and links to the pillars for the details. The other two came out of it and are for everybody: [how each page is made and how fast it is](parts/rendering-and-speed.md), and [every address of the API with its page, action and role](parts/api-table.md).
 
 ## Where to start
 
@@ -22,7 +22,10 @@ The folder `parts/` describes the work of one branch at a time, and links to the
 | About to change the code | [Docs as Code guide](01-docs-as-code/README.md) and [ADR index](04-adr/README.md) |
 | Reviewing or testing | [Traceability matrix](05-rtm/README.md) |
 | Running or deploying it | [arc42 §7 Deployment view](02-arc42/07-deployment-view.md) |
-| Working on the shared design, the sign-up or the Admin pages, or using the shared components | [The `siam` part](parts/siam-branch.md) |
+| Building a page or a form with the shared components | [The `siam` part](parts/siam-branch.md#the-shared-design), with [an example of a form](parts/siam-branch.md#a-form) |
+| Working on the sign-up or the Admin pages | [The `siam` part](parts/siam-branch.md#how-each-page-works-today) |
+| Choosing how a page is made (static, on the server or in the browser), or measuring it | [Rendering and speed](parts/rendering-and-speed.md) |
+| Looking for an address of the API, or for what it does not have | [API table](parts/api-table.md) |
 
 ## Other documentation
 
@@ -36,6 +39,8 @@ These files are the project's own. They are not part of this docs set, and they 
 
 | Generated | Commit | Scope |
 |-----------|--------|-------|
+| 2026-12-29 | `bb49a00` | Two changes only. The web app waits for a sleeping API: ADR-0016, a flow (arc42 §6.13), NFR-25 and QS-20. And a merge into `main` puts the web app online (arc42 §7, C4, NFR-24). |
+| 2026-12-29 | `30178c4` | The finished work of the branch `siam`. Rewrote the page of this part. Added the pages about rendering and speed and about the API, ADR-0014, ADR-0015, the hosting with its deployment after a merge (arc42 §7, C4), a flow (arc42 §6.12), FR-61, FR-62, NFR-23, NFR-24, QS-19 and R-39 to R-41. Closed R-14 and R-24. The rider, support and driver parts were not checked again. |
 | 2026-12-28 | `401b192` | The shared design of the v2 file: colours, fonts, components, the ops menu and the frame of the login pages. Updated the page of the `siam` part, R-35, FR-18, FR-60 and NFR-07. |
 | 2026-12-28 | `a1275ec` | The work of the branch `siam` only: shared design, sign-up, profile, ops menu, dashboard, live map, Admin pages, payments, dispatch and hosting. Added the page of this part, three flows (arc42 §6.9 to §6.11), the hosting table, FR-60, NFR-22 and R-35 to R-38. Corrected FR-45 and FR-54. |
 | 2026-12-24 | `2551d0c` | Whole repository, after the rider app, the account pages, the ops console, renewed logins, live updates, maps without a Google key, the installable app, tests and CI. Added ADR-0008 to ADR-0013, 46 requirements and risks R-18 to R-34. Closed 13 risks. |

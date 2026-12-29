@@ -17,12 +17,14 @@ function initials(name: string): string {
     .join('');
 }
 
+export const UserMenuSkeleton = ({ dark = false }: { dark?: boolean }) => <Skeleton className={cn('h-10 w-32', dark && 'opacity-20')} />;
+
 /** Who is logged in, the way to their account, and the way out. `dark`: on the menu of the ops console. */
 export function UserMenu({ dark = false }: { dark?: boolean }) {
   const { data: user, isPending } = useSession();
   const logout = useLogout();
 
-  if (isPending) return <Skeleton className={cn('h-10 w-32', dark && 'opacity-20')} />;
+  if (isPending) return <UserMenuSkeleton dark={dark} />;
   if (!user) return <ButtonLink href="/login" size="sm">Log in</ButtonLink>;
 
   const LogOutIcon = logout.isPending ? LoaderCircle : LogOut;

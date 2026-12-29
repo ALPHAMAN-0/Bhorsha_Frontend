@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { sendToLogin } from '@/lib/api/client';
 import { ApiError, type ErrorEnvelope } from '@/lib/api/errors';
 import { sessionFetch } from '@/lib/api/keep-alive';
+import { whenAwake } from '@/lib/api/wake';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 
@@ -36,7 +37,7 @@ async function saveFile(url: string, fileName: string): Promise<void> {
  * out or the API refuses; this renews the login first and shows the refusal next to the button.
  */
 export function DownloadButton({ url, fileName, children = 'Download' }: { url: string; fileName: string; children?: ReactNode }) {
-  const save = useMutation({ mutationFn: () => saveFile(url, fileName) });
+  const save = useMutation({ mutationFn: () => whenAwake(() => saveFile(url, fileName)) });
   return (
     <div className="space-y-2">
       <Button variant="secondary" size="sm" loading={save.isPending} onClick={() => save.mutate()}>

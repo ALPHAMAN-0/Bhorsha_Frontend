@@ -7,17 +7,19 @@
 ![TanStack Query 5](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-The web app of **Bhorsha (ভরসা)**, a fair ride-hailing and ride-sharing platform for Dhaka (bike, car and CNG, with shared seats and a fare that is locked at booking and capped at the legal ceiling). One Next.js 16 app serves riders, the ops console for Support Officers and Admins, and the drivers' earnings. Drivers do their rides in the separate [driver app](https://github.com/ALPHAMAN-0/Bhorsha_Backend/tree/main/driver-app). This app holds no business logic. Every rule lives in the NestJS API, and this app only shows it.
+The web app of **Bhorsha Ride (ভরসা রাইড)**, a fair ride-hailing and ride-sharing platform for Dhaka (bike, car and CNG, with shared seats and a fare that is locked at booking and capped at the legal ceiling). One Next.js 16 app serves riders, the ops console for Support Officers and Admins, and the drivers' earnings. Drivers do their rides in the separate [driver app](driver-app/README.md). This app holds no business logic. Every rule lives in the NestJS API, and this app only shows it.
+
+**Online:** [bhorsha-frontend.vercel.app](https://bhorsha-frontend.vercel.app) and, for drivers, [bhorsha-driver-app.vercel.app](https://bhorsha-driver-app.vercel.app). The API sleeps on its free plan. After a break the web app says that the server is starting, and goes on by itself after about a minute. **Documentation:** [docs](docs/README.md).
 
 This repository is one of three:
 
 | Repository | What it is |
 |---|---|
-| **Bhorsha_Frontend** (this repo) | Next.js web app for riders and the ops console, and the driver app in [driver-app](driver-app/README.md) |
+| **Bhorsha_Frontend** (this repo) | Next.js web app for riders and the ops console, the driver app in [driver-app](driver-app/README.md) and the support app in [support-app](support-app/README.md) |
 | [Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend) | NestJS 12 REST API (`/api/v1`) and its live sockets. Its README holds the full Architecture v3.1 document |
 | [Backend_DB_Bhorsha](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha) | Source of the `siam001/bhorsha-db` Docker image: PostgreSQL 16 with 13 tables, the business rules and demo data |
 
-> **Status:** the rider app, the account pages and the ops console work against the API on `main` of Bhorsha_Backend. Not built: push notifications. Text messages (sign-up codes, the SOS link) stay in the API's log until the API has an SMS gateway. Not tried yet: the Google map with a real key (without one the app uses OpenStreetMap). The site is not hosted yet; see [Hosting](#hosting).
+> **Status:** the rider app, the account pages and the ops console work against the API on `main` of Bhorsha_Backend, and they are [online](#hosting). Not built: push notifications. Text messages (sign-up codes, the SOS link) stay in the API's log until the API has an SMS gateway. No email leaves the online API either, because it has no key for an email service. Not tried yet: the Google map with a real key (without one the app uses OpenStreetMap).
 
 ## Team
 
@@ -25,10 +27,23 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 
 | Name | Role | Branch | Pages and code in this repo |
 |---|---|---|---|
-| Siam Hossain ([@ALPHAMAN-0](https://github.com/ALPHAMAN-0)) | Admin | `siam` | `/login`, `/register`, `/reset-password`, `/account`; `/ops`; `src/features/identity/`, `src/lib/auth/`, `src/proxy.ts` |
+| Siam Hossain ([@ALPHAMAN-0](https://github.com/ALPHAMAN-0)) | Admin | `siam` | `/`, `/login`, `/register`, `/reset-password`, `/account`; in the ops console the dashboard, the live map, users, drivers, fare rules, floods, zones, payments and dispatch; the shared design and forms; Docker, hosting and CI. Details: [the `siam` part](docs/parts/siam-branch.md) |
 | Sumaiya Akter Roshni ([@sumaiya-akter-roshni](https://github.com/sumaiya-akter-roshni)) | Driver | `roshni` | The driver app, in [driver-app](driver-app/README.md); `src/features/fleet/` |
 | Numman ([@Numman07](https://github.com/Numman07)) | Rider | `numman` | `/rider`, `/rider/share`, `/rider/rides`, `/ops/rides`; `src/features/trips/`, `src/features/safety/` |
 | Anyka | Support | `anyka` | |
+
+## Contributors
+
+Everyone who wrote code in this repository. The [contributors graph](https://github.com/ALPHAMAN-0/Bhorsha_Frontend/graphs/contributors) shows who did how much, and when.
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/ALPHAMAN-0"><img src="https://github.com/ALPHAMAN-0.png?size=160" width="80" height="80" alt=""><br>Siam Hossain</a></td>
+    <td align="center"><a href="https://github.com/sumaiya-akter-roshni"><img src="https://github.com/sumaiya-akter-roshni.png?size=160" width="80" height="80" alt=""><br>Sumaiya Akter Roshni</a></td>
+    <td align="center"><a href="https://github.com/MahbubaNasrin-54976"><img src="https://github.com/MahbubaNasrin-54976.png?size=160" width="80" height="80" alt=""><br>Mahbuba Nasrin</a></td>
+    <td align="center"><a href="https://github.com/Numman07"><img src="https://github.com/Numman07.png?size=160" width="80" height="80" alt=""><br>Numman</a></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -52,15 +67,15 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 
 | Page | What it does |
 |---|---|
-| `/ops` | What needs attention now |
-| `/ops/live` | Drivers and rides as they move. The first paint is `GET /ops/live`, then the `/ops` socket moves the markers. An event whose ride version is not newer than the one held is dropped, and a reconnect reloads the snapshot. Without a Google Maps key the page shows tables |
+| `/ops` | What needs attention now: SOS alerts, the numbers of the day, the cases that wait and, for an Admin, the drivers who wait for a decision |
+| `/ops/live` | Drivers, waiting riders, deep water and SOS alerts on a map of Dhaka (Leaflet with OpenStreetMap, no key needed). The first paint is `GET /ops/live`, then the `/ops` socket moves the pins. An event whose ride version is not newer than the one held is dropped, and a reconnect reloads the snapshot |
 | `/ops/sos` | Every SOS with the phone number to call, the driver and the plate of that moment. A new SOS also shows on every other ops page |
 | `/ops/cases` | The case queue: filters, "Assign to me", evidence, the request log of the case, status changes, and issuing a strike from an upheld case |
 | `/ops/dispatch` | Which drivers were offered a ride, round by round, and why it did or did not work out |
 | `/ops/strikes`, `/ops/appeals` | Strikes, and deciding appeals. The API does not let anyone decide an appeal against their own strike |
 | `/ops/rides` | All rides, with filters |
 | `/ops/payments` | Payments, refunds and the daily check against bKash |
-| `/ops/zones` | Areas some vehicles may not enter |
+| `/ops/floods`, `/ops/zones` | Reports of deep water, and the areas that some vehicles may not enter |
 | `/ops/audit-logs` | Who changed what |
 | `/ops/users`, `/ops/drivers`, `/ops/fare-rules` | Admin only: users, staff accounts and suspensions, driver checks with their documents, and prices |
 
@@ -70,6 +85,8 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 - **Backend-for-frontend gateway.** `/api/v1/*` on this app forwards to `/api/v1/*` on NestJS and adds the `Authorization: Bearer` header from the cookie. The token never reaches page code. A call that changes something must come from this app's own pages (`src/lib/security/same-origin.ts`).
 - **Role-based areas.** `src/proxy.ts` (Next.js 16's replacement for middleware) sends each role to its home (`/rider`, `/driver`, `/ops`) and keeps them out of the other areas. The API still checks the role on every call.
 - **Typed API client** (`src/lib/api/client.ts`) that unwraps the API's `{ success, data, meta }` envelope and turns error envelopes into an `ApiError`. Booking, joining, accepting and paying carry an idempotency key, so a repeated tap cannot do it twice.
+- **First data with the page.** Every page has a static frame that is there at once. For the profile and most ops pages the server reads the first data and streams it into the frame. Which page works how, and what it gained: [Rendering and speed](docs/parts/rendering-and-speed.md).
+- **One way to check a form** (`src/lib/forms/`): the rules of the API in Zod Mini, each problem beside its field, also when the API refuses it.
 - **UI kit** in `src/components/ui/`: buttons, cards, badges, alerts, dialog, form fields, table with pagination, file preview, spinners and empty states.
 
 ## Tech Stack
@@ -79,8 +96,9 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 | Framework | Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19 |
 | Language | TypeScript 5, path alias `@/*` → `src/*` |
 | Data fetching | TanStack Query 5 (15 s stale time; no retry on 4xx), Socket.IO client for what is live |
+| Forms | Zod Mini, loaded when a form is used |
 | Styling | Tailwind CSS 4 through `@tailwindcss/turbopack`, Plus Jakarta Sans and Hind Siliguri fonts, `lucide-react` icons |
-| Maps | Leaflet with OpenStreetMap; `@vis.gl/react-google-maps` when a Google Maps browser key is set |
+| Maps | Leaflet with OpenStreetMap; for riders `@vis.gl/react-google-maps` when a Google Maps browser key is set |
 | Tests | Vitest and Testing Library |
 | Lint | ESLint 9 with `eslint-config-next` (core web vitals and TypeScript rules) |
 | Package manager | pnpm |
@@ -93,6 +111,7 @@ flowchart LR
 
     subgraph nextServer["Bhorsha_Frontend: Next.js server, port 3001"]
         proxy["src/proxy.ts<br/>role check on page routes"]
+        pages["app/**/page.tsx<br/>static frame, then the first data"]
         session["app/api/session<br/>log in, renew, log out, who am I"]
         gateway["app/api/v1/[...path]<br/>forwards to the API"]
         ticket["app/api/realtime/ticket<br/>one-time socket ticket"]
@@ -107,6 +126,8 @@ flowchart LR
     maps{{"Map servers<br/>OpenStreetMap or Google"}}
 
     browser -->|"page request"| proxy
+    proxy -->|"allowed"| pages
+    pages -->|"first data, with the token from cookie"| api
     browser -->|"phone and password"| session
     browser -->|"fetch /api/v1/..."| gateway
     browser -->|"before each connection"| ticket
@@ -151,13 +172,14 @@ sequenceDiagram
 
 ## How It Works
 
-1. **Visiting a page.** `src/proxy.ts` runs for `/`, `/login`, `/register`, `/rider/*`, `/driver/*`, `/ops/*` and `/account/*`. A signed-in user on the landing or login page goes to their role's home (`HOME_BY_ROLE` in `src/lib/auth/roles.ts`). A visitor on a protected page goes to `/login?next=...`.
+1. **Visiting a page.** `src/proxy.ts` runs for `/`, `/login/*`, `/register/*`, `/rider/*`, `/driver/*`, `/ops/*` and `/account/*`. A signed-in user on the landing or login page goes to their role's home (`HOME_BY_ROLE` in `src/lib/auth/roles.ts`). A visitor on a protected page goes to `/login?next=...`, or to `/login/staff?next=...` for the ops console.
 2. **Staying logged in.** `startSession()` in `src/lib/auth/session.ts` writes the cookies. `src/lib/api/keep-alive.ts` renews the access token half a minute before it runs out, and once more when a call gets a 401. A refresh token works once and the API ends the login when one is used twice, so only one tab renews at a time (a Web Lock).
 3. **Calling the API.** Feature modules call `api.get/post/patch/...` from `src/lib/api/client.ts` with the same paths that Swagger shows (for example `api.post('/sos', ...)`). The client adds `/api/v1`, and the gateway adds the token and forwards the request.
 4. **Errors.** The backend answers `{ success: false, error: { code, message, details }, meta: { requestId } }`. The client turns that into an `ApiError` with the status, code, field errors and request ID, and `ErrorAlert` shows it, with a short reference (the first 8 characters of the request ID) that support can look up in the request log. A 401 sends the user back to the login page.
-5. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, and `OpsShell` in the dark sidebar of the ops console.
-6. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
-7. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own.
+5. **A sleeping API.** On its free plan the API sleeps after 15 minutes. `src/lib/api/wake.ts` then asks `/api/awake` until it answers, `ServerStarting` says so at the bottom of the page, and reads and logins are sent again. Other writes do not wait: when they are refused, the user reads why ([ADR-0016](docs/04-adr/0016-the-browser-waits-for-a-sleeping-api.md)).
+6. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, and `OpsShell` in the dark sidebar of the ops console.
+7. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
+8. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own. The maps of the ops console always use Leaflet with OpenStreetMap.
 
 ## Project Structure
 
@@ -169,8 +191,10 @@ Bhorsha_Frontend/
 │   │   ├── layout.tsx              root layout, fonts, TanStack Query provider
 │   │   ├── manifest.ts             makes the app installable
 │   │   ├── page.tsx                public landing page
-│   │   ├── login/ register/ reset-password/
+│   │   ├── error.tsx not-found.tsx global-error.tsx   when something is wrong (each area has its own error.tsx)
+│   │   ├── login/ register/ reset-password/           also login/staff and register/driver
 │   │   ├── api/session/            log in / renew / who am I / log out (httpOnly cookies)
+│   │   ├── api/awake/              wakes the API up and says when it answers
 │   │   ├── api/v1/[...path]/       gateway to the NestJS API
 │   │   ├── api/realtime/ticket/    one-time ticket for the live socket
 │   │   ├── rider/                  book, share, my rides, payments
@@ -187,17 +211,21 @@ Bhorsha_Frontend/
 │   │   ├── trips/ safety/ flood/   the rider's ride, sharing, chat; SOS; floods and zones
 │   │   ├── ledger/                 payments, earnings, refunds, reconciliation
 │   │   ├── realtime/               the live socket and the ops live map
-│   │   ├── cases/ dispatch/ fleet/ users/ …  the ops console's subjects
+│   │   ├── dashboard/ cases/ dispatch/ fleet/ users/ …  the ops console's subjects
 │   │   ├── ops/                    list, filter and dialog parts the ops pages share
-│   │   └── geo/                    Google Maps components and config
+│   │   └── geo/                    Google Maps components, and the map tiles of the ops console
 │   └── lib/
-│       ├── api/                    client, errors, idempotency keys, keep-alive, the call to NestJS
+│       ├── api/                    client, errors, idempotency keys, keep-alive, the call to NestJS, reads on the server
 │       ├── auth/                   cookies, roles, session, token claims
+│       ├── forms/                  one hook for all forms, and the fields that they share
 │       ├── security/               same-origin check for calls that change something
 │       └── env.ts, format.ts, phone.ts, geo.ts …
+├── driver-app/                     the driver app, with its own package.json and README
+├── support-app/                    the support app, with its own package.json and README
+├── docs/                           architecture, decisions, requirements, and one page per part
 ├── public/                         app icons, sw.js and offline.html
 ├── doc/                            Google Maps API setup notes and screenshots
-├── .github/workflows/ci.yml        types, lint, tests and build on every push
+├── .github/workflows/ci.yml        types, lint, tests and build on every push; deploys main
 ├── .env.example                    every setting, with placeholders
 └── package.json                    scripts (pnpm)
 ```
@@ -208,7 +236,7 @@ Bhorsha_Frontend/
 
 - Node.js LTS (Next.js 16 needs 20.9 or newer) and pnpm
 - The Bhorsha API running locally. Follow [Bhorsha_Backend → Getting Started](https://github.com/ALPHAMAN-0/Bhorsha_Backend#20-getting-started): it starts the `siam001/bhorsha-db` database from [Backend_DB_Bhorsha](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha) with Docker, then the API with `pnpm start:dev` on port 3000.
-- Optional: a Google Maps browser key. Without it the maps use OpenStreetMap, and the ops live map shows tables
+- Optional: a Google Maps browser key for the riders' maps. Without it they use OpenStreetMap
 
 ### Install and run
 
@@ -220,6 +248,8 @@ cp .env.example .env          # Windows: copy .env.example .env
 pnpm dev                      # http://localhost:3001
 ```
 
+**Or start everything at once.** With only Docker, one command in the folder `bhorsha/` of Bhorsha_Backend starts the database, the API, this app and a mailbox for tests: `docker compose --profile app up -d --build`. More in [its README](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/bhorsha/README.md).
+
 ### Environment variables
 
 Copy `.env.example` and set the port your API uses. The two API addresses must match it.
@@ -228,7 +258,7 @@ Copy `.env.example` and set the port your API uses. The two API addresses must m
 |---|---|
 | `BACKEND_URL` | Base URL of the NestJS API, without `/api/v1`. Read on the server only (`src/lib/env.ts`). `.env.example` and the code default to `http://localhost:3002`, but the API listens on `PORT=3000` by default, so set this to the port your API uses |
 | `NEXT_PUBLIC_API_ORIGIN` | The API's public origin, without `/api/v1` and without a trailing slash, for the live connection (the browser connects to it directly with a ticket). Defaults to `http://localhost:3002` in development; required in a production build. The API's `CORS_ORIGINS` must include this app's origin |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional Google Maps browser key. Restrict it to `http://localhost:3001/*` and to Maps JavaScript API, Places API (New) and Routes API |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional Google Maps browser key for the riders' maps. Restrict it to `http://localhost:3001/*` and to Maps JavaScript API, Places API (New) and Routes API |
 | `NEXT_PUBLIC_GOOGLE_MAP_ID` | Map ID for the map pins; `DEMO_MAP_ID` works while developing |
 | `NEXT_PUBLIC_DRIVER_APP_URL` | Where the driver app is hosted, for the button on `/driver`. Empty: the page only explains |
 | `NEXT_PUBLIC_DEMO_ACCOUNTS` | `true` shows the seed accounts as one-tap logins in a production build. Only for a demo site: one of them is an admin |
@@ -249,11 +279,20 @@ Restart `pnpm dev` after changing `.env`. `NEXT_PUBLIC_` values are built into t
 
 ### Logging in
 
-Use the demo accounts that come with the database image. Every password is `Bhorsha@123`, and you log in with the phone number: for example `+8801711000003` (rider), `+8801911000005` (driver) or `+8801700000001` (admin). The full list is in [Backend_DB_Bhorsha → Demo accounts](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha#10-demo-accounts-and-demo-story). In development the login page offers the rider and the admin as one-tap logins. Sign-up and password codes are not texted locally: the API writes them to its log.
+Use the demo accounts that come with the database image. Every password is `Bhorsha@123`, and you log in with the phone number: for example `+8801711000003` (rider), `+8801911000005` (driver) or `+8801700000001` (admin). The full list is in [Backend_DB_Bhorsha → Demo accounts](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha#10-demo-accounts-and-demo-story). Riders and drivers log in on `/login`, Support Officers and Admins on `/login/staff`. In development `/login` offers the rider as a one-tap login, and `/login/staff` the Admin and the Support Officer. Sign-up and password codes are not texted: the API writes them to its log.
 
 ## Hosting
 
-The app needs a host that runs a Next.js server (for example Vercel), because the login cookies and the gateway live on the server.
+| Part | Where | Address |
+|---|---|---|
+| Web app | Vercel | [bhorsha-frontend.vercel.app](https://bhorsha-frontend.vercel.app) |
+| Driver app | Vercel | [bhorsha-driver-app.vercel.app](https://bhorsha-driver-app.vercel.app) |
+| API | Render | [bhorsha-api.onrender.com/api/docs](https://bhorsha-api.onrender.com/api/docs) |
+| Database | Neon (PostgreSQL) | only the API reaches it |
+
+**After a merge into `main`** the workflow checks everything again. Only when all checks are green does it deploy the web app to Vercel. Render does the same for the API. No key is stored on GitHub: Vercel trusts this workflow on `main` ([how](docs/02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
+
+To host it somewhere else, use a host that runs a Next.js server, because the login cookies and the gateway live on the server.
 
 1. Host the API first ([Bhorsha_Backend: DEPLOY.md](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/bhorsha/doc/DEPLOY.md)).
 2. Here, set `BACKEND_URL` and `NEXT_PUBLIC_API_ORIGIN` to the API's https address before the build.
@@ -269,7 +308,8 @@ The app needs a host that runs a Next.js server (for example Vercel), because th
 | Driver | `/driver`, `/driver/earnings` | Done. Rides, offers and vehicles are in the driver app |
 | Ops console | `/ops` and the pages listed above | Done |
 | Account | `/account`, `/account/cases`, `/account/strikes` | Done |
-| Later | Push notifications, hosting | To do |
+| Hosting | Web app, driver app, API and database | Done, on free plans |
+| Later | Push notifications, an SMS gateway and a key for emails in the API | To do |
 
 ## Author
 

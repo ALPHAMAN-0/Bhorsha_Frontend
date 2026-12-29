@@ -1,5 +1,6 @@
 import 'client-only';
-import { ApiError } from './errors';
+import { ApiError, SERVER_STARTING } from './errors';
+import { apiStart } from './wake';
 
 /**
  * Keeps the login alive. The access token lasts 15 minutes and sits in an httpOnly cookie;
@@ -73,12 +74,16 @@ async function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
 /**
  * Gets a new access token. `seen` is what the caller knew (readUntil) when it decided to ask: when
  * it has changed by the time the lock is free, another call already renewed. False when the login
- * is over; throws when the server cannot be reached, which says nothing about the login.
+ * is over; throws when the server cannot be reached, which says nothing about the login. `urgent`:
+ * a user has pressed something.
  */
-async function renew(seen: number | null): Promise<boolean> {
+async function renew(seen: number | null, urgent: boolean): Promise<boolean> {
   return oneAtATime(async () => {
     const now = readUntil();
     if (now !== seen && now !== null && now > Date.now()) return true;
+    // The API seems to be asleep, so all calls wait together (wake.ts). That is a guess on a slow line,
+    // and no reason to refuse an SOS: what a user has pressed is always tried.
+    if (apiStart.isStarting() && !urgent) throw new ApiError(503, SERVER_STARTING, 'The server is starting. Please try again in a minute.');
     let response: Response;
     try {
       response = await fetch('/api/session/refresh', {
@@ -111,24 +116,24 @@ async function renew(seen: number | null): Promise<boolean> {
 }
 
 /** Renews the login first when it is about to run out. Does nothing for a visitor. */
-export async function keepAlive(): Promise<void> {
+export async function keepAlive(urgent = false): Promise<void> {
   const until = readUntil();
-  if (until !== null && until - Date.now() < MARGIN_MS) await renew(until);
+  if (until !== null && until - Date.now() < MARGIN_MS) await renew(until, urgent);
 }
 
 /**
  * fetch for this app's own API routes, with the login kept alive around it. A 401 all the same
  * (an ended session, or a device clock that is off) gets one renewal and one more try.
  */
-export async function sessionFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  await keepAlive();
+export async function sessionFetch(url: string, init: RequestInit = {}, urgent = false): Promise<Response> {
+  await keepAlive(urgent);
   const seen = readUntil();
   const response = await fetch(url, init);
   if (response.status !== 401) return response;
-  return (await renew(seen)) ? fetch(url, init) : response;
+  return (await renew(seen, urgent)) ? fetch(url, init) : response;
 }
 
 /** One renewal for a page that finds nobody logged in, in case only the short token is gone. */
 export function tryRenew(): Promise<boolean> {
-  return renew(readUntil());
+  return renew(readUntil(), false);
 }

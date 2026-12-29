@@ -36,7 +36,7 @@ function RatePersonForm({
   if (rated || rateMutation.isSuccess) {
     return (
       <Alert tone="success" title={`Rated ${label} (${score} ★)`}>
-        Your rating has been saved privately to Bhorsha.
+        Your rating has been saved privately to Bhorsha Ride.
       </Alert>
     );
   }
@@ -229,7 +229,7 @@ export function TripReceiptCard({
           <div>
             <h3 className="text-sm font-semibold text-slate-900">How was your ride?</h3>
             <p className="text-xs text-slate-500">
-              Ratings are private to Bhorsha and help keep riders and drivers accountable.
+              Ratings are private to Bhorsha Ride and help keep riders and drivers accountable.
             </p>
           </div>
 
