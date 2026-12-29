@@ -31,10 +31,10 @@ function BarChart({ months, field, format }: { months: MonthBucket[]; field: 'ri
     <div className="flex h-48 items-end gap-3" role="img" aria-label={months.map((month) => `${month.label}: ${format(month[field])}`).join(', ')}>
       {months.map((month) => (
         <div key={month.key} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-          <span className="text-xs font-bold text-[#14532d]">{format(month[field])}</span>
+          <span className="text-xs font-bold text-[#0B7266]">{format(month[field])}</span>
           <div className="flex h-32 w-full items-end rounded-t-2xl bg-[#eef8f1]">
             <div
-              className={cn('w-full rounded-t-2xl transition-all', field === 'rides' ? 'bg-[#14532d]' : 'bg-emerald-500')}
+              className={cn('w-full rounded-t-2xl transition-all', field === 'rides' ? 'bg-[#0B7266]' : 'bg-emerald-500')}
               style={{ height: `${Math.max(month[field] > 0 ? 8 : 0, (month[field] / max) * 100)}%` }}
             />
           </div>
@@ -90,13 +90,13 @@ export function RiderDashboard() {
             ].map(({ label, value, icon: Icon }) => (
               <Card key={label}>
                 <CardBody className="flex items-center gap-4">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]"><Icon className="size-6" aria-hidden /></span>
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]"><Icon className="size-6" aria-hidden /></span>
                   <div><p className="text-sm text-slate-500">{label}</p><p className="text-2xl font-bold">{value}</p></div>
                 </CardBody>
               </Card>
             ))}
           </div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-[#dcf2e3] px-3.5 py-2 text-sm font-semibold text-[#14532d]">
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#dcf2e3] px-3.5 py-2 text-sm font-semibold text-[#0B7266]">
             <Users className="size-4" aria-hidden /> {stats.sharedRides} shared ride{stats.sharedRides === 1 ? '' : 's'}
           </p>
           <div className="grid gap-5 xl:grid-cols-2">
