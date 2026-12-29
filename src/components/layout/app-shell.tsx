@@ -15,9 +15,9 @@ export function AppShell({ area, actions, children }: { area: Area; actions?: Re
   if (area === 'ops') {
     return (
       <div className="flex min-h-dvh bg-[#f7f8f5]">
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-[#07332f] px-4 py-6 text-white lg:flex">
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-[#0B7266] px-4 py-6 text-white lg:flex">
           <Link href="/ops" className="flex items-center gap-3 px-2" aria-label="Bhorsha ops home">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-xl leading-none font-bold text-[#07332f]" aria-hidden>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-xl leading-none font-bold text-[#0B7266]" aria-hidden>
               ভ
             </span>
             <span className="leading-tight">
