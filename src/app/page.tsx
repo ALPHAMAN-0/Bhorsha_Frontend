@@ -1,5 +1,5 @@
 import { KeyRound, Scale, ShieldCheck, Siren, Users } from 'lucide-react';
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import welcomeMap from '@/assets/welcome-map.png';
 import { Logo } from '@/components/layout/logo';
@@ -33,6 +33,20 @@ const PROMISES = [
   },
 ];
 
+/**
+ * The largest thing on the screen, so it is loaded first, in a size that fits. This is what next/image
+ * writes into the page, without its 8 kB of code: nothing here changes in the browser.
+ */
+const { props: map } = getImageProps({
+  src: welcomeMap,
+  alt: 'A map of Dhaka with a ride on its way from Banani Lake to Gulshan 2',
+  fill: true,
+  sizes: '(min-width: 1024px) 55vw, 100vw',
+  loading: 'eager',
+  fetchPriority: 'high',
+  className: 'object-cover',
+});
+
 const FOOT_LINK = 'rounded-md font-semibold text-brand hover:text-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /**
@@ -45,8 +59,8 @@ export default function WelcomePage() {
       <main>
         <section className="flex min-h-svh flex-col lg:grid lg:min-h-[min(100svh,56rem)] lg:grid-cols-[5fr_6fr]">
           <div className="relative min-h-56 flex-1 lg:order-last">
-            {/* The largest thing on the screen: loaded first, in a size that fits. */}
-            <Image src={welcomeMap} alt="A map of Dhaka with a ride on its way from Banani Lake to Gulshan 2" fill preload sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- the props are those of next/image */}
+            <img {...map} />
           </div>
 
           <div className="relative -mt-6 flex flex-col rounded-t-3xl bg-white px-6 pt-8 pb-10 shadow-sheet lg:mt-0 lg:justify-center lg:rounded-none lg:px-16 lg:shadow-none">

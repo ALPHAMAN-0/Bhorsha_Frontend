@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { Logo } from '@/components/layout/logo';
-import { ButtonLink } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/button-class';
 
 export const metadata: Metadata = { title: 'Page not found' };
 
 /**
- * For an address that does not exist. Next.js sends this file with every page, so it holds only
- * text and a link. "/" sends people who are logged in to their own start page.
+ * For an address that does not exist. Next.js sends this page along with every other one, so it needs no
+ * code in the browser. "/" sends people who are logged in to their own start page.
  */
 export default function NotFound() {
   return (
@@ -14,9 +14,10 @@ export default function NotFound() {
       <Logo />
       <h1 className="mt-8 text-2xl font-bold text-ink">This page does not exist</h1>
       <p className="mt-2 mb-6 text-body text-muted">The address may have a typing mistake, or the page was removed.</p>
-      <ButtonLink href="/" prefetch={false}>
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the code of <Link> would come with every page a second time */}
+      <a href="/" className={buttonClass()}>
         Go to the start page
-      </ButtonLink>
+      </a>
     </main>
   );
 }
