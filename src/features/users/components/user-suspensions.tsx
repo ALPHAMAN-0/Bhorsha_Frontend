@@ -11,17 +11,17 @@ import { ListState } from '@/features/ops/list';
 import { formatDateTime } from '@/lib/format';
 import { useUserSuspensions } from '../suspensions';
 
-/** The suspensions three strikes led to. One set by hand on the account has no row here. */
+/** The pauses (the API says suspensions) that three strikes led to. One set by hand on the account has no row here. */
 export function UserSuspensions({ userId }: { userId: number }) {
   const [page, setPage] = useState(1);
   const suspensions = useUserSuspensions(userId, page);
   return (
     <Card>
-      <CardHeader title={`Suspensions of user #${userId}`} description="Three strikes that count start one. It ends after 7 days, or when a strike behind it goes." />
-      <ListState query={suspensions} what="the suspensions" isEmpty={({ items }) => items.length === 0} empty={<EmptyState title="Never suspended for strikes" />}>
+      <CardHeader title="Pauses for strikes" description="Three strikes that count start one. It ends after 7 days, or when a strike behind it goes." />
+      <ListState query={suspensions} what="the pauses" isEmpty={({ items }) => items.length === 0} empty={<EmptyState title="Never paused for strikes" />}>
         {({ items, meta }) => (
           <>
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-line">
               {items.map((item) => (
                 <Row key={item.id} item={item} />
               ))}
@@ -38,11 +38,11 @@ function Row({ item }: { item: Suspension }) {
   const early = endedEarly(item);
   return (
     <li className="space-y-1 px-5 py-3 text-sm">
-      <p className="flex flex-wrap items-center gap-2 text-slate-900">
+      <p className="flex flex-wrap items-center gap-2 text-ink">
         {formatDateTime(item.startsAt)} to {formatDateTime(item.liftedAt ?? item.endsAt)}
         {item.active ? <Badge tone="amber">Running</Badge> : early ? <Badge tone="green">Ended early</Badge> : <Badge>Over</Badge>}
       </p>
-      <p className="text-xs text-slate-500">
+      <p className="text-note text-muted">
         For strikes {item.strikeIds.map((id) => `#${id}`).join(', ')}
         {early && `. Ended early: ${early}`}
       </p>
