@@ -19,8 +19,17 @@ export function NavLinks({ area, layout, pathname }: { area: Area; layout: Layou
   return (
     <nav aria-label="Main">
       <ul className={cn('flex gap-1', layout === 'column' ? 'flex-col' : 'overflow-x-auto')}>
-        {items.map(({ href, label, icon: Icon }) => (
+        {items.map(({ href, label, icon: Icon, inert }) => (
           <li key={href} className="shrink-0">
+            {inert ? (
+              <span
+                aria-disabled="true"
+                className="flex h-11 items-center gap-2.5 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap text-slate-600"
+              >
+                <Icon className="size-4.5 shrink-0" aria-hidden />
+                {label}
+              </span>
+            ) : (
             <Link
               href={href}
               aria-current={href === current ? 'page' : undefined}
@@ -38,6 +47,7 @@ export function NavLinks({ area, layout, pathname }: { area: Area; layout: Layou
               <Icon className="size-4.5 shrink-0" aria-hidden />
               {label}
             </Link>
+            )}
           </li>
         ))}
       </ul>
