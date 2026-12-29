@@ -59,7 +59,7 @@ flowchart TB
 | Page Guard | `src/proxy.ts` | Runs before `/`, `/login`, `/register`, `/rider`, `/driver`, `/ops` and `/account`. Redirects by role. It does not check the signature of the token. |
 | Login Routes | `src/app/api/session/route.ts`, `src/app/api/session/refresh/route.ts` | `GET` returns the user, `POST` logs in, `DELETE` logs out. `POST /api/session/refresh` renews the login. |
 | Ticket Route | `src/app/api/realtime/ticket/route.ts` | Gives the page a ticket for 60 seconds, and nothing else |
-| Awake Route | `src/app/api/awake/route.ts` | 204 when the API answers, 503 when it is not awake after 30 seconds ([§6.13](../02-arc42/06-runtime-view.md#613-open-a-page-while-the-api-sleeps)) |
+| Awake Route | `src/app/api/awake/route.ts` | 204 when the API answers, 503 when it is not awake after 30 seconds, 502 when it is down ([§6.13](../02-arc42/06-runtime-view.md#613-open-a-page-while-the-api-sleeps)) |
 | API Gateway | `src/app/api/v1/[...path]/route.ts` | Handles GET, POST, PUT, PATCH and DELETE. Blocks the login paths. Refreshes the user cookie after users edit their own profile. |
 | Same-Origin Check | `src/lib/security/same-origin.ts` | 403 for a write from another site |
 | Auth Library | `src/lib/auth/cookies.ts`, `src/lib/auth/session.ts`, `src/lib/auth/token.ts`, `src/lib/auth/roles.ts` | Names and options of the cookies, claims of the token, home page and area of each role |
@@ -108,6 +108,7 @@ flowchart TB
     client -->|"Waits for a sleeping API using"| wake
     account -->|"Waits with a login using"| wake
     wake -->|"Asks whether the API is awake using<br/>[HTTPS]"| server
+    wake -->|"Calls once without data, to wake it up, using<br/>[HTTPS]"| api
     live -->|"Gets tickets through"| keepalive
     keepalive -->|"Calls the app's own routes using<br/>[JSON/HTTPS]"| server
     live -->|"Listens using<br/>[Socket.IO]"| api
@@ -127,7 +128,7 @@ The Layout Shell and UI Kit has no arrows, because every page uses it.
 
 | Element | Source path | Responsibility |
 |---------|-------------|-----------------|
-| Layout Shell and UI Kit | `src/components/layout/`, `src/components/ui/` | `AppShell`, `OpsShell`, `AuthFrame`, `AreaNav`, `UserMenu`, `PageHeader`, `PageError`, `ServerStarting`, `Logo`, and the shared buttons, cards, alerts, dialog, fields, table and previews |
+| Layout Shell and UI Kit | `src/components/layout/`, `src/components/ui/` | `AppShell`, `OpsShell`, `AuthFrame`, `AreaNav`, `UserMenu`, `PageHeader`, `PageError`, `Logo`, and the shared buttons, cards, alerts, dialog, fields, table and previews |
 | Rider Pages | `src/features/trips/`, `src/features/safety/`, `src/features/flood/` | Quote and booking, the ride as it happens, shared rides, chat, receipt, history, SOS button, deep water reports |
 | Login and Account Pages | `src/features/identity/`, `src/features/account/` | Login, sign-up, password reset, profile, emergency contact, own reports, strikes and appeals |
 | Payment Pages | `src/features/ledger/` | bKash payments, the return page, ride credit, earnings, dues, refunds and nightly checks |
@@ -138,6 +139,6 @@ The Layout Shell and UI Kit has no arrows, because every page uses it.
 | Leaflet Map Components | `src/features/trips/components/dhaka-map.tsx`, `src/features/trips/geocoding.ts`, `src/features/zones/components/zone-map.tsx`, `src/features/realtime/components/live-map.tsx`, `src/features/geo/open-street-map.ts`, `src/lib/geo.ts` | For riders without a Google key: map, road, place search with Photon and the name of a pin from Nominatim. For officers: the zone maps and the live map. Also the list of 24 known places and the device position. |
 | API Client | `src/lib/api/client.ts`, `src/lib/api/errors.ts`, `src/lib/api/idempotency.ts`, `src/lib/api/use-read.ts`, `src/lib/api/server-data.tsx` | Fetch wrapper with `cache: 'no-store'`, `ApiError`, idempotency keys, and the way to the login page when a login has ended. It takes over the data that came with the page. |
 | Login Renewal | `src/lib/api/keep-alive.ts` | Renews 30 seconds before the end and once after a 401, behind a Web Lock |
-| Wake-up | `src/lib/api/wake.ts` | One question to the Awake Route for all calls that wait, and the state that the page shows ([ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md)) |
+| Wake-up | `src/lib/api/wake.ts`, `src/components/layout/server-starting.tsx` | One question to the Awake Route for all calls that wait, one call to the API from the visitor's own address, and the line that says that the server is starting ([ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md)) |
 
 **Evidence:** `src/proxy.ts`, `src/app/api/`, `src/lib/`, `src/features/`, `src/components/`

@@ -49,9 +49,10 @@ This section describes the concepts that cut across the app: sessions, roles in 
 The API sleeps after 15 minutes without a call and needs about a minute to wake up. The flow is in [section 6.13](06-runtime-view.md#613-open-a-page-while-the-api-sleeps), and the decision in [ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md).
 
 - `whenAwake` (`src/lib/api/wake.ts`) makes a call. When the API sleeps, it waits and makes the call again. `api.get`, `api.page` and `api.cursor` do this by themselves, so a page that only reads needs nothing more.
-- Around a write, use `whenAwake` only when the user may wait for it. The login, the sign-up, the codes by SMS and the new password do. An SOS, a booking or a payment does not: it fails at once, and the user decides.
+- Around a write, use `whenAwake` only when the user may wait for it. The login, the sign-up, the codes by SMS and the new password do. An SOS, a booking or a payment does not: it is tried at once, and when the host refuses it, the user reads that and decides.
 - `ServerStarting` (`src/components/layout/server-starting.tsx`) says at the bottom of every page that the server is starting. It is not at the top, because the SOS button of a rider is there.
 - The renewal of a login first asks whether the API is awake. The host keeps every call and hands them all over later, and a refresh token that arrives twice ends the login.
+- An API that is down is not called starting. `/api/awake` tells the two apart (`notAwake` in `src/lib/api/backend.ts`).
 
 ## Validation
 
@@ -153,7 +154,7 @@ The API sleeps after 15 minutes without a call and needs about a minute to wake 
 ## Testing
 
 - Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
-- On 2026-12-29 there were 55 test files with 355 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- On 2026-12-29 there were 56 test files with 361 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
 - CI runs types, lint, tests and the build on every push and pull request. The job that deploys `main` needs all of them (`.github/workflows/ci.yml`).
 - There are no end-to-end browser tests in the repository, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 

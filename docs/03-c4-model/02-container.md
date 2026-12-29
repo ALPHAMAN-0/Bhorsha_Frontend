@@ -58,7 +58,7 @@ The five kinds of people are one box here, because they all use the same browser
 | Service Worker | Next.js Server | Loads the page | HTTPS on the same origin |
 | Browser App | Next.js Server | Posts the login to `/api/session`, renews it, gets a ticket from `/api/realtime/ticket`, and calls `/api/v1/*` | HTTPS on the same origin |
 | Next.js Server | Bhorsha API | Logs in, renews and logs out, reads the first data of a page, and forwards each `/api/v1` call. It adds the Bearer token from the cookie. | REST/JSON over HTTP, fixed host from `BACKEND_URL` |
-| Browser App | Bhorsha API | Opens the namespace `/rider` or `/ops` with a ticket | Socket.IO, host from `NEXT_PUBLIC_API_ORIGIN` |
+| Browser App | Bhorsha API | Opens the namespace `/rider` or `/ops` with a ticket. While the API sleeps, also one call without data that wakes it up. | Socket.IO and HTTPS, host from `NEXT_PUBLIC_API_ORIGIN` |
 | Browser App | Google Maps Platform | Loads the map script once, runs place search, and asks for routes when a point changes | JavaScript API over HTTPS, public browser key |
 | Browser App | Public map services | Loads tiles, searches places, names points and asks for roads | HTTPS |
 | Browser App | bKash | Opens the payment page whose address the API gave | HTTPS |
