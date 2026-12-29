@@ -1,9 +1,14 @@
-.git
-.next
-node_modules
-.env
-.env.*
-!.env.example
-coverage
-*.log
-BUILD-REPORT.md
+# Only what the Dockerfile copies goes to the build. Everything else stays out, above all .env.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!next.config.ts
+!tsconfig.json
+!public
+!src
+**/__tests__
+**/*.test.ts
+**/*.test.tsx
+**/.env*
+**/.DS_Store
