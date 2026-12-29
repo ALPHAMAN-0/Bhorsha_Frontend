@@ -11,7 +11,7 @@ import { Field, Textarea } from '@/components/ui/field';
 import { PageHeader } from '@/components/layout/page-header';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { useAppeals, useDecideAppeal } from '@/features/cases/hooks';
-import { appealBlock, strikeState } from '@/features/cases/strikes';
+import { appealBlock } from '@/features/cases/strikes';
 import type { AppealWithStrike } from '@/features/cases/types';
 import { useSession } from '@/features/identity/hooks';
 import { appealDecisionSchema } from '@/features/cases/validation';
@@ -74,7 +74,7 @@ export function AppealDetail({ id, previewData }: { id: number; previewData?: Ap
         back={{ href: previewData ? '/preview/strikes' : '/ops/appeals', label: 'Strikes and appeals' }}
         title={`Appeal from ${appellantName}`}
         description={`Strike ${appeal.strike_id}, given by ${issuerName} on ${formatDay(appeal.strike.issued_at)}`}
-        actions={<Badge tone={hoursLeft <= 24 ? 'amber' : 'green'}>• {hoursLeft}h left</Badge>}
+        actions={appeal.status === 'PENDING' && <Badge tone={hoursLeft <= 24 ? 'amber' : 'green'}>• {hoursLeft}h left</Badge>}
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="rounded-2xl"><CardBody className="p-4 sm:p-5">
@@ -82,12 +82,12 @@ export function AppealDetail({ id, previewData }: { id: number; previewData?: Ap
           <p className="mt-2 min-h-12 text-[13px] leading-5 text-slate-700">{previewData?.strikeExplanation ?? appeal.strike.reason}</p>
           <dl className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-xs">
             <Fact label="Officer" value={issuerName} />
-            <Fact label="Linked case" value={<Link href={`${previewData ? '/preview' : '/ops'}/cases/${appeal.strike.case_id}`} className="font-medium text-slate-900 hover:text-teal-800">Case {appeal.strike.case_id}</Link>} />
+            <Fact label="Linked case" value={previewData ? `Case ${appeal.strike.case_id}` : <Link href={`/ops/cases/${appeal.strike.case_id}`} className="font-medium text-slate-900 hover:text-teal-800">Case {appeal.strike.case_id}</Link>} />
             <Fact label="Ends by itself on" value={formatDay(appeal.strike.expires_at)} />
           </dl>
         </CardBody></Card>
         <Card className="rounded-2xl"><CardBody className="p-4 sm:p-5">
-          <h2 className="text-sm font-medium text-slate-900">What {appellantName.split(' ')[0]} says</h2>
+          <h2 className="text-sm font-medium text-slate-900">What {previewData ? appellantName.split(' ')[0] : appellantName} says</h2>
           <p className="mt-2 min-h-12 text-[13px] leading-5 text-slate-700">{appeal.statement}</p>
           <dl className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-xs">
             <Fact label="Sent" value={previewData?.sentLabel ?? formatDay(appeal.created_at)} />
@@ -96,14 +96,15 @@ export function AppealDetail({ id, previewData }: { id: number; previewData?: Ap
         </CardBody></Card>
       </div>
 
-      <section className="mt-5">
+      {/* The API sends no rides with an appeal, so only the preview has them. */}
+      {previewData && <section className="mt-5">
         <h2 className="mb-2 text-sm font-medium text-slate-900">The four rides</h2>
         <Card className="overflow-hidden rounded-2xl">
-          {previewData?.rides.length ? <div className="overflow-x-auto"><Table><THead><tr><TH>Ride</TH><TH>Pickup</TH><TH>Driver stopped</TH><TH>Cancelled after</TH><TH>Driver waited</TH><TH><span className="sr-only">Action</span></TH></tr></THead><TBody>
-            {previewData.rides.map((ride) => <tr key={ride.ride}><TD>Ride {ride.ride}</TD><TD>{ride.pickup}</TD><TD>{ride.driverStopped}</TD><TD>{ride.cancelledAfter}</TD><TD>{ride.driverWaited}</TD><TD><Link href={previewData ? '/preview/cases/3' : `/ops/cases/${appeal.strike.case_id}`} className="font-medium text-teal-700 hover:underline">View</Link></TD></tr>)}
-          </TBody></Table></div> : <div className="px-4 py-5 text-xs text-slate-500">Ride-by-ride pickup evidence is not included in the current appeal response.</div>}
+          <div className="overflow-x-auto"><Table><THead><tr><TH>Ride</TH><TH>Pickup</TH><TH>Driver stopped</TH><TH>Cancelled after</TH><TH>Driver waited</TH></tr></THead><TBody>
+            {previewData.rides.map((ride) => <tr key={ride.ride}><TD>Ride {ride.ride}</TD><TD>{ride.pickup}</TD><TD>{ride.driverStopped}</TD><TD>{ride.cancelledAfter}</TD><TD>{ride.driverWaited}</TD></tr>)}
+          </TBody></Table></div>
         </Card>
-      </section>
+      </section>}
 
       <Card className="mt-5 rounded-2xl"><CardBody className="p-4 sm:p-5">
         <h2 className="text-sm font-medium text-slate-900">Your decision</h2>
@@ -118,7 +119,8 @@ function LiveDecision({ appeal, meId, sessionPending }: { appeal: AppealWithStri
   const [reason, setReason] = useState(appeal.decision_reason ?? '');
   const [reasonError, setReasonError] = useState('');
   const blocked = appeal.status === 'PENDING' ? appealBlock(appeal, meId) : null;
-  const strikeGone = strikeState(appeal.strike) !== 'ACTIVE';
+  // As the API has it: a strike that has run out can still be removed.
+  const strikeGone = appeal.strike.status !== 'ACTIVE';
   const send = (status: 'ACCEPTED' | 'REJECTED') => {
     const parsed = appealDecisionSchema.safeParse({ decisionReason: reason });
     if (!parsed.success) { setReasonError(parsed.error.issues[0]?.message ?? 'Check the decision reason.'); return; }
@@ -132,7 +134,7 @@ function LiveDecision({ appeal, meId, sessionPending }: { appeal: AppealWithStri
   if (blocked) return <Alert tone="info">{blocked}</Alert>;
 
   return <div className="mt-3 space-y-3">
-    <Field label="Reason, the rider will see this" error={reasonError}><Textarea rows={2} maxLength={4000} value={reason} disabled={decide.isPending} aria-invalid={!!reasonError} onChange={(event) => { setReason(event.target.value); setReasonError(''); }} /></Field>
+    <Field label="Reason, the user will see this" error={reasonError}><Textarea rows={2} maxLength={4000} value={reason} disabled={decide.isPending} aria-invalid={!!reasonError} onChange={(event) => { setReason(event.target.value); setReasonError(''); }} /></Field>
     <ErrorAlert error={decide.error} title="The decision was refused" />
     <div className="flex flex-wrap justify-end gap-2">
       <Button variant="secondary" className="min-w-40 rounded-full" disabled={!reason.trim() || decide.isPending} loading={decide.isPending && decide.variables?.status === 'REJECTED'} onClick={() => send('REJECTED')}>Reject, keep strike</Button>

@@ -19,6 +19,7 @@ describe('proxy', () => {
   it('sends a visitor to the login page and back afterwards', () => {
     expect(visit('/rider/rides?page=2')).toBe('/login?next=%2Frider%2Frides%3Fpage%3D2');
     expect(visit('/')).toBe('shown');
+    expect(visit('/report-problem?ride=13')).toBe('/login?next=%2Freport-problem%3Fride%3D13');
   });
 
   it('sends a visitor of the ops console to the login page of the staff', () => {
@@ -33,6 +34,7 @@ describe('proxy', () => {
   });
 
   it('keeps people in their own area', () => {
+    expect(visit('/report-problem', { bhorsha_token: token('DRIVER', 600) })).toBe('shown');
     expect(visit('/ops', { bhorsha_token: token('RIDER', 600) })).toBe('/rider');
     expect(visit('/ops/users', { bhorsha_token: token('SUPPORT', 600) })).toBe('/ops');
     expect(visit('/login', { bhorsha_token: token('RIDER', 600) })).toBe('/rider');

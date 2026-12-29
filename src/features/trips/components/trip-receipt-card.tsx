@@ -260,7 +260,7 @@ export function TripReceiptCard({
             <span>Overcharge, safety concern or conduct issue? A person reviews every case.</span>
           </div>
           <Link
-            href={`/account/cases?ride=${ride.id}`}
+            href={`/report-problem?ride=${ride.id}`}
             className="font-medium text-teal-800 underline-offset-2 hover:underline"
           >
             Report a problem

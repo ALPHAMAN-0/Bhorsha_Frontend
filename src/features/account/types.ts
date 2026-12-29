@@ -22,6 +22,8 @@ export interface ReportInput {
 
 /** The API's limit for a report and an appeal. */
 export const TEXT_MAX = 4000;
+/** More than this is a slip of the finger: no ride costs so much. */
+export const CLAIM_MAX_TK = 100_000;
 
 export const CASE_TYPE_TEXT: Record<CaseType, string> = {
   OVERCHARGE: 'I was charged too much',

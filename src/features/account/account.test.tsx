@@ -84,29 +84,39 @@ describe('reporting a problem', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/report-problem?ride=48'));
   });
 
-  it('starts from the selected ride and sends the amount only for an overcharge', async () => {
+  it('starts from the selected ride and asks for the amount of an overcharge, which the API needs', async () => {
     reportProblem.mockResolvedValue({ id: 9 });
     show(<ReportProblemForm rideId={48} />);
-    fireEvent.change(await screen.findByLabelText(/Tell us more/), { target: { value: ' Asked for Tk 40 more ' } });
+    fireEvent.change(await screen.findByLabelText(/Tell us more/), { target: { value: ' Asked for more than the fare ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByText('Type a number like 120 or 120.50')).toBeInTheDocument();
+    expect(reportProblem).not.toHaveBeenCalled();
+
+    await screen.findByLabelText(/Who is it about/);
+    fireEvent.change(screen.getByLabelText(/How much too much/), { target: { value: '40' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/account/cases/9'));
     expect(reportProblem.mock.calls[0][0]).toEqual({
       type: 'OVERCHARGE',
-      description: 'Asked for Tk 40 more',
+      description: 'Asked for more than the fare',
       rideId: 48,
       subjectId: 5,
       amountClaimedTk: 40,
     });
   });
 
-  it('drops the claimed amount for a safety report', async () => {
+  it('drops the amount for another kind of problem and points to 999 for safety', async () => {
     reportProblem.mockResolvedValue({ id: 9 });
     show(<ReportProblemForm rideId={48} />);
-    fireEvent.click(await screen.findByRole('radio', { name: 'Unsafe driving' }));
-    fireEvent.change(screen.getByLabelText(/Tell us more/), { target: { value: 'Drove too fast' } });
+    fireEvent.change(await screen.findByLabelText(/How much too much/), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Unsafe driving' }));
+    expect(screen.queryByLabelText(/How much too much/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '999' })).toHaveAttribute('href', 'tel:999');
+    fireEvent.change(await screen.findByLabelText(/Who is it about/), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() => expect(reportProblem).toHaveBeenCalled());
-    expect(reportProblem.mock.calls[0][0]).toEqual({ type: 'SAFETY', description: 'Drove too fast', rideId: 48, subjectId: 5 });
+    // Without a text of their own, the report says what they chose.
+    expect(reportProblem.mock.calls[0][0]).toEqual({ type: 'SAFETY', description: 'Unsafe driving', rideId: 48, subjectId: 4 });
   });
 });
 
