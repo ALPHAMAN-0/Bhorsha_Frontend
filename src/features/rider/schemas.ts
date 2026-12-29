@@ -31,15 +31,15 @@ export const floodReportSchema = z.object({
   road: z.string().trim().min(3, 'Write the road name').max(120, 'Road name is too long'),
   waterLevel: z.enum(['ANKLE_DEEP', 'KNEE_DEEP', 'ROAD_CLOSED']),
   note: z.string().trim().max(500, 'Keep the note within 500 characters').optional(),
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
 });
 export type FloodReportForm = z.infer<typeof floodReportSchema>;
 
 export const emergencyContactSchema = z.object({
   name: z.string().trim().min(2, 'Write the contact name').max(80, 'Name is too long'),
   phone: z.string().trim().regex(PHONE_BD_PATTERN, 'Use a Bangladeshi number like +8801712345678'),
-  relationship: z.string().trim().max(40, 'Keep this within 40 characters').optional(),
+  relation: z.string().trim().max(40, 'Keep this within 40 characters').optional(),
 });
 export type EmergencyContactForm = z.infer<typeof emergencyContactSchema>;
 
