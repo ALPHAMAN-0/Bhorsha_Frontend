@@ -4,6 +4,7 @@ import { Car, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/badge';
 import { Card, CardBody } from '@/components/ui/card';
 import { EmptyState, PageSkeleton } from '@/components/ui/feedback';
@@ -80,8 +81,8 @@ export function OpsRidesView() {
   const [chip, setChip] = useState<Chip>('ALL');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const page = 1;
-  const limit = 50;
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
@@ -111,7 +112,7 @@ export function OpsRidesView() {
         <Input
           aria-label="Search rides"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search by ride, rider or driver"
           className="pl-9"
         />
@@ -150,7 +151,7 @@ export function OpsRidesView() {
             key={value}
             type="button"
             aria-pressed={chip === value}
-onClick={() => setChip(value)}
+onClick={() => { setChip(value); setPage(1); }}
             className={cn(
               'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
               chip === value
@@ -217,7 +218,22 @@ onClick={() => setChip(value)}
                   })}
                 </TBody>
               </Table>
-
+              {(() => {
+                const total = ridesQuery.data?.meta?.total ?? loadedItems.length;
+                const pages = Math.max(1, Math.ceil(total / limit));
+                if (pages <= 1) return null;
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
+                    <Button variant="secondary" disabled={page <= 1 || ridesQuery.isFetching} onClick={() => setPage(page - 1)}>
+                      Previous
+                    </Button>
+                    <span className="text-sm text-slate-600">Page {page} of {pages}</span>
+                    <Button variant="secondary" disabled={page >= pages || ridesQuery.isFetching} onClick={() => setPage(page + 1)}>
+                      Next
+                    </Button>
+                  </div>
+                );
+              })()}
             </>
           )}
         </CardBody>
