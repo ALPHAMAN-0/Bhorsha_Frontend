@@ -33,7 +33,7 @@ const DhakaMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="grid h-full min-h-64 place-items-center bg-[#eef8f1] text-sm font-medium text-[#14532d]">
+      <div className="grid h-full min-h-64 place-items-center bg-[#eef8f1] text-sm font-medium text-[#0B7266]">
         Loading map…
       </div>
     ),
@@ -91,7 +91,7 @@ function ProgressBar({ percent, label }: { percent: number; label: string }) {
       aria-valuenow={percent}
       className="h-2 overflow-hidden rounded-full bg-[#dcf2e3]"
     >
-      <div className="h-full rounded-full bg-[#14532d] transition-all" style={{ width: `${percent}%` }} />
+      <div className="h-full rounded-full bg-[#0B7266] transition-all" style={{ width: `${percent}%` }} />
     </div>
   );
 }
@@ -151,7 +151,7 @@ function DriverRow({ subtitle, showStar = true }: { subtitle: string; showStar?:
     <div className="flex items-center gap-3">
       <span
         aria-hidden
-        className="grid size-14 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-lg font-bold text-[#14532d]"
+        className="grid size-14 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-lg font-bold text-[#0B7266]"
       >
         KH
       </span>
@@ -189,10 +189,10 @@ function FindingDriver({
 
       <ProgressBar percent={60} label="Finding a driver" />
 
-      <p className="text-sm font-medium text-[#14532d]">Asking 6 checked drivers near you</p>
+      <p className="text-sm font-medium text-[#0B7266]">Asking 6 checked drivers near you</p>
 
       <div className="flex items-start gap-3 rounded-[1.25rem] bg-[#eef8f1] p-4">
-        <MapPin className="mt-0.5 size-5 shrink-0 text-[#14532d]" aria-hidden />
+        <MapPin className="mt-0.5 size-5 shrink-0 text-[#0B7266]" aria-hidden />
         <div className="min-w-0">
           <p className="truncate font-bold text-[#10231b]">{destinationLabel(seat)}</p>
           <p className="mt-0.5 text-sm text-slate-600">
@@ -232,7 +232,7 @@ function DriverComing({ ride, seat }: { ride: RideView; seat?: PassengerView }) 
   const pin = seat?.pickup_pin ?? PIN_FALLBACK;
 
   const pillClass =
-    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#14532d] transition hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532d]';
+    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#0B7266] transition hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]';
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-5">
@@ -247,9 +247,9 @@ function DriverComing({ ride, seat }: { ride: RideView; seat?: PassengerView }) 
       </div>
 
       <section aria-label="Your trip PIN" className="rounded-[1.25rem] bg-[#dcf2e3] p-5 text-center">
-        <p className="text-sm font-bold text-[#14532d]">Your trip PIN</p>
+        <p className="text-sm font-bold text-[#0B7266]">Your trip PIN</p>
         <p className="mt-1 font-mono text-5xl font-bold tracking-[0.3em] text-[#10231b]">{pin}</p>
-        <p className="mt-2 text-sm text-[#14532d]">Check the plate before you say it</p>
+        <p className="mt-2 text-sm text-[#0B7266]">Check the plate before you say it</p>
       </section>
 
       <div className="flex items-center justify-between gap-3">
@@ -275,9 +275,9 @@ function DriverComing({ ride, seat }: { ride: RideView; seat?: PassengerView }) 
         <button
           type="button"
           onClick={() => void share()}
-        className="flex w-full items-center gap-3 rounded-[1.25rem] border border-emerald-950/10 bg-white p-4 text-left transition hover:bg-[#eef8f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532d]"
+        className="flex w-full items-center gap-3 rounded-[1.25rem] border border-emerald-950/10 bg-white p-4 text-left transition hover:bg-[#eef8f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]"
       >
-          <Share2 className="size-5 shrink-0 text-[#14532d]" aria-hidden />
+          <Share2 className="size-5 shrink-0 text-[#0B7266]" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block font-bold text-[#10231b]">Share trip</span>
             <span className="block text-sm text-slate-600">Let a trusted contact follow you live</span>
@@ -312,12 +312,12 @@ function OnTrip({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
   const arrivingAt = new Date(now + remainingMin * 60_000);
 
   const pillClass =
-    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#14532d] transition hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532d]';
+    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#0B7266] transition hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]';
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-5">
       <div className="rounded-2xl bg-[#dcf2e3] px-4 py-3">
-        <p className="text-sm font-bold text-[#14532d]">Your trip is being followed</p>
+        <p className="text-sm font-bold text-[#0B7266]">Your trip is being followed</p>
         <p className="text-sm text-slate-600">Salma can see where you are.</p>
       </div>
       <div className="flex items-start justify-between gap-3">
@@ -391,7 +391,7 @@ function Arrived({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
   return (
     <div className="flex flex-1 flex-col justify-between gap-5">
       <div className="text-center">
-        <CheckCircle2 className="mx-auto size-14 text-[#14532d]" aria-hidden />
+        <CheckCircle2 className="mx-auto size-14 text-[#0B7266]" aria-hidden />
         <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#10231b]">You have arrived</h1>
         <p className="mt-1 text-sm text-slate-600">
           {destinationLabel(seat)}
@@ -403,7 +403,7 @@ function Arrived({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
       <section aria-label="Pay the driver" className="rounded-[1.25rem] bg-[#eef8f1] p-5">
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-2.5 font-bold text-[#10231b]">
-            <Banknote className="size-6 text-[#14532d]" aria-hidden /> Pay the driver
+            <Banknote className="size-6 text-[#0B7266]" aria-hidden /> Pay the driver
           </p>
           <p className="text-xl font-bold text-[#10231b]">{formatTk(seat?.fare_bdt)}</p>
         </div>
@@ -455,8 +455,8 @@ function Arrived({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
                 className={cn(
                   'rounded-full px-4 py-2 text-sm font-bold transition disabled:opacity-50',
                   active
-                    ? 'bg-[#14532d] text-white'
-                    : 'bg-[#dcf2e3] text-[#14532d] hover:bg-emerald-200',
+                    ? 'bg-[#0B7266] text-white'
+                    : 'bg-[#dcf2e3] text-[#0B7266] hover:bg-emerald-200',
                 )}
               >
                 {chip}
