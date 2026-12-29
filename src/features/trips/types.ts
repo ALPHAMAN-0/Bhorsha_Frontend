@@ -61,6 +61,7 @@ export interface CreateRideInput {
   distance_km?: number;
   vehicle_type?: VehicleType;
   is_shared?: boolean;
+  women_only?: boolean;
   origin_lat: number;
   origin_lng: number;
   dest_lat: number;
