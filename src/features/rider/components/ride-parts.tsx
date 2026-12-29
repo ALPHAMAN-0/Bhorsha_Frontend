@@ -9,7 +9,7 @@ import { MapsProvider } from '@/features/geo/components/maps-provider';
 import { RideMap } from '@/features/geo/components/ride-map';
 import { GOOGLE_MAPS_API_KEY } from '@/features/geo/config';
 import { DhakaMap, type MapArea } from '@/features/trips/components/dhaka-map';
-import { driverName, type PassengerView, riderName, type RideView } from '@/features/trips/types';
+import { driverName, fareLabel, type PassengerView, riderName, type RideView } from '@/features/trips/types';
 import { cn } from '@/lib/cn';
 import { formatKm, formatTk } from '@/lib/format';
 import type { LatLng } from '@/lib/geo';
@@ -141,7 +141,7 @@ export function TripFacts({ ride, seat }: { ride: RideView; seat: PassengerView 
           { label: 'From', value: originOf(seat) },
           { label: 'To', value: destinationOf(seat) },
           { label: 'Vehicle', value: `${VEHICLE_LABEL[ride.vehicle_type]} · ${formatKm(seat?.distance_km)}` },
-          { label: 'Fare, locked at booking', value: formatTk(seat?.fare_bdt) },
+          { label: fareLabel(ride, seat), value: formatTk(seat?.fare_bdt) },
           { label: 'Legal limit (BRTA)', value: formatTk(seat?.ceiling_bdt) },
         ]}
       />

@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
 import { OSM_OPTIONS, OSM_TILES } from '@/features/geo/open-street-map';
+import { removeMap } from '@/features/geo/remove-map';
 import { cn } from '@/lib/cn';
 import type { LatLng } from '@/lib/geo';
 import type { MapShape } from '../zones';
@@ -37,7 +38,7 @@ export function ZoneMapCanvas({ shapes, onPick }: { shapes: MapShape[]; onPick?:
     leaflet.current = created;
     return () => {
       size.disconnect();
-      created.remove();
+      removeMap(created);
       leaflet.current = null;
     };
   }, []);

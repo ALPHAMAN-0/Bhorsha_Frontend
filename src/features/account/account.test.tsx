@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RideView } from '@/features/trips/types';
+import { showKept } from '@/lib/__tests__/kept-page';
 import type { MyStrike } from './types';
 
 const { push, replace, reportProblem, listMyStrikes, appealStrike, saveEmergencyContact } = vi.hoisted(() => ({
@@ -103,6 +104,24 @@ describe('reporting a problem', () => {
       subjectId: 5,
       amountClaimedTk: 40,
     });
+  });
+
+  it('has an empty form again after a report was sent and the page was left', async () => {
+    reportProblem.mockResolvedValue({ id: 9 });
+    const { leave, comeBack } = showKept(<ReportProblemForm rideId={48} />);
+    fireEvent.change(await screen.findByLabelText(/How much too much/), { target: { value: '40' } });
+    leave();
+    comeBack();
+    // Not sent yet, so nothing is lost.
+    expect(screen.getByLabelText(/How much too much/)).toHaveValue('40');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/account/cases/9'));
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeDisabled();
+    leave();
+    comeBack();
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeEnabled();
+    expect(screen.getByLabelText(/How much too much/)).toHaveValue('');
   });
 
   it('drops the amount for another kind of problem and points to 999 for safety', async () => {

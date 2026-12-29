@@ -1,7 +1,6 @@
 'use client';
 
 import { ArrowRight, Clock3, MapPin, Users } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { StatusBadge } from '@/components/ui/badge';
@@ -13,33 +12,28 @@ import { greeting } from '@/features/dashboard/dashboard';
 import { useNearbyFloods } from '@/features/flood/hooks';
 import { useSession } from '@/features/identity/hooks';
 import { useNow } from '@/features/ops/use-now';
-import { DriverInviteBanner } from '@/features/trips/components/driver-invite-banner';
+import { DriverInvites } from '@/features/trips/components/driver-invites';
 import { LocationPicker } from '@/features/trips/components/location-picker';
-import { useMyJoinRequests, useMyRides } from '@/features/trips/hooks';
+import { useMyRides } from '@/features/trips/hooks';
 import { isBookable, isSamePlace, selectionOf, TRIP_KM } from '@/features/trips/selection';
-import { driverLabel, isRideLiveForRider, mySeat, openInvites, type RideView } from '@/features/trips/types';
+import { DRIVEN_RIDE_STATUSES, driverLabel, isRideLiveForRider, mySeat, type RideView } from '@/features/trips/types';
 import { cn } from '@/lib/cn';
 import { firstName, formatKm, formatRelative, formatShortDay, formatTk } from '@/lib/format';
 import type { LatLng, Place } from '@/lib/geo';
 import { destinationOf, originOf, placeIdeas, rideHeadline } from '../logic';
-import { setTripPlan, useTripPlan } from '../trip-plan';
+import { setTripPlan, useEndPlan, useTripPlan } from '../trip-plan';
 import { PlaceField, PlaceFields } from './place-field';
 
 /** R04 Home: where are you, and where to? A ride that is on comes first: a rider has one at a time. */
 export function RiderHome() {
-  const router = useRouter();
   const now = useNow(60_000);
   const { data: user, isPending } = useSession();
   const rides = useMyRides(1, 10, true);
-  const requests = useMyJoinRequests(Boolean(user));
-  const [dismissed, setDismissed] = useState<number[]>([]);
+  const mine = rides.data?.items ?? [];
+  const live = user && mine.find((ride) => isRideLiveForRider(ride, user.id));
+  useEndPlan(Boolean(live && DRIVEN_RIDE_STATUSES.includes(live.status)));
 
   if (isPending || rides.isPending) return <PageSkeleton />;
-
-  const mine = rides.data?.items ?? [];
-  const live = mine.find((ride) => isRideLiveForRider(ride, user?.id));
-  // Once a driver has accepted the ride, the API refuses every other seat.
-  const invites = !live || live.status === 'REQUESTED' ? openInvites(requests.data, dismissed) : [];
 
   return (
     <div className="space-y-5">
@@ -48,14 +42,8 @@ export function RiderHome() {
         {user && `, ${firstName(user.fullName)}`}
       </h1>
       <ErrorAlert error={rides.error} title="Could not load your rides" />
-      {invites.map((invite) => (
-        <DriverInviteBanner
-          key={invite.id}
-          invite={invite}
-          onAccepted={(rideId) => router.push(rideId ? `/rider/ride/${rideId}` : '/rider/rides')}
-          onDismiss={() => setDismissed((known) => [...known, invite.id])}
-        />
-      ))}
+      {/* Once a driver has accepted the ride, the API refuses every other seat. */}
+      {(!live || live.status === 'REQUESTED') && <DriverInvites />}
       {live ? <LiveRide ride={live} viewerId={user?.id} /> : <PlanTrip rides={mine} viewerId={user?.id} />}
     </div>
   );

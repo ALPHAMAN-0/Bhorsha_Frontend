@@ -309,7 +309,9 @@ export function riderName(seat: Pick<PassengerView, 'rider_id' | 'rider_first_na
 /** Finds the viewer's own seat on a ride (falling back to pickup_pin ownership when id is omitted). */
 export function mySeat(ride: RideView, viewerId?: number): PassengerView | undefined {
   if (viewerId !== undefined) {
-    return ride.passengers.find((p) => p.rider_id === viewerId) ?? ride.passengers.find((p) => p.pickup_pin !== undefined);
+    // Who cancelled and then joined again has two seats. Like in the API, the live one counts, or else the newest.
+    const mine = ride.passengers.filter((p) => p.rider_id === viewerId).sort((a, b) => b.id - a.id);
+    return mine.find((p) => LIVE_SEAT_STATUSES.includes(p.status)) ?? mine[0] ?? ride.passengers.find((p) => p.pickup_pin !== undefined);
   }
   return ride.passengers.find((p) => p.pickup_pin !== undefined) ?? ride.passengers[0];
 }
@@ -322,10 +324,23 @@ export function isRideLiveForRider(ride: RideView, viewerId?: number): boolean {
   return LIVE_SEAT_STATUSES.includes(seat.status);
 }
 
-/** True when the rider's part of the trip has finished and ratings can be submitted. */
+/** True when this rider was driven and is out again. A shared ride can finish without a rider who cancelled or did not come. */
 export function isTripOverForRider(ride: RideView, viewerId?: number): boolean {
   const seat = mySeat(ride, viewerId);
-  return ride.status === 'COMPLETED' || seat?.status === 'DROPPED';
+  return seat ? seat.status === 'DROPPED' : ride.status === 'COMPLETED';
+}
+
+/** The vehicle broke down and nobody took over: the rider got out there. Somebody who got out earlier had arrived. */
+export function isCutShort(ride: RideView, seat: PassengerView | undefined): boolean {
+  if (ride.cancel_reason !== 'HANDOVER_FAILED' || seat?.status !== 'DROPPED') return false;
+  // The API ends the ride and these seats in one step, so both times are the same.
+  return Boolean(seat.dropped_at && ride.cancelled_at && seat.dropped_at >= ride.cancelled_at);
+}
+
+/** A fare never goes up. It goes down when the rider lets others join, and when the trip is cut short. */
+export function fareLabel(ride: RideView, seat: PassengerView | undefined): string {
+  if (isCutShort(ride, seat)) return 'Fare for the part you rode';
+  return ride.is_shared ? 'Your fare, locked' : 'Fare, locked at booking';
 }
 
 /** Remaining whole seconds until an ISO timestamp (clamped at 0). */
@@ -353,3 +368,9 @@ export const CANCEL_TEXT: Record<RideCancelReason, string> = {
   HANDOVER_FAILED: 'The vehicle broke down and no other driver was free. It costs you nothing.',
   JOINED_ANOTHER_RIDE: 'You joined another ride instead.',
 };
+
+/** Why this rider was not driven. The ride itself may have gone on with others. */
+export function endReason(ride: RideView, seat: PassengerView | undefined): string {
+  if (seat?.status === 'NO_SHOW') return 'The driver waited at the pickup and marked you as not coming.';
+  return ride.cancel_reason ? CANCEL_TEXT[ride.cancel_reason] : 'Your seat on this ride was cancelled.';
+}

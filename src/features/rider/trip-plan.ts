@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { NO_SELECTION, type TripSelection } from '@/features/trips/selection';
 
 /**
@@ -61,3 +61,10 @@ function subscribe(tell: () => void): () => void {
 const onTheServer = () => NO_SELECTION;
 
 export const useTripPlan = (): TripSelection => useSyncExternalStore(subscribe, read, onTheServer);
+
+/** Once a driver has the ride, the plan has become that trip: the next one starts from an empty plan. */
+export function useEndPlan(isDriven: boolean): void {
+  useEffect(() => {
+    if (isDriven) clearTripPlan();
+  }, [isDriven]);
+}

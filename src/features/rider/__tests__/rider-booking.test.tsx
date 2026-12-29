@@ -6,6 +6,7 @@ import type { FloodReport } from '@/features/flood/types';
 import { makeFinished, makeQuote, makeRequest, makeRide, makeSeat } from '@/features/trips/__tests__/make-ride';
 import { selectionOf } from '@/features/trips/selection';
 import type { QuoteInput } from '@/features/trips/types';
+import { showKept } from '@/lib/__tests__/kept-page';
 import { ApiError } from '@/lib/api/errors';
 
 const { push, womenOnly, trips, floods } = vi.hoisted(() => ({
@@ -191,6 +192,25 @@ describe('R05 Choose a ride', () => {
       women_only: false,
       distance_km: expect.closeTo(8.8, 1),
     });
+  });
+
+  it('books once: not again while the ride opens, nor for who comes back from it', async () => {
+    act(() => setTripPlan(selectionOf(banani, uttara)));
+    trips.createRide.mockImplementation(async () => {
+      const ride = makeRequest({ id: 77 });
+      trips.listMyRides.mockResolvedValue(page([ride]));
+      return ride;
+    });
+    const { leave, comeBack } = showKept(<ChooseRide />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Book Solo · Tk 170' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/rider/ride/77'));
+    expect(book()).toBeDisabled();
+
+    leave();
+    comeBack();
+    expect(await screen.findByText('You already have a ride')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Book / })).not.toBeInTheDocument();
+    expect(trips.createRide).toHaveBeenCalledTimes(1);
   });
 
   it('does not share a bike', async () => {

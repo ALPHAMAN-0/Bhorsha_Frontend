@@ -21,6 +21,7 @@ import { isRideLiveForRider, type QuoteResult, VEHICLE_TYPES, type VehicleType }
 import type { Place } from '@/lib/geo';
 import { formatKm, formatTk } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
+import { useOnLeave } from '@/lib/use-on-leave';
 import { shortLabel } from '../logic';
 import { setTripPlan, useTripPlan } from '../trip-plan';
 import type { RideOption } from '../types';
@@ -67,6 +68,10 @@ function BookingForm({ plan }: { plan: TripSelection & { pickup: Place; dropoff:
   const { pickup, dropoff, distanceKm } = plan;
   const form = useForm(() => import('../forms').then((rules) => rules.bookingForm), { pickup, dropoff, distanceKm, vehicle: 'CAR', option: 'SOLO' });
   const { vehicle, option } = form.values;
+  // Back from the ride: this booking is done, and the page says that there is a ride already.
+  useOnLeave(() => {
+    if (form.sent) form.reset();
+  });
 
   const alone: Record<VehicleType, ReturnType<typeof useFare>> = {
     CAR: useFare(plan, 'CAR', false),
@@ -212,7 +217,8 @@ function BookingForm({ plan }: { plan: TripSelection & { pickup: Place; dropoff:
           <Alert tone="warning">{form.problem('pickup') ?? form.problem('dropoff') ?? form.problem('distanceKm')}</Alert>
         )}
         <ErrorAlert error={form.error} title="The ride was not booked" />
-        <Button type="submit" size="lg" className="w-full" loading={form.busy} disabled={!quote || Boolean(reason)}>
+        {/* Still busy after the booking, until the page of the ride is there: a second press would book again. */}
+        <Button type="submit" size="lg" className="w-full" loading={form.busy || form.sent} disabled={!quote || Boolean(reason)}>
           {quote ? `Book ${OPTION_LABEL[option]} · ${formatTk(quote.fare_share_bdt)}` : `Book ${OPTION_LABEL[option]}`}
         </Button>
       </div>

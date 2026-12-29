@@ -1,8 +1,8 @@
 'use client';
 
-import { Ban, CircleCheck, CircleX, Flag, MessageCircle, Siren } from 'lucide-react';
+import { Ban, CircleCheck, CircleX, Flag, MessageCircle, Siren, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button, ButtonLink, buttonClass } from '@/components/ui/button';
 import { DetailList } from '@/components/ui/card';
@@ -14,6 +14,7 @@ import { useMapAreas } from '@/features/flood/hooks';
 import { useSession } from '@/features/identity/hooks';
 import { SeatPayment } from '@/features/ledger/components/pay-button';
 import { CancelRideDialog } from '@/features/trips/components/cancel-ride-dialog';
+import { DriverInvites } from '@/features/trips/components/driver-invites';
 import { LivePollIndicator } from '@/features/trips/components/live-poll-indicator';
 import { RateRide } from '@/features/trips/components/rate-person-form';
 import { RideChat } from '@/features/trips/components/ride-chat';
@@ -21,10 +22,11 @@ import { ArrivedNotice, HandoverNotice, SearchNotice, ShareQuestion } from '@/fe
 import { paymentItems } from '@/features/trips/components/trip-receipt-card';
 import { useRide } from '@/features/trips/hooks';
 import {
-  CANCEL_TEXT,
   type Cancellation,
   DRIVEN_RIDE_STATUSES,
   driverName,
+  endReason,
+  isCutShort,
   isRideLiveForRider,
   isTripOverForRider,
   mySeat,
@@ -35,7 +37,7 @@ import { useDriverLocation, useRideLive } from '@/features/trips/use-ride-live';
 import { formatDateTime, formatKm, formatTk } from '@/lib/format';
 import { distanceKm, type LatLng } from '@/lib/geo';
 import { destinationOf, originOf, rideHeadline, ridePart, shortLabel } from '../logic';
-import { clearTripPlan } from '../trip-plan';
+import { useEndPlan } from '../trip-plan';
 import { CoRiders, DriverRow, PinCard, RideScreen, RideSteps, TripFacts } from './ride-parts';
 
 /**
@@ -59,11 +61,7 @@ export function RiderRideFlow({ rideId }: { rideId: number }) {
   const isDriven = Boolean(on && ride && DRIVEN_RIDE_STATUSES.includes(ride.status));
   const driver = useDriverLocation(rideId, isDriven, isLive).data;
   const areas = useMapAreas(on ? seat?.pickup : null);
-
-  // The plan has become this trip. The next one starts from an empty one.
-  useEffect(() => {
-    if (isDriven) clearTripPlan();
-  }, [isDriven]);
+  useEndPlan(isDriven);
 
   if (!ride) {
     return isReady && rideQuery.isError ? (
@@ -93,11 +91,15 @@ export function RiderRideFlow({ rideId }: { rideId: number }) {
     );
   }
   return (
-    <RideScreen seat={seat} driver={driver} areas={areas} onMap={seat?.status === 'PICKED_UP' && <SosOnMap rideId={ride.id} />}>
-      <RideOn ride={ride} seat={seat} driver={driver} isDriven={isDriven} isLive={isLive} onCancelled={setCancellation} />
-      <ErrorAlert error={rideQuery.error} title="The last update failed" />
-      <LivePollIndicator dataUpdatedAt={rideQuery.dataUpdatedAt} isFetching={rideQuery.isFetching} onRefresh={() => void rideQuery.refetch()} />
-    </RideScreen>
+    <div className="space-y-5">
+      {/* Another driver may take this rider along while nobody has accepted the ride. */}
+      {ridePart(ride, seat) === 'SEARCH' && <DriverInvites />}
+      <RideScreen seat={seat} driver={driver} areas={areas} onMap={seat?.status === 'PICKED_UP' && <SosOnMap rideId={ride.id} />}>
+        <RideOn ride={ride} seat={seat} driver={driver} isDriven={isDriven} isLive={isLive} onCancelled={setCancellation} />
+        <ErrorAlert error={rideQuery.error} title="The last update failed" />
+        <LivePollIndicator dataUpdatedAt={rideQuery.dataUpdatedAt} isFetching={rideQuery.isFetching} onRefresh={() => void rideQuery.refetch()} />
+      </RideScreen>
+    </div>
   );
 }
 
@@ -231,24 +233,39 @@ function tripMinutes(ride: RideView, seat: PassengerView | undefined): number | 
   return Math.max(1, Math.round((Date.parse(end) - Date.parse(ride.started_at)) / 60_000));
 }
 
-/** R09: what to pay, and how it was. */
+/** Why the price is what it is. Only a solo ride costs exactly what it did at the booking. */
+function priceNote(ride: RideView, seat: PassengerView | undefined): string {
+  const fare = formatTk(seat?.fare_bdt);
+  if (isCutShort(ride, seat)) return `Your fare: ${fare}, only for the part you rode.`;
+  return ride.is_shared ? `Your fare: ${fare}. Not more than the price you saw when you booked.` : `The price you saw when you booked: ${fare}.`;
+}
+
+/** R09: what to pay, and how it was. Also after a breakdown, when nobody came to finish the trip. */
 function Arrived({ ride, seat, viewerId }: { ride: RideView; seat: PassengerView | undefined; viewerId: number | undefined }) {
   const minutes = tripMinutes(ride, seat);
   const cash = seat?.payment ? seat.payment.cash_bdt : seat?.fare_bdt;
   return (
     <>
-      <div className="text-center">
-        <CircleCheck className="mx-auto size-14 text-good" aria-hidden />
-        <h1 className="mt-3 text-2xl font-bold text-ink">You have arrived</h1>
-        <p className="mt-1 text-note text-muted">
-          {[destinationOf(seat), minutes !== null && `${minutes} min`, formatKm(seat?.distance_km)].filter(Boolean).join(' · ')}
-        </p>
-      </div>
+      {isCutShort(ride, seat) ? (
+        <div className="text-center">
+          <TriangleAlert className="mx-auto size-14 text-warn" aria-hidden />
+          <h1 className="mt-3 text-2xl font-bold text-ink">Your trip ended early</h1>
+          <p className="mt-1 text-note text-muted">The vehicle broke down and no other driver was free.</p>
+        </div>
+      ) : (
+        <div className="text-center">
+          <CircleCheck className="mx-auto size-14 text-good" aria-hidden />
+          <h1 className="mt-3 text-2xl font-bold text-ink">You have arrived</h1>
+          <p className="mt-1 text-note text-muted">
+            {[destinationOf(seat), minutes !== null && `${minutes} min`, formatKm(seat?.distance_km)].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      )}
 
       <section aria-label="Payment" className="rounded-2xl bg-brand-pale p-5">
         <p className="text-sm font-semibold text-brand-dark">{cash === 0 ? 'Nothing to pay in cash' : 'Pay the driver in cash'}</p>
         <p className="mt-1 text-figure font-bold text-ink tabular-nums">{formatTk(cash)}</p>
-        <p className="mt-1 text-note text-brand-dark">The price you saw when you booked: {formatTk(seat?.fare_bdt)}.</p>
+        <p className="mt-1 text-note text-brand-dark">{priceNote(ride, seat)}</p>
         {seat?.payment && seat.payment.cash_bdt !== seat.fare_bdt && (
           <div className="mt-4 border-t border-brand-tint pt-4">
             <DetailList items={paymentItems(seat.payment)} />
@@ -266,7 +283,7 @@ function Arrived({ ride, seat, viewerId }: { ride: RideView; seat: PassengerView
             items={[
               { label: 'Driver', value: ride.driver_id === null ? '—' : [driverName(ride), ride.vehicle_reg_no].filter(Boolean).join(' · ') },
               { label: 'Started', value: formatDateTime(ride.started_at ?? ride.created_at) },
-              { label: 'Arrived', value: formatDateTime(seat?.dropped_at ?? ride.completed_at) },
+              { label: isCutShort(ride, seat) ? 'Ended' : 'Arrived', value: formatDateTime(seat?.dropped_at ?? ride.completed_at) },
             ]}
           />
         </div>
@@ -292,19 +309,16 @@ function Ended({ ride, seat, cancellation }: { ride: RideView; seat: PassengerVi
     <>
       <div className="text-center">
         <CircleX className="mx-auto size-14 text-faint" aria-hidden />
-        <h1 className="mt-3 text-2xl font-bold text-ink">{isNoShow ? 'You did not come' : 'This ride was cancelled'}</h1>
+        <h1 className="mt-3 text-2xl font-bold text-ink">
+          {isNoShow ? 'You did not come' : ride.status === 'CANCELLED' ? 'This ride was cancelled' : 'Your seat was cancelled'}
+        </h1>
         <p className="mt-1 text-note text-muted">
           Ride #{ride.id}
           {ride.cancelled_at && ` · ${formatDateTime(ride.cancelled_at)}`}
         </p>
       </div>
       <Alert tone={cancellation?.fee_charged || isNoShow ? 'warning' : 'info'}>
-        {cancellation?.message ??
-          (isNoShow
-            ? 'The driver waited at the pickup and marked you as not coming.'
-            : ride.cancel_reason
-              ? CANCEL_TEXT[ride.cancel_reason]
-              : 'Your seat on this ride was cancelled.')}
+        {cancellation?.message ?? endReason(ride, seat)}
       </Alert>
       <TripFacts ride={ride} seat={seat} />
       <ButtonLink href="/rider" size="lg" className="w-full">

@@ -15,7 +15,7 @@ import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { useSession } from '@/features/identity/hooks';
 import { formatDateTime, formatKm, formatPoint, formatTk } from '@/lib/format';
 import { useMyRides } from '../hooks';
-import { CANCEL_TEXT, driverName, isRideLiveForRider, isTripOverForRider, mySeat, type RideView } from '../types';
+import { driverName, endReason, isRideLiveForRider, isTripOverForRider, mySeat, type RideView } from '../types';
 import { TripReceiptCard } from './trip-receipt-card';
 
 /**
@@ -156,7 +156,7 @@ export function RideHistoryView() {
                 },
                 {
                   label: 'Why it ended',
-                  value: selectedRide.cancel_reason ? CANCEL_TEXT[selectedRide.cancel_reason] : 'Your seat was cancelled.',
+                  value: endReason(selectedRide, mySeat(selectedRide, user?.id)),
                 },
                 {
                   label: 'Created',

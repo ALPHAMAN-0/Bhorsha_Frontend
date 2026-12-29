@@ -3,9 +3,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EmergencyContact } from '@/features/identity/types';
-import { makeFinished, makeQuote, makeRequest, makeRide } from '@/features/trips/__tests__/make-ride';
+import { makeFinished, makeInvite, makeQuote, makeRequest, makeRide } from '@/features/trips/__tests__/make-ride';
 import { selectionOf } from '@/features/trips/selection';
 import type { JoinRequestView, NearbyOffer } from '@/features/trips/types';
+import { showKept } from '@/lib/__tests__/kept-page';
 import { ApiError } from '@/lib/api/errors';
 
 const { search, contact, women, trips, floods, sos, saveContact } = vi.hoisted(() => ({
@@ -220,6 +221,39 @@ describe('R11 SOS', () => {
     expect(screen.getByRole('link', { name: /Call 999/ })).toHaveAttribute('href', 'tel:999');
   });
 
+  it('is ready again when the rider comes back to the page: an old answer is no help in a new emergency', async () => {
+    const { leave, comeBack } = showKept(<RiderSos />);
+    await pass(50);
+    fireEvent.pointerDown(button());
+    await pass(4_200);
+    expect(screen.getByRole('heading', { name: 'SOS sent' })).toBeInTheDocument();
+
+    leave();
+    comeBack();
+    await pass(50);
+    expect(screen.getByRole('heading', { name: 'Send an SOS' })).toBeInTheDocument();
+    fireEvent.pointerDown(button());
+    await pass(4_200);
+    expect(sos.sendSos).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the answer of an SOS that was still on its way when the page was left', async () => {
+    let answer: (sent: typeof alert) => void = () => {};
+    sos.sendSos.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const { leave, comeBack } = showKept(<RiderSos />);
+    await pass(50);
+    fireEvent.pointerDown(button());
+    await pass(4_200);
+    expect(screen.getByRole('heading', { name: 'Sending your SOS' })).toBeInTheDocument();
+    leave();
+    answer(alert);
+    await pass(50);
+    comeBack();
+    await pass(50);
+    expect(screen.getByRole('heading', { name: 'SOS sent' })).toBeInTheDocument();
+    expect(sos.sendSos).toHaveBeenCalledTimes(1);
+  });
+
   it('is about the ride that is on', async () => {
     trips.listMyRides.mockResolvedValue(page([makeRide()]));
     setPosition(banani);
@@ -259,6 +293,19 @@ describe('R12 Deep water', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     expect(await screen.findByText('Thank you')).toBeInTheDocument();
     expect(floods.reportFlood.mock.calls[0][0]).toMatchObject({ lat: banani.lat, lng: banani.lng, note: 'Knee deep: Under the flyover' });
+  });
+
+  it('has an empty form for the next place when the rider comes back', async () => {
+    setPosition(banani);
+    floods.reportFlood.mockResolvedValue({});
+    const { leave, comeBack } = showKept(<ReportFlood />);
+    fireEvent.click(await screen.findByRole('radio', { name: /^Knee deep/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByText('Thank you')).toBeInTheDocument();
+    leave();
+    comeBack();
+    expect(await screen.findByRole('button', { name: 'Send report' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: /^Knee deep/ })).not.toBeChecked();
   });
 
   it('shows the reports near the pickup when the browser does not say where the rider is', async () => {
@@ -321,6 +368,17 @@ describe('R10 Rides going your way', () => {
     expect(trips.createJoinRequest.mock.calls[0][0]).toMatchObject({ route_offer_id: 22, seats: 1, pickup_lat: banani.lat, dropoff_lat: uttara.lat });
     expect(trips.createJoinRequest.mock.calls[0][0]).not.toHaveProperty('ride_id');
     expect(screen.getByRole('button', { name: 'Ask Jamal to join' })).toBeEnabled();
+  });
+
+  it("shows a driver's invite with its buttons, and not as a request of this rider", async () => {
+    act(() => setTripPlan(selectionOf(banani, uttara)));
+    trips.listNearbyOffers.mockResolvedValue([offer()]);
+    trips.listMyJoinRequests.mockResolvedValue([makeInvite()]);
+    show(<RidesGoingYourWay />);
+    expect(await screen.findByText('Jamal is going your way')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Accept seat/ })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Ask Jamal to join' })).toBeEnabled();
+    expect(screen.queryByText(/Asked\. Jamal/)).not.toBeInTheDocument();
   });
 
   it('lets a rider look around while their own request waits, but not once a driver has it', async () => {

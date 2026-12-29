@@ -1,4 +1,4 @@
-import type { PassengerView, QuoteResult, RideView } from '../types';
+import type { JoinRequestView, PassengerView, QuoteResult, RideView } from '../types';
 
 /** Test data in the shape of the API. Rider 3 sits in seat 12 of ride 48, and driver 5 drives. */
 
@@ -98,6 +98,31 @@ export function makeQuote(overrides: Partial<QuoteResult> = {}): QuoteResult {
     currency: 'BDT',
     vehicle_types_offered: ['BIKE', 'CAR', 'CNG'],
     blocked: {},
+    ...overrides,
+  };
+}
+
+/** Driver 6 offers rider 3 a seat on ride 60, for another 40 seconds. */
+export function makeInvite(overrides: Partial<JoinRequestView> = {}): JoinRequestView {
+  return {
+    id: 11,
+    ride_id: 60,
+    route_offer_id: null,
+    rider_id: 3,
+    driver_id: 6,
+    driver_first_name: 'Jamal',
+    driver_rating: 4.7,
+    initiated_by: 'DRIVER',
+    status: 'PENDING',
+    seats: 1,
+    pickup: { lat: 23.7551, lng: 90.3745 },
+    drop: { lat: 23.7806, lng: 90.4163 },
+    distance_km: 5.5,
+    quoted_fare_bdt: 120,
+    ceiling_bdt: 234.6,
+    expires_at: new Date(Date.now() + 40_000).toISOString(),
+    decided_at: null,
+    created_at: new Date().toISOString(),
     ...overrides,
   };
 }

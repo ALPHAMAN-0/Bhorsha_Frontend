@@ -13,6 +13,7 @@ import { useSos } from '@/features/safety/use-sos';
 import { useMyRides } from '@/features/trips/hooks';
 import { isRideLiveForRider } from '@/features/trips/types';
 import { positiveInt } from '@/lib/query-params';
+import { useOnLeave } from '@/lib/use-on-leave';
 
 /** So long, a finger is not there by accident. */
 const HOLD_MS = 1000;
@@ -37,13 +38,13 @@ export function RiderSos() {
   }
 
   // The browser asks to share the location now, and not only when the SOS goes out.
-  useEffect(() => {
-    prepare();
-    return () => {
-      if (hold.current) clearInterval(hold.current);
-      hold.current = null;
-    };
-  }, [prepare]);
+  useEffect(() => prepare(), [prepare]);
+
+  useOnLeave(() => {
+    letGo();
+    // The answer to an old SOS must not look like help in a new emergency. One that is still on its way keeps its answer.
+    if (!isPending) sos.reset();
+  });
 
   function press() {
     if (isPending || hold.current) return;
@@ -84,6 +85,7 @@ export function RiderSos() {
                 type="button"
                 disabled={isPending}
                 aria-label={isPending ? 'Sending your SOS' : 'Hold for 1 second to send an SOS'}
+                aria-describedby="without-holding"
                 onPointerDown={(event) => {
                   event.currentTarget.setPointerCapture?.(event.pointerId);
                   press();
@@ -123,6 +125,9 @@ export function RiderSos() {
                   </span>
                 </span>
               </button>
+              <p id="without-holding" className="text-center text-note text-muted">
+                You cannot hold it? Press SOS at the top of the page: it asks once, and then sends.
+              </p>
               <SosProblem error={sos.error} />
             </>
           )}

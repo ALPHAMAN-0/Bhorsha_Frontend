@@ -41,10 +41,12 @@ The pages of riders are in `src/features/rider/components/`, those of the office
 | The driver is here | The same, and how long the driver still waits |
 | On the trip | The way to the drop-off and the SOS. No cancel and no PIN any more |
 | Another driver is wanted | After a breakdown: what happens now, and until when |
-| Arrived | What to pay in cash, and stars for the driver and the co-riders |
-| Ended early | Why, and what it cost |
+| Arrived | What to pay in cash, and stars for the driver and the co-riders. After a breakdown without another driver: that the trip ended early, and the lower price for the part they rode |
+| Not driven | Why: cancelled, or the rider did not come. This also shows when a shared ride went on with others |
 
 Changes come over the live connection. While it is down, the page asks the API every few seconds.
+
+While the rider waits, a driver may invite them to another ride. An invite lives for seconds, so `DriverInvites` shows it on Home, on the page of the ride, on "Rides going your way" and on "Share a ride".
 
 ## Safety
 
@@ -52,11 +54,15 @@ Changes come over the live connection. While it is down, the page asks the API e
 - An SOS needs a press of 1 second. Letting go earlier sends nothing. It waits at most 3 seconds for the location, then it goes out without one.
 - An SOS from a ride names that ride. If the API says that it is not theirs, the SOS goes out without the ride: a wrong number must not stop a call for help.
 - The page says who was told and who was not, for example when there is no emergency contact.
+- When the rider comes back to the page, the button is ready again. An old answer must not look like help in a new emergency.
+- Somebody who cannot hold a button uses SOS at the top of every page. It asks once, and then sends.
 - A report of deep water uses the location of the phone and lives 3 hours. The name of the reporter is not shown. Three people confirm it (the reporter is the first), then bikes are no longer sent through it.
 
 ## Forms
 
 Each form has its rules in a `forms.ts` file, written with Zod Mini and loaded when somebody uses the form. `src/lib/forms/use-form.ts` does the rest: a problem is shown beside its field, the button is off while the form is sent, and a refusal of the API is shown as it is.
+
+Next keeps the last pages in memory with everything in them. So a form that was sent, or an SOS, is put back to its start when the page is left (`src/lib/use-on-leave.ts`). What was only typed stays.
 
 | Form | Rules | File |
 | --- | --- | --- |

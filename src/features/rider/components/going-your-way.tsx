@@ -11,6 +11,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { useSession } from '@/features/identity/hooks';
+import { DriverInvites } from '@/features/trips/components/driver-invites';
 import { useCreateJoinRequest, useMyJoinRequests, useMyRides, useNearbyOffers, useQuote } from '@/features/trips/hooks';
 import { isBookable, type TripSelection } from '@/features/trips/selection';
 import { driverName, isRideLiveForRider, type JoinRequestView, type NearbyOffer, type QuoteResult } from '@/features/trips/types';
@@ -50,7 +51,8 @@ function Offers({ trip }: { trip: Trip }) {
   const { data: user } = useSession();
   const live = useMyRides(1, 10, true).data?.items.find((ride) => user && isRideLiveForRider(ride, user.id));
   const offers = useNearbyOffers({ lat: trip.pickup.lat, lng: trip.pickup.lng, radius_km: RADIUS_KM });
-  const requests = useMyJoinRequests().data ?? [];
+  // An invite of a driver is not a request of this rider: it shows above, with its own buttons.
+  const requests = (useMyJoinRequests().data ?? []).filter((one) => one.initiated_by === 'RIDER');
   const found = offers.data ?? [];
   const input = {
     distance_km: trip.distanceKm,
@@ -77,6 +79,7 @@ function Offers({ trip }: { trip: Trip }) {
 
   return (
     <div className="space-y-4">
+      <DriverInvites />
       <ErrorAlert error={offers.error} title="The rides near you did not load" />
       {offers.isPending ? (
         <PageSkeleton />

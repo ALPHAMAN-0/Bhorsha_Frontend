@@ -2,7 +2,6 @@
 
 import { ArrowRight, Car, Clock, Navigation, RefreshCw, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
@@ -15,8 +14,8 @@ import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { formatDateTime, formatKm, formatTk, humanize } from '@/lib/format';
 import { clock, useSecondsUntil } from '@/lib/use-seconds-until';
 import { useCreateJoinRequest, useMyJoinRequests, useNearbyOffers, useQuote } from '../hooks';
-import { driverLabel, driverName, type NearbyOffer, openInvites } from '../types';
-import { DriverInviteBanner } from './driver-invite-banner';
+import { driverLabel, driverName, type NearbyOffer } from '../types';
+import { DriverInvites } from './driver-invites';
 import { LivePollIndicator } from './live-poll-indicator';
 import { LocationPicker, type TripSelection } from './location-picker';
 
@@ -38,7 +37,6 @@ function LiveCountdownLabel({ expiresAt }: { expiresAt: string }) {
  * asking, tracks outgoing join requests, and surfaces incoming driver invites (R6/R6b).
  */
 export function ShareRideHub() {
-  const router = useRouter();
   const [selection, setSelection] = useState<TripSelection>({
     pickup: null,
     dropoff: null,
@@ -78,8 +76,6 @@ export function ShareRideHub() {
 
   const offers = offersQuery.data ?? [];
   const allRequests = requestsQuery.data ?? [];
-  const [dismissedIds, setDismissedIds] = useState<number[]>([]);
-  const visibleInvites = openInvites(allRequests, dismissedIds);
 
   function openJoinDialog(offer: NearbyOffer) {
     joinMutation.reset();
@@ -116,14 +112,7 @@ export function ShareRideHub() {
   return (
     <div className="space-y-6">
       {/* Incoming Driver Invites (R6 / R6b) */}
-      {visibleInvites.map((invite) => (
-        <DriverInviteBanner
-          key={invite.id}
-          invite={invite}
-          onAccepted={(rideId) => router.push(rideId ? `/rider/ride/${rideId}` : '/rider/rides')}
-          onDismiss={() => setDismissedIds((prev) => [...prev, invite.id])}
-        />
-      ))}
+      <DriverInvites />
 
       {/* Route & Radius Selector */}
       <Card>

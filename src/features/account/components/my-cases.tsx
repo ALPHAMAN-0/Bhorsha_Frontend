@@ -16,6 +16,7 @@ import { useSession } from '@/features/identity/hooks';
 import { useMyRides } from '@/features/trips/hooks';
 import { driverName, riderName, type RideView } from '@/features/trips/types';
 import { formatDateTime } from '@/lib/format';
+import { useStartAgain } from '@/lib/use-on-leave';
 import { useMyCases, useReportProblem } from '../hooks';
 import { CASE_TYPE_TEXT, REPORT_STATUS, TEXT_MAX } from '../types';
 
@@ -23,13 +24,14 @@ import { CASE_TYPE_TEXT, REPORT_STATUS, TEXT_MAX } from '../types';
 export function MyCases() {
   const router = useRouter();
   const rideId = Number(useSearchParams().get('ride')) || undefined;
+  const { key, done } = useStartAgain();
   useEffect(() => {
     if (rideId) router.replace(`/report-problem?ride=${rideId}`);
   }, [rideId, router]);
   if (rideId) return <Skeleton className="h-96 w-full" />;
   return (
     <div className="max-w-3xl space-y-6">
-      <ReportForm />
+      <ReportForm key={key} onSent={done} />
       <CaseList />
     </div>
   );
@@ -43,7 +45,7 @@ export function peopleOf(ride: RideView, myId: number | undefined): Array<{ id: 
   return ride.driver_id !== null && ride.driver_id !== myId ? [{ id: ride.driver_id, label: `The driver, ${driverName(ride)}` }, ...people] : people;
 }
 
-function ReportForm() {
+function ReportForm({ onSent }: { onSent: () => void }) {
   const router = useRouter();
   const { data: user } = useSession();
   const rides = useMyRides(1, 20, false).data?.items ?? [];
@@ -66,7 +68,12 @@ function ReportForm() {
         ...(subjectId ? { subjectId: Number(subjectId) } : {}),
         ...(type === 'OVERCHARGE' ? { amountClaimedTk: Number(amount) } : {}),
       },
-      { onSuccess: (created) => router.push(`/account/cases/${created.id}`) },
+      {
+        onSuccess: (created) => {
+          onSent();
+          router.push(`/account/cases/${created.id}`);
+        },
+      },
     );
   }
 

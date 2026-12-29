@@ -28,14 +28,17 @@ All four must pass before a pull request is merged. GitHub runs them for every p
 | `src/features/trips/__tests__/rider-flows.test.tsx` | Invites of drivers, the share page, the ride history |
 | `src/features/trips/__tests__/location-picker.test.tsx` | Search, map and pins |
 | `src/features/safety/components/sos-button.test.tsx` | The SOS in the header |
+| `src/lib/use-on-leave.test.tsx` | A page that was left and is opened again |
 
-The rides in the tests come from `src/features/trips/__tests__/make-ride.ts`, so that every test uses the same shape as the API.
+The rides, prices and invites in the tests come from `src/features/trips/__tests__/make-ride.ts`, so that every test uses the same shape as the API. `showKept` in `src/lib/__tests__/kept-page.tsx` shows a page the way Next keeps it: a test can leave it and come back.
 
 ## Rules that must stay
 
 - A price is never shown for another trip or another vehicle.
 - No driver, PIN or position is shown that the API did not send.
 - After the pickup there is no cancel and no PIN.
+- A rider who was not in the vehicle is never asked to pay or to rate.
+- A sent booking, report or SOS is not there again when the rider comes back to the page.
 - An SOS is not sent when the finger lets go too early. It is sent without a location, and also when the ride number is wrong.
 - A place in the browser's memory from an earlier rider is gone after a logout.
 - An error of the API is shown as an error, never as an empty list.

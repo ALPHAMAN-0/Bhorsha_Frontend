@@ -3,6 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
+import { removeMap } from '@/features/geo/remove-map';
 import { cn } from '@/lib/cn';
 import type { LatLngPoint } from '../types';
 
@@ -189,7 +190,7 @@ export function DhakaMap({
       cancelled = true;
       setMapReady(false);
       resizeObserver?.disconnect();
-      mapInstance?.remove();
+      if (mapInstance) removeMap(mapInstance);
       mapRef.current = null;
       layerGroupRef.current = null;
       tileLayerRef.current = null;

@@ -6,7 +6,7 @@ import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { formatDateTime, formatKm, formatPoint, formatTk } from '@/lib/format';
-import { driverName, mySeat, type RideView, type SeatPayment } from '../types';
+import { driverName, fareLabel, mySeat, type RideView, type SeatPayment } from '../types';
 import { RateRide } from './rate-person-form';
 
 /** How the fare was paid: the cash always, the rest only when there was any. */
@@ -61,7 +61,7 @@ export function TripReceiptCard({ ride, viewerId }: { ride: RideView; viewerId?:
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
               <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                Fare locked at booking
+                {fareLabel(ride, seat)}
               </p>
               <p className="mt-1 font-mono text-3xl font-semibold text-slate-900 tabular-nums">
                 {formatTk(seat?.fare_bdt)}

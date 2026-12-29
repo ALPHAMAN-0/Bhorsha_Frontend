@@ -15,6 +15,7 @@ import { driverName, type RideView } from '@/features/trips/types';
 import { api } from '@/lib/api/client';
 import { formatDateTime, formatTk } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
+import { useStartAgain } from '@/lib/use-on-leave';
 import { useReportProblem } from '../hooks';
 import { TEXT_MAX } from '../types';
 import { peopleOf } from './my-cases';
@@ -33,7 +34,12 @@ type RideSummary = { origin: string; destination: string; driver: string; fare: 
 const typeOf = (reason: Reason): CaseType => REASONS.find((item) => item.label === reason)!.type;
 
 /** R13: report a problem with a ride, with photos or papers if there are any. */
-export function ReportProblemForm({ rideId: initialRideId }: { rideId?: number }) {
+export function ReportProblemForm({ rideId }: { rideId?: number }) {
+  const { key, done } = useStartAgain();
+  return <ReportForm key={key} rideId={rideId} onSent={done} />;
+}
+
+function ReportForm({ rideId: initialRideId, onSent }: { rideId?: number; onSent: () => void }) {
   const router = useRouter();
   const { data: user } = useSession();
   const newest = useMyRides(1, 20, false);
@@ -69,6 +75,7 @@ export function ReportProblemForm({ rideId: initialRideId }: { rideId?: number }
       ...(personId ? { subjectId: Number(personId) } : {}),
       ...(checked.amount !== undefined ? { amountClaimedTk: checked.amount } : {}),
     });
+    onSent();
     try {
       for (const file of files) {
         const body = new FormData();

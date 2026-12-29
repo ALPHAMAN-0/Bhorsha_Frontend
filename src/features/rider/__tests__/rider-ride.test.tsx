@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeFinished, makeRequest, makeRide, makeSeat } from '@/features/trips/__tests__/make-ride';
+import { makeFinished, makeInvite, makeRequest, makeRide, makeSeat } from '@/features/trips/__tests__/make-ride';
 import { selectionOf } from '@/features/trips/selection';
 import type { ChatMessage, DriverLocation, RideView, SharePrompt } from '@/features/trips/types';
 import { ApiError } from '@/lib/api/errors';
 
-const { trips, live } = vi.hoisted(() => ({
+const { push, trips, live } = vi.hoisted(() => ({
+  push: vi.fn(),
   trips: {
     getRide: vi.fn(),
     cancelRide: vi.fn(),
@@ -18,10 +19,13 @@ const { trips, live } = vi.hoisted(() => ({
     listChat: vi.fn(),
     sendChat: vi.fn(),
     rateRide: vi.fn(),
+    listMyJoinRequests: vi.fn(),
+    acceptJoinRequest: vi.fn(),
   },
   live: { watched: [] as Array<number | null>, driver: null as DriverLocation | null },
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/rider' }));
 vi.mock('@/features/trips/api', () => trips);
 vi.mock('@/features/trips/use-ride-live', () => ({
   useRideLive: (rideId: number | null) => {
@@ -68,6 +72,7 @@ beforeEach(() => {
   act(() => clearTripPlan());
   trips.getSharePrompt.mockResolvedValue(null);
   trips.listChat.mockResolvedValue([]);
+  trips.listMyJoinRequests.mockResolvedValue([]);
   trips.getHandover.mockResolvedValue({ ride_id: 48, handover_status: 'WAITING', deadline: null });
 });
 
@@ -92,6 +97,23 @@ describe('R06 Finding a driver', () => {
     trips.retryDispatch.mockResolvedValue({});
     fireEvent.click(await screen.findByRole('button', { name: 'Ask drivers again' }));
     await waitFor(() => expect(trips.retryDispatch).toHaveBeenCalledWith(48));
+  });
+});
+
+describe('An invite of another driver', () => {
+  it('shows while nobody has taken the ride, and opens the ride of that driver', async () => {
+    trips.listMyJoinRequests.mockResolvedValue([makeInvite()]);
+    trips.acceptJoinRequest.mockResolvedValue(makeInvite({ status: 'ACCEPTED' }));
+    show(makeRequest());
+    fireEvent.click(await screen.findByRole('button', { name: /^Accept seat/ }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/rider/ride/60'));
+  });
+
+  it('is gone once a driver has the ride: the API would refuse the other seat', async () => {
+    trips.listMyJoinRequests.mockResolvedValue([makeInvite()]);
+    show(makeRide());
+    expect(await heading('Karim is on the way')).toBeInTheDocument();
+    expect(screen.queryByText('Jamal is going your way')).not.toBeInTheDocument();
   });
 });
 
@@ -264,12 +286,53 @@ describe('R09 You have arrived', () => {
     expect(screen.getByText('Gulshan 1 Circle · 5.5 km')).toBeInTheDocument();
   });
 
+  it('says what the fare was: what a shared ride cost at the booking may have been more', async () => {
+    const { unmount } = show(makeFinished());
+    expect(await screen.findByText('The price you saw when you booked: Tk 127.5.')).toBeInTheDocument();
+    unmount();
+    show(makeFinished({ is_shared: true }));
+    expect(await screen.findByText('Your fare: Tk 127.5. Not more than the price you saw when you booked.')).toBeInTheDocument();
+  });
+
+  it('is not there for a rider who was not in the vehicle, though the shared ride was finished', async () => {
+    const other = makeSeat({ id: 13, rider_id: 4, status: 'DROPPED' });
+    const { unmount } = show(makeFinished({ is_shared: true, passengers: [makeSeat({ status: 'NO_SHOW' }), other] }));
+    expect(await heading('You did not come')).toBeInTheDocument();
+    expect(screen.queryByText('Pay the driver in cash')).not.toBeInTheDocument();
+    unmount();
+    show(makeFinished({ is_shared: true, passengers: [makeSeat({ status: 'CANCELLED' }), other] }));
+    expect(await heading('Your seat was cancelled')).toBeInTheDocument();
+    expect(screen.queryByText('Pay the driver in cash')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send rating' })).not.toBeInTheDocument();
+  });
+
+  it('tells a rider who got out at a breakdown that the trip ended early, and what the part cost', async () => {
+    const failed = { status: 'CANCELLED', cancel_reason: 'HANDOVER_FAILED', completed_at: null, cancelled_at: '2026-12-02T10:18:00.000Z', is_shared: true } as const;
+    const { unmount } = show(makeFinished({ ...failed, seat: { fare_bdt: 48 } }));
+    expect(await heading('Your trip ended early')).toBeInTheDocument();
+    expect(screen.getByText('Your fare: Tk 48, only for the part you rode.')).toBeInTheDocument();
+    expect(screen.queryByText(/Gulshan 1 Circle ·/)).not.toBeInTheDocument();
+    unmount();
+
+    // A co-rider who got out before that had arrived.
+    show(makeFinished({ ...failed, seat: { dropped_at: '2026-12-02T10:01:00.000Z' } }));
+    expect(await heading('You have arrived')).toBeInTheDocument();
+  });
+
   it('is there when this rider is out, though the shared ride goes on', async () => {
     const other = makeSeat({ id: 13, rider_id: 4, rider_first_name: 'Tanvir', status: 'PICKED_UP' });
     show(makeRide({ status: 'IN_PROGRESS', is_shared: true, passengers: [other, makeSeat({ status: 'DROPPED', dropped_at: '2026-12-02T10:18:00.000Z' })] }));
     expect(await heading('You have arrived')).toBeInTheDocument();
     // Nothing more comes, so the live connection is closed.
     expect(live.watched.at(-1)).toBeNull();
+  });
+});
+
+describe('A rider who cancelled a seat and joined the same ride again', () => {
+  it('sees the new seat', async () => {
+    show(makeRide({ is_shared: true, passengers: [makeSeat({ id: 12, status: 'CANCELLED', pickup_pin: undefined }), makeSeat({ id: 15, pickup_pin: '7719' })] }));
+    expect(await heading('Karim is on the way')).toBeInTheDocument();
+    expect(screen.getByText('7719')).toBeInTheDocument();
   });
 });
 

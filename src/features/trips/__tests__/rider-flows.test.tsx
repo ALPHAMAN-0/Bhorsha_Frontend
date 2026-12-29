@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
-import { type JoinRequestView, openInvites } from '../types';
-import { makeFinished, makeQuote, makeRide } from './make-ride';
+import { openInvites } from '../types';
+import { makeFinished, makeInvite, makeQuote, makeRide } from './make-ride';
 
 const {
   pushMock,
@@ -80,27 +80,7 @@ describe('Rider domain UI flows', () => {
       new ApiError(409, 'CONFLICT', 'Seat no longer available', null, 'req-409-race'),
     );
 
-    const invite: JoinRequestView = {
-      id: 91,
-      ride_id: 48,
-      route_offer_id: null,
-      rider_id: 3,
-      driver_id: 5,
-      driver_first_name: 'Karim',
-      driver_rating: 4.8,
-      initiated_by: 'DRIVER',
-      seats: 1,
-      pickup: { lat: 23.7577, lng: 90.3897 },
-      drop: { lat: 23.7782, lng: 90.4182 },
-      distance_km: 4.1,
-      quoted_fare_bdt: 75,
-      ceiling_bdt: 150,
-      status: 'PENDING',
-      expires_at: new Date(Date.now() + 50_000).toISOString(),
-      decided_at: null,
-      created_at: new Date().toISOString(),
-    };
-
+    const invite = makeInvite({ driver_first_name: 'Karim', driver_rating: 4.8, expires_at: new Date(Date.now() + 50_000).toISOString() });
     renderWithQuery(<DriverInviteBanner invite={invite} />);
     expect(screen.getByText('Karim is going your way')).toBeInTheDocument();
     expect(screen.getByText(/^4\.8 ★ · They can pick you up/)).toBeInTheDocument();
@@ -112,14 +92,9 @@ describe('Rider domain UI flows', () => {
   });
 
   it('offers a driver invite only while the rider can still take it', () => {
-    const invite = {
-      id: 91,
-      initiated_by: 'DRIVER',
-      status: 'PENDING',
-      expires_at: new Date(Date.now() + 50_000).toISOString(),
-    } as JoinRequestView;
-    const mine = { ...invite, id: 92, initiated_by: 'RIDER' } as JoinRequestView;
-    const late = { ...invite, id: 93, expires_at: new Date(Date.now() - 1000).toISOString() } as JoinRequestView;
+    const invite = makeInvite({ id: 91 });
+    const mine = makeInvite({ id: 92, initiated_by: 'RIDER' });
+    const late = makeInvite({ id: 93, expires_at: new Date(Date.now() - 1000).toISOString() });
 
     expect(openInvites([invite, mine, late], [])).toEqual([invite]);
     expect(openInvites([invite], [91])).toEqual([]);

@@ -4,6 +4,7 @@ import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ChoiceCards, Field, FieldSet, Input } from '@/components/ui/field';
 import { useForm } from '@/lib/forms/use-form';
+import { useOnLeave } from '@/lib/use-on-leave';
 import { useReportFlood } from '../hooks';
 import { DEPTH_LABEL, FLOOD_WHERE_MAX, type FloodDepth, floodNote } from '../types';
 
@@ -17,6 +18,10 @@ const DEPTHS: ReadonlyArray<{ value: FloodDepth; title: string; text: string }> 
 export function FloodReportForm() {
   const report = useReportFlood();
   const form = useForm(() => import('../forms').then((rules) => rules.floodForm), { depth: '', where: '' });
+  // The next visit is about another place.
+  useOnLeave(() => {
+    if (form.sent) form.reset();
+  });
 
   if (form.sent) {
     return (
