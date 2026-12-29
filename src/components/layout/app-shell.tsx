@@ -22,7 +22,7 @@ export function AppShell({ area, actions, children }: { area: Area; actions?: Re
             </span>
             <span className="leading-tight">
               <span className="block text-lg font-bold tracking-tight">Bhorsha</span>
-              <span className="block text-sm text-teal-100/80">ভরসা</span>
+              <span className="block text-sm text-white/80">ভরসা</span>
             </span>
           </Link>
           <div className="mt-8 min-h-0 flex-1 overflow-y-auto">
@@ -36,7 +36,7 @@ export function AppShell({ area, actions, children }: { area: Area; actions?: Re
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-semibold">Farhana Islam</span>
-              <span className="block text-xs text-teal-100/80">Support Officer</span>
+              <span className="block text-xs text-white/80">Support Officer</span>
             </span>
           </div>
         </aside>
