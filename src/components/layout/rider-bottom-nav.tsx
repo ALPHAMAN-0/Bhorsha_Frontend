@@ -28,7 +28,7 @@ export function RiderBottomNav() {
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex flex-col items-center gap-1 px-2 py-2.5 text-xs font-semibold',
-                  active ? 'text-[#14532d]' : 'text-slate-500',
+                  active ? 'text-[#0B7266]' : 'text-slate-500',
                 )}
               >
                 <span className={cn('rounded-full px-3 py-1', active && 'bg-[#dcf2e3]')}>
