@@ -1,17 +1,8 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { AppShell } from '@/components/layout/app-shell';
-import { PageSkeleton } from '@/components/ui/feedback';
-import { ChooseRide } from '@/features/rider/components/rider-home';
+import { ChooseRide } from '@/features/rider/components/choose-ride';
 
-export const metadata: Metadata = { title: 'Choose ride' };
+export const metadata: Metadata = { title: 'Choose your ride' };
 
 export default function ChooseRidePage() {
-  return (
-    <AppShell area="rider">
-      <Suspense fallback={<PageSkeleton />}>
-        <ChooseRide />
-      </Suspense>
-    </AppShell>
-  );
+  return <ChooseRide />;
 }

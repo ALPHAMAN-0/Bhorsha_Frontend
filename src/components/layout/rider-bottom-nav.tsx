@@ -1,52 +1,61 @@
 'use client';
 
-import { History, House, ShieldCheck, UserRound } from 'lucide-react';
+import { History, House, ShieldCheck, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
+import { activeHref, type NavItem } from './nav-config';
 
-/** Design bottom nav: shown on Home and Safety only. */
-const ITEMS = [
-  { href: '/rider', label: 'Home', icon: House, inert: false },
-  { href: '/rider/rides', label: 'Trips', icon: History, inert: false },
-  { href: '/rider/safety', label: 'Safety', icon: ShieldCheck, inert: false },
-  // Account is a design nav name only here; it opens no page.
-  { href: '/rider/account', label: 'Account', icon: UserRound, inert: true },
-] as const;
+/** Payments and the dashboard are on the page of the trips: five links are as many as fit. */
+const ITEMS: NavItem[] = [
+  { href: '/rider', label: 'Home', icon: House },
+  { href: '/rider/share', label: 'Share', icon: Users },
+  { href: '/rider/rides', label: 'Trips', icon: History },
+  { href: '/rider/safety', label: 'Safety', icon: ShieldCheck },
+  { href: '/account', label: 'Account', icon: UserRound },
+];
 
-export function RiderBottomNav() {
-  const pathname = usePathname();
-  if (pathname !== '/rider' && pathname !== '/rider/safety') return null;
+/** Pages without a link of their own belong to the page that leads to them. */
+const PARENT: Record<string, string> = {
+  '/rider/dashboard': '/rider/rides',
+  '/rider/going-your-way': '/rider/share',
+  '/rider/report-flood': '/rider/safety',
+  '/rider/sos': '/rider/safety',
+};
+
+/** The links of the rider app on a phone. Without `pathname` (the Suspense fallback) nothing is highlighted. */
+export function BottomLinks({ pathname }: { pathname?: string }) {
+  const current = pathname ? activeHref(ITEMS, PARENT[pathname] ?? pathname) : undefined;
   return (
-    <nav aria-label="Rider" className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-950/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      <ul className="grid grid-cols-4">
-        {ITEMS.map(({ href, label, icon: Icon, inert }) => {
-          const active = !inert && (href === '/rider' ? pathname === href : pathname.startsWith(href));
-          const content = (
-            <>
-                <span className={cn('rounded-full px-3 py-1', active && 'bg-[#dcf2e3]')}>
+    <nav aria-label="Rider" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <ul className="grid grid-cols-5">
+        {ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = href === current;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex flex-col items-center gap-0.5 py-2 text-xs font-semibold',
+                  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                  active ? 'text-brand' : 'text-muted',
+                )}
+              >
+                <span className={cn('rounded-full px-3.5 py-1', active && 'bg-brand-pale')}>
                   <Icon className="size-5" aria-hidden />
                 </span>
                 {label}
-            </>
-          );
-          const className = cn(
-                  'flex flex-col items-center gap-1 px-2 py-2.5 text-xs font-semibold',
-                  active ? 'text-[#0B7266]' : 'text-slate-500',
-                );
-          return (
-            <li key={href}>
-              {inert ? (
-                <span aria-disabled="true" className={className}>{content}</span>
-              ) : (
-              <Link href={href} aria-current={active ? 'page' : undefined} className={className}>
-                {content}
               </Link>
-              )}
             </li>
           );
         })}
       </ul>
     </nav>
   );
+}
+
+/** usePathname suspends on [id] pages, so this sits in a Suspense boundary. */
+export function RiderBottomNav() {
+  return <BottomLinks pathname={usePathname()} />;
 }

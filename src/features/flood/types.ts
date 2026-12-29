@@ -32,4 +32,15 @@ export interface ActiveZone {
   reason: string;
 }
 
+/** The longest note that the API takes. */
 export const FLOOD_NOTE_MAX = 120;
+
+export const FLOOD_DEPTHS = ['ANKLE', 'KNEE', 'CLOSED'] as const;
+export type FloodDepth = (typeof FLOOD_DEPTHS)[number];
+export const DEPTH_LABEL: Record<FloodDepth, string> = { ANKLE: 'Ankle deep', KNEE: 'Knee deep', CLOSED: 'Road closed' };
+
+/** What is left of the note for the place, after the longest depth and ": ". */
+export const FLOOD_WHERE_MAX = FLOOD_NOTE_MAX - Math.max(...FLOOD_DEPTHS.map((depth) => DEPTH_LABEL[depth].length)) - 2;
+
+/** "Knee deep: under the flyover" */
+export const floodNote = ({ depth, where }: { depth: FloodDepth; where: string }): string => [DEPTH_LABEL[depth], where].filter(Boolean).join(': ');

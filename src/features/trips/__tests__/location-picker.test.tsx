@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TripSelection } from '../components/location-picker';
+import { NO_SELECTION, type TripSelection } from '../selection';
 
 const { reverseGeocodeMock, searchPlacesMock, currentPositionDetailedMock } = vi.hoisted(() => ({
   reverseGeocodeMock: vi.fn(),
@@ -9,22 +9,23 @@ const { reverseGeocodeMock, searchPlacesMock, currentPositionDetailedMock } = vi
   currentPositionDetailedMock: vi.fn(),
 }));
 
-vi.mock('next/dynamic', () => ({
-  default: () =>
-    function MockDhakaMap(props: {
-      onPickPoint?: (point: { lat: number; lng: number }) => void;
-      onDragPin?: (target: 'pickup' | 'dropoff', point: { lat: number; lng: number }) => void;
-      onRoute?: (summary: { distanceKm: number; durationMin: number | null }) => void;
-    }) {
-      return (
-        <div aria-label="Interactive road map">
-          <button type="button" onClick={() => props.onPickPoint?.({ lat: 23.8069, lng: 90.3687 })}>Map tap</button>
-          <button type="button" onClick={() => props.onDragPin?.('pickup', { lat: 23.794, lng: 90.4043 })}>Drag pickup pin</button>
-          <button type="button" onClick={() => props.onDragPin?.('dropoff', { lat: 23.8728, lng: 90.3984 })}>Drag drop-off pin</button>
-          <button type="button" onClick={() => props.onRoute?.({ distanceKm: 12.4, durationMin: 38 })}>OSRM route</button>
-        </div>
-      );
-    },
+vi.mock('@/features/flood/hooks', () => ({ useMapAreas: () => [] }));
+
+vi.mock('../components/dhaka-map', () => ({
+  DhakaMap: function MockDhakaMap(props: {
+    onPickPoint?: (point: { lat: number; lng: number }) => void;
+    onDragPin?: (target: 'pickup' | 'dropoff', point: { lat: number; lng: number }) => void;
+    onRoute?: (summary: { distanceKm: number; durationMin: number | null }) => void;
+  }) {
+    return (
+      <div aria-label="Interactive road map">
+        <button type="button" onClick={() => props.onPickPoint?.({ lat: 23.8069, lng: 90.3687 })}>Map tap</button>
+        <button type="button" onClick={() => props.onDragPin?.('pickup', { lat: 23.794, lng: 90.4043 })}>Drag pickup pin</button>
+        <button type="button" onClick={() => props.onDragPin?.('dropoff', { lat: 23.8728, lng: 90.3984 })}>Drag drop-off pin</button>
+        <button type="button" onClick={() => props.onRoute?.({ distanceKm: 12.4, durationMin: 38 })}>OSRM route</button>
+      </div>
+    );
+  },
 }));
 
 vi.mock('../geocoding', async (importOriginal) => {
@@ -47,13 +48,7 @@ vi.mock('@/lib/geo', async (importOriginal) => {
 import { LocationPicker } from '../components/location-picker';
 
 function Harness() {
-  const [selection, setSelection] = useState<TripSelection>({
-    pickup: null,
-    dropoff: null,
-    distanceKm: 0,
-    durationMin: null,
-    source: 'straight-line',
-  });
+  const [selection, setSelection] = useState<TripSelection>(NO_SELECTION);
   return (
     <>
       <LocationPicker selection={selection} onChange={setSelection} autoLocatePickup={false} />
@@ -78,7 +73,7 @@ describe('LocationPicker map and search interactions', () => {
     render(<Harness />);
 
     expect(screen.getByLabelText(/Interactive road map/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tap map to set Pickup \(A\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tap (the )?map to set (the )?pickup \(A\)/i)).toBeInTheDocument();
 
     // Tap map sets the active pickup field, then reverse-geocode replaces the pin label.
     fireEvent.click(screen.getByRole('button', { name: 'Map tap' }));
@@ -86,7 +81,7 @@ describe('LocationPicker map and search interactions', () => {
 
     // Switch active field to drop-off and tap again.
     fireEvent.click(screen.getByRole('radio', { name: /Drop-off pin \(B\)/i }));
-    expect(screen.getByText(/Tap map to set Drop-off \(B\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tap (the )?map to set (the )?drop-off \(B\)/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Map tap' }));
     await waitFor(() => expect(screen.getByLabelText('selection')).toHaveTextContent(/Mirpur 10 Circle to Mirpur 10 Circle/));
 

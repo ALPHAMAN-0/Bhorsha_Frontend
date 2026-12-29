@@ -1,146 +1,188 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Banknote, Car, CheckCircle2, ReceiptText, Users } from 'lucide-react';
+import { Banknote, Car, CircleCheck, type LucideIcon, ReceiptText } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState, PageSkeleton } from '@/components/ui/feedback';
-import { PageHeader } from '@/components/layout/page-header';
+import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { useSession } from '@/features/identity/hooks';
+import { useNow } from '@/features/ops/use-now';
 import { listMyRides } from '@/features/trips/api';
-import { cn } from '@/lib/cn';
+import { tripKeys } from '@/features/trips/hooks';
+import type { RideView } from '@/features/trips/types';
 import { formatTk } from '@/lib/format';
-import { aggregateRiderDashboard, type MonthBucket } from '../logic';
+import { aggregateRiderDashboard, axisTop, type MonthBucket } from '../logic';
 
-async function fetchAllMyRides() {
-  const limit = 100;
-  const first = await listMyRides({ page: 1, limit });
-  const rides = [...first.items];
-  const pages = Math.min(10, Math.ceil((first.meta?.total ?? rides.length) / limit));
-  for (let page = 2; page <= pages; page += 1) {
-    const next = await listMyRides({ page, limit });
-    rides.push(...next.items);
-  }
-  return rides;
+/** The API gives at most 50 rides a page. More than 500 rides are not read: the page would wait too long. */
+const PAGE = 50;
+const MAX_PAGES = 10;
+
+async function listAllMine(): Promise<{ rides: RideView[]; total: number }> {
+  const first = await listMyRides({ page: 1, limit: PAGE });
+  const pages = Math.min(MAX_PAGES, Math.ceil(first.meta.total / PAGE));
+  const others = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) => listMyRides({ page: index + 2, limit: PAGE })));
+  return { rides: [first, ...others].flatMap(({ items }) => items), total: first.meta.total };
 }
 
-function BarChart({ months, field, format }: { months: MonthBucket[]; field: 'rides' | 'spending'; format: (value: number) => string }) {
-  const max = Math.max(1, ...months.map((month) => month[field]));
-  const total = months.reduce((sum, month) => sum + month[field], 0);
+/** The rider's own numbers. All of them are counted from GET /rides/my. */
+export function RiderDashboard() {
+  const { data: user } = useSession();
+  const now = useNow(60_000);
+  const query = useQuery({ queryKey: [...tripKeys.myRidesRoot, 'dashboard'], queryFn: listAllMine, staleTime: 30_000 });
+
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <span className="size-2.5 rounded-full bg-[#0B7266]" aria-hidden />
-          Highest month highlighted
-        </span>
-        <span className="rounded-full bg-[#0B7266]/10 px-3 py-1 text-xs font-bold text-[#0B7266]">Total {format(total)}</span>
+    <>
+      <PageHeader title="Your dashboard" description="Your rides and what you spent, counted from your ride history." actions={<ButtonLink href="/rider">Book a ride</ButtonLink>} />
+      {query.isError ? (
+        <div className="space-y-4">
+          <ErrorAlert error={query.error} title="Your rides did not load" />
+          <Button variant="secondary" loading={query.isFetching} onClick={() => void query.refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : query.isPending || !user || now === 0 ? (
+        <PageSkeleton />
+      ) : query.data.rides.length === 0 ? (
+        <Card>
+          <EmptyState title="No rides yet" description="After your first ride you see your rides and your spending of every month here." action={<ButtonLink href="/rider">Book a ride</ButtonLink>} />
+        </Card>
+      ) : (
+        <Numbers {...query.data} viewerId={user.id} now={now} />
+      )}
+    </>
+  );
+}
+
+function Numbers({ rides, total, viewerId, now }: { rides: RideView[]; total: number; viewerId: number; now: number }) {
+  const stats = aggregateRiderDashboard(rides, viewerId, now);
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat icon={Car} label="Rides" value={String(stats.totalRides)} note={`${stats.sharedRides} shared`} />
+        <Stat icon={CircleCheck} label="Finished rides" value={String(stats.completedRides)} note="The others were cancelled or are still on" />
+        <Stat icon={Banknote} label="Spent" value={formatTk(stats.totalSpending)} note="Fares of finished rides" />
+        <Stat icon={ReceiptText} label="Average fare" value={formatTk(stats.averageFare)} note="Of a finished ride" />
       </div>
-      <div
-        className="relative flex h-52 items-end gap-2 sm:gap-3"
-        role="img"
-        aria-label={months.map((month) => `${month.label}: ${format(month[field])}`).join(', ')}
-      >
-        {[75, 50, 25].map((line) => (
-          <span key={line} aria-hidden className="pointer-events-none absolute right-0 left-0 border-t border-dashed border-[#0B7266]/15" style={{ bottom: `${line * 0.72 + 12}%` }} />
-        ))}
-        {months.map((month) => {
-          const isPeak = month[field] === max && month[field] > 0;
-          return (
-            <div key={month.key} className="group relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title={`${month.label}: ${format(month[field])}`}>
-              <span
-                className={cn(
-                  'max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap transition sm:text-xs',
-                  isPeak ? 'bg-[#0B7266] text-white shadow-sm' : 'bg-[#0B7266]/10 text-[#0B7266] group-hover:bg-[#0B7266]/20',
-                )}
-              >
-                {format(month[field])}
-              </span>
-              <div className="flex h-36 w-full max-w-14 items-end overflow-hidden rounded-t-full rounded-b-xl bg-[#0B7266]/10 ring-1 ring-[#0B7266]/10 ring-inset sm:h-40">
-                <div
-                  className={cn(
-                    'w-full rounded-t-full rounded-b-xl bg-gradient-to-t transition-all duration-700 ease-out group-hover:brightness-110',
-                    isPeak ? 'from-[#0B7266] to-[#0B7266]/75 shadow-[0_8px_20px_rgba(11,114,102,0.35)]' : 'from-[#0B7266]/70 to-[#0B7266]/45',
-                  )}
-                  style={{ height: `${Math.max(month[field] > 0 ? 10 : 0, (month[field] / max) * 100)}%` }}
-                />
-              </div>
-              <span className={cn('text-xs', isPeak ? 'font-bold text-[#0B7266]' : 'font-medium text-slate-500')}>{month.label}</span>
-            </div>
-          );
-        })}
+      {total > rides.length && <p className="text-note text-muted">Counted from your newest {rides.length} rides.</p>}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <CardHeader title="Rides a month" description="The last 6 months. All rides that you booked or joined, cancelled ones too." />
+          <CardBody>
+            <MonthChart months={stats.months} valueOf={(month) => month.rides} format={(value) => `${value} ${value === 1 ? 'ride' : 'rides'}`} tick={String} />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Spent a month" description="The last 6 months. The locked fares of finished rides." />
+          <CardBody>
+            <MonthChart months={stats.months} valueOf={(month) => month.spending} format={formatTk} tick={formatTk} />
+          </CardBody>
+        </Card>
       </div>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-brand">The same numbers as a table</summary>
+        <Card className="mt-3">
+          <Table>
+            <THead>
+              <tr>
+                <TH>Month</TH>
+                <TH className="text-right">Rides</TH>
+                <TH className="text-right">Spent</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {stats.months.map((month) => (
+                <tr key={month.key}>
+                  <TD>{month.label}</TD>
+                  <TD className="text-right tabular-nums">{month.rides}</TD>
+                  <TD className="text-right tabular-nums">{formatTk(month.spending)}</TD>
+                </tr>
+              ))}
+            </TBody>
+          </Table>
+        </Card>
+      </details>
     </div>
   );
 }
 
-/** Bonus Rider dashboard. Every number is computed from GET /rides/my. */
-export function RiderDashboard() {
-  const { data: user } = useSession();
-  const ridesQuery = useQuery({
-    queryKey: ['rider', 'dashboard', 'my-rides'],
-    queryFn: fetchAllMyRides,
-    staleTime: 30_000,
-  });
-
-  if (ridesQuery.isLoading) return <PageSkeleton />;
-  if (ridesQuery.isError) {
-    return (
-      <div className="space-y-4">
-        <ErrorAlert error={ridesQuery.error} title="Could not load your dashboard" />
-        <Button onClick={() => void ridesQuery.refetch()}>Try again</Button>
-      </div>
-    );
-  }
-
-  const rides = ridesQuery.data ?? [];
-  const stats = aggregateRiderDashboard(rides, user?.id);
-
+function Stat({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note: string }) {
   return (
-    <div className="space-y-5">
-      <PageHeader className="mb-0" title="Rider dashboard" description="Your rides and spending, calculated from your real ride history." actions={<ButtonLink href="/rider" size="lg">Book a ride</ButtonLink>} />
+    <Card>
+      <CardBody className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-note font-semibold text-muted">{label}</p>
+          <p className="mt-1 text-figure font-bold text-ink">{value}</p>
+          <p className="mt-0.5 text-note text-muted">{note}</p>
+        </div>
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-pale text-brand">
+          <Icon className="size-5" aria-hidden />
+        </span>
+      </CardBody>
+    </Card>
+  );
+}
 
-      {rides.length === 0 ? (
-        <Card>
-          <EmptyState
-            title="No rides yet"
-            description="Book your first Bhorsha Ride and your monthly rides and spending charts will appear here."
-            action={<ButtonLink href="/rider">Book a ride</ButtonLink>}
-          />
-        </Card>
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              { label: 'Total rides', value: String(stats.totalRides), icon: Car },
-              { label: 'Completed rides', value: String(stats.completedRides), icon: CheckCircle2 },
-              { label: 'Total spending', value: formatTk(stats.totalSpending), icon: Banknote },
-              { label: 'Average fare', value: formatTk(stats.averageFare), icon: ReceiptText },
-            ].map(({ label, value, icon: Icon }) => (
-              <Card key={label}>
-                <CardBody className="flex items-center gap-4">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]"><Icon className="size-6" aria-hidden /></span>
-                  <div><p className="text-sm text-slate-500">{label}</p><p className="text-2xl font-bold">{value}</p></div>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-[#dcf2e3] px-3.5 py-2 text-sm font-semibold text-[#0B7266]">
-            <Users className="size-4" aria-hidden /> {stats.sharedRides} shared ride{stats.sharedRides === 1 ? '' : 's'}
-          </p>
-          <div className="grid gap-5 xl:grid-cols-2">
-            <Card>
-              <CardHeader title="Rides per month" description="Last 6 months from your ride history." />
-              <CardBody><BarChart months={stats.months} field="rides" format={(value) => String(value)} /></CardBody>
-            </Card>
-            <Card>
-              <CardHeader title="Spending per month" description="Locked fares from completed rides only." />
-              <CardBody><BarChart months={stats.months} field="spending" format={(value) => formatTk(value)} /></CardBody>
-            </Card>
-          </div>
-        </>
-      )}
+/** One bar a month. The highest one has its number above it; every bar tells its own when it is pointed at or focused. */
+function MonthChart({
+  months,
+  valueOf,
+  format,
+  tick,
+}: {
+  months: MonthBucket[];
+  valueOf: (month: MonthBucket) => number;
+  format: (value: number) => string;
+  tick: (value: number) => string;
+}) {
+  const largest = Math.max(...months.map(valueOf));
+  const top = axisTop(largest);
+  const highest = largest > 0 ? months.findLast((month) => valueOf(month) === largest) : undefined;
+  return (
+    <div className="flex gap-3 pt-6 text-xs text-muted">
+      <div aria-hidden className="flex h-44 flex-col justify-between text-right tabular-nums *:-my-2 *:leading-4">
+        {[top, top / 2, 0].map((value) => (
+          <span key={value}>{tick(value)}</span>
+        ))}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="relative h-44 border-b border-field">
+          <span aria-hidden className="absolute inset-x-0 top-0 border-t border-line" />
+          <span aria-hidden className="absolute inset-x-0 top-1/2 border-t border-line" />
+          <ul className="absolute inset-0 flex">
+            {months.map((month) => {
+              const value = valueOf(month);
+              return (
+                <li key={month.key} className="flex-1">
+                  <button type="button" aria-label={`${month.label}: ${format(value)}`} className="group relative flex size-full cursor-default items-end justify-center focus:outline-hidden">
+                    <span className="relative w-6 rounded-t bg-brand transition-colors group-hover:bg-brand-dark group-focus-visible:bg-brand-dark" style={{ height: `${(value / top) * 100}%` }}>
+                      <span
+                        aria-hidden
+                        className={
+                          'absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-md px-1.5 py-0.5 font-semibold whitespace-nowrap tabular-nums ' +
+                          'group-hover:block group-hover:bg-ink group-hover:text-white group-focus-visible:block group-focus-visible:bg-ink group-focus-visible:text-white ' +
+                          (month === highest ? 'text-ink' : 'hidden')
+                        }
+                      >
+                        {format(value)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div aria-hidden className="mt-2 flex text-center">
+          {months.map(({ key, short }) => (
+            <span key={key} className="flex-1">
+              {short}
+            </span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

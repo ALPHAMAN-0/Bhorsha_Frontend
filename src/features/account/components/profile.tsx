@@ -5,12 +5,11 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Segmented } from '@/components/ui/field';
-import { PhoneField } from '@/features/identity/components/fields';
+import { ContactForm } from '@/features/identity/components/contact-form';
 import {
   useEmergencyContact,
   useGender,
   useMySuspensions,
-  useSaveEmergencyContact,
   useSaveGender,
   useSession,
   useUpdateUser,
@@ -18,7 +17,7 @@ import {
 import { type EmergencyContact, type Gender, MAX, type SessionUser } from '@/features/identity/types';
 import { formatDateTime } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
-import { formatPhone, localPhone } from '@/lib/phone';
+import { formatPhone } from '@/lib/phone';
 
 /** /account: who I am, who gets my SOS, and whether my account is paused. */
 export function Profile() {
@@ -34,7 +33,7 @@ export function Profile() {
       ) : contact.isPending ? (
         <ContactSkeleton />
       ) : (
-        <ContactForm contact={contact.data} />
+        <Contact contact={contact.data} />
       )}
       {user?.role === 'RIDER' && <WomenOnly />}
     </div>
@@ -123,11 +122,7 @@ function Password() {
   );
 }
 
-function ContactForm({ contact }: { contact: EmergencyContact | null }) {
-  const save = useSaveEmergencyContact();
-  const remove = useSaveEmergencyContact();
-  const form = useForm(() => import('@/features/identity/forms').then((rules) => rules.contactForm), { name: contact?.name ?? '', phone: localPhone(contact?.phone ?? ''), relation: contact?.relation ?? '' });
-
+function Contact({ contact }: { contact: EmergencyContact | null }) {
   return (
     <Card>
       <CardHeader
@@ -135,33 +130,7 @@ function ContactForm({ contact }: { contact: EmergencyContact | null }) {
         description="When you press SOS, this person gets a text message with a link that shows where you are."
       />
       <CardBody>
-        <form className="space-y-4" {...form.sendTo((input) => save.mutateAsync(input))}>
-          {!contact && <Alert tone="warning">Nobody gets a text message when you press SOS until you add someone here.</Alert>}
-          <Field label="Their name" error={form.problem('name')}>
-            <Input required maxLength={MAX.contactName} autoComplete="off" {...form.text('name')} />
-          </Field>
-          <PhoneField label="Their phone number" autoComplete="off" required {...form.text('phone')} error={form.problem('phone')} />
-          <Field label="Who are they to you? (optional)" error={form.problem('relation')}>
-            <Input maxLength={MAX.relation} placeholder="Sister" {...form.text('relation')} />
-          </Field>
-          <ErrorAlert error={form.error ?? remove.error} title="Your emergency contact was not changed" />
-          {form.sent && <Alert tone="success">Saved.</Alert>}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" loading={form.busy} disabled={!form.changed || form.sent || remove.isPending}>
-              Save contact
-            </Button>
-            {contact && (
-              <Button
-                variant="secondary"
-                disabled={form.busy}
-                loading={remove.isPending}
-                onClick={() => remove.mutate(null, { onSuccess: () => form.reset({ name: '', phone: '', relation: '' }) })}
-              >
-                Remove
-              </Button>
-            )}
-          </div>
-        </form>
+        <ContactForm contact={contact} />
       </CardBody>
     </Card>
   );

@@ -1,349 +1,341 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RideView } from '@/features/trips/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EmergencyContact } from '@/features/identity/types';
+import { makeFinished, makeQuote, makeRequest, makeRide } from '@/features/trips/__tests__/make-ride';
+import { selectionOf } from '@/features/trips/selection';
+import type { JoinRequestView, NearbyOffer } from '@/features/trips/types';
+import { ApiError } from '@/lib/api/errors';
 
-const {
-  listMyRidesMock,
-  useRideMock,
-  useSessionMock,
-  saveEmergencyContactMock,
-  saveSafetySettingsMock,
-  getMyPaymentsMock,
-} = vi.hoisted(() => ({
-  listMyRidesMock: vi.fn(),
-  useRideMock: vi.fn(),
-  useSessionMock: vi.fn(),
-  saveEmergencyContactMock: vi.fn(),
-  saveSafetySettingsMock: vi.fn(),
-  getMyPaymentsMock: vi.fn(),
+const { search, contact, women, trips, floods, sos, saveContact } = vi.hoisted(() => ({
+  search: { value: '' },
+  contact: { data: null as EmergencyContact | null },
+  women: { available: false, eligible: false },
+  trips: { getQuote: vi.fn(), listMyRides: vi.fn(), listMyJoinRequests: vi.fn(), listNearbyOffers: vi.fn(), createJoinRequest: vi.fn() },
+  floods: { listNearbyFloods: vi.fn(), listActiveZones: vi.fn(), reportFlood: vi.fn(), voteOnFlood: vi.fn() },
+  sos: { sendSos: vi.fn(), sendRideSos: vi.fn() },
+  saveContact: vi.fn(),
 }));
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/rider/safety',
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/rider', useSearchParams: () => new URLSearchParams(search.value) }));
+vi.mock('@/features/trips/api', () => trips);
+vi.mock('@/features/flood/api', () => floods);
+vi.mock('@/features/safety/api', () => sos);
+vi.mock('@/features/identity/hooks', async () => {
+  const { useMutation } = await import('@tanstack/react-query');
+  return {
+    useSession: () => ({ data: { id: 3, fullName: 'Nusrat Jahan', role: 'RIDER' }, isPending: false }),
+    useGender: () => ({ data: { gender: null, women_only_sharing: women } }),
+    useEmergencyContact: () => ({ data: contact.data, isPending: false, isError: false }),
+    useSaveEmergencyContact: () => useMutation({ mutationFn: saveContact }),
+  };
+});
 
-vi.mock('next/dynamic', () => ({
-  default: () =>
-    function MapPlaceholder() {
-      return <div>Map</div>;
-    },
-}));
-
-vi.mock('@/features/identity/hooks', () => ({
-  useSession: useSessionMock,
-  useLogout: () => ({ mutate: vi.fn(), isPending: false }),
-}));
-
-vi.mock('@/features/trips/api', () => ({
-  listMyRides: listMyRidesMock,
-}));
-
-vi.mock('@/features/trips/hooks', () => ({
-  useRide: useRideMock,
-  useCreateJoinRequest: () => ({ mutate: vi.fn(), isPending: false }),
-  useNearbyOffers: () => ({ data: [], isLoading: false, isError: false }),
-}));
-
-vi.mock('@/features/safety/api', () => ({
-  sendRideSos: vi.fn(),
-  sendSos: vi.fn(),
-}));
-
-vi.mock('../api', () => ({
-  reportFloodedRoad: vi.fn(),
-  saveEmergencyContact: saveEmergencyContactMock,
-  saveSafetySettings: saveSafetySettingsMock,
-  getMyPayments: getMyPaymentsMock,
-}));
-
-import { OpsRideDetail } from '../components/ops-ride-detail';
+import { RidesGoingYourWay } from '../components/going-your-way';
+import { ReportFlood } from '../components/report-flood';
 import { RiderDashboard } from '../components/rider-dashboard';
-import { EmergencyContactForm, RiderSafety } from '../components/rider-safety';
-import { RiderPayments } from '../components/rider-payments';
-import { NavLinks } from '@/components/layout/area-nav';
+import { RiderSafety } from '../components/rider-safety';
+import { RiderSos } from '../components/rider-sos';
+import { clearTripPlan, setTripPlan } from '../trip-plan';
 
-function renderWithQuery(ui: ReactElement) {
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
+const page = <T,>(items: T[], total = items.length) => ({ items, meta: { page: 1, limit: 50, total } });
+const banani = { label: 'Banani', lat: 23.794, lng: 90.4043 };
+const uttara = { label: 'Uttara Sector 7', lat: 23.8728, lng: 90.3984 };
+
+function show(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-function makeRide(overrides: Partial<RideView> = {}): RideView {
-  return {
-    id: 37,
-    status: 'COMPLETED',
-    vehicle_type: 'CAR',
-    is_shared: false,
-    seats_total: 3,
-    seats_free: 2,
-    driver_id: 5,
-    vehicle_id: 9,
-    cancel_reason: null,
-    created_at: '2026-12-10T10:04:00.000Z',
-    accepted_at: '2026-12-10T10:05:00.000Z',
-    started_at: '2026-12-10T10:11:00.000Z',
-    completed_at: '2026-12-10T10:31:00.000Z',
-    cancelled_at: null,
-    passengers: [
-      {
-        id: 1,
-        rider_id: 3,
-        status: 'DROPPED',
-        seats: 1,
-        origin: 'Gulshan 2',
-        destination: 'Motijheel',
-        distance_km: 10,
-        fare_bdt: 260,
-        ceiling_bdt: 357,
-      },
-    ],
-    ...overrides,
-  };
+/** What this browser says when it is asked for the position. */
+function setPosition(at: { lat: number; lng: number } | null) {
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: {
+      getCurrentPosition: (ok: (position: object) => void, no?: (error: object) => void) =>
+        at ? ok({ coords: { latitude: at.lat, longitude: at.lng, accuracy: 10 } }) : no?.({ code: 1, message: 'denied' }),
+    },
+  });
 }
 
-describe('Rider dashboard page', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    useSessionMock.mockReturnValue({
-      data: { id: 3, fullName: 'Nadia Chowdhury', role: 'RIDER' },
-      isPending: false,
-    });
+beforeEach(() => {
+  vi.clearAllMocks();
+  act(() => clearTripPlan());
+  search.value = '';
+  contact.data = null;
+  Object.assign(women, { available: false, eligible: false });
+  setPosition(null);
+  Object.defineProperty(navigator, 'permissions', { configurable: true, value: undefined });
+  trips.listMyRides.mockResolvedValue(page([]));
+  trips.listMyJoinRequests.mockResolvedValue([]);
+  trips.listNearbyOffers.mockResolvedValue([]);
+  trips.getQuote.mockImplementation(async (input: object) => makeQuote(input));
+  floods.listNearbyFloods.mockResolvedValue([]);
+  floods.listActiveZones.mockResolvedValue([]);
+});
+
+describe('The dashboard of a rider', () => {
+  const ride = (id: number, days: number, fare: number, shared = false) => {
+    const at = new Date(Date.now() - days * 86_400_000).toISOString();
+    return makeFinished({ id, is_shared: shared, created_at: at, completed_at: at, seat: { fare_bdt: fare } });
+  };
+
+  it('counts the cards, both charts and the table from the ride history', async () => {
+    trips.listMyRides.mockResolvedValue(page([ride(37, 0, 260), ride(38, 0, 140, true), makeRide({ id: 39, status: 'CANCELLED', created_at: new Date().toISOString(), seat: { status: 'CANCELLED', fare_bdt: 500 } })]));
+    show(<RiderDashboard />);
+    // The table below has the same words in its head.
+    const card = (label: string) => screen.getAllByText(label)[0].nextElementSibling;
+    expect(await screen.findByText('Finished rides')).toBeInTheDocument();
+    expect(card('Rides')).toHaveTextContent('3');
+    expect(card('Finished rides')).toHaveTextContent('2');
+    // The cancelled ride cost nothing.
+    expect(card('Spent')).toHaveTextContent('Tk 400');
+    expect(card('Average fare')).toHaveTextContent('Tk 200');
+    expect(screen.getByText('1 shared')).toBeInTheDocument();
+    // Every bar says its month and its number.
+    expect(screen.getByRole('button', { name: /: 3 rides$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /: Tk 400$/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /: 0 rides$/ })).toHaveLength(5);
+    expect(screen.getByText('The same numbers as a table')).toBeInTheDocument();
   });
 
-  it('shows totals and both monthly charts from ride history', async () => {
-    listMyRidesMock.mockResolvedValue({
-      items: [
-        makeRide(),
-        makeRide({
-          id: 38,
-          is_shared: true,
-          passengers: [
-            {
-              id: 2,
-              rider_id: 3,
-              status: 'DROPPED',
-              seats: 1,
-              origin: 'Banani',
-              destination: 'Gulshan 1',
-              distance_km: 4,
-              fare_bdt: 140,
-              ceiling_bdt: 190,
-            },
-          ],
-        }),
-      ],
-      meta: { page: 1, limit: 100, total: 2 },
-    });
-
-    renderWithQuery(<RiderDashboard />);
-
-    expect(await screen.findByRole('heading', { name: 'Rider dashboard' })).toBeInTheDocument();
-    expect(screen.getByText('Total rides')).toBeInTheDocument();
-    expect(screen.getByText('Completed rides')).toBeInTheDocument();
-    expect(screen.getByText('Total spending')).toBeInTheDocument();
-    expect(screen.getByText('Average fare')).toBeInTheDocument();
-    expect(screen.getByText(/1 shared ride/)).toBeInTheDocument();
-    expect(screen.getByText('Rides per month')).toBeInTheDocument();
-    expect(screen.getByText('Spending per month')).toBeInTheDocument();
-    expect(listMyRidesMock).toHaveBeenCalledWith({ page: 1, limit: 100 });
+  it('reads every page of a long history, 50 rides at a time', async () => {
+    const first = Array.from({ length: 50 }, (_, index) => ride(index + 1, 0, 100));
+    trips.listMyRides.mockImplementation(async ({ page: number }: { page: number }) => (number === 1 ? page(first, 51) : page([ride(51, 0, 100)], 51)));
+    show(<RiderDashboard />);
+    expect(await screen.findByText('Finished rides')).toBeInTheDocument();
+    expect(screen.getByText('Finished rides').nextElementSibling).toHaveTextContent('51');
+    expect(trips.listMyRides.mock.calls.map(([input]) => input)).toEqual([
+      { page: 1, limit: 50 },
+      { page: 2, limit: 50 },
+    ]);
   });
 
-  it('shows an honest empty state when the rider has no rides', async () => {
-    listMyRidesMock.mockResolvedValue({
-      items: [],
-      meta: { page: 1, limit: 100, total: 0 },
-    });
-
-    renderWithQuery(<RiderDashboard />);
-
+  it('has no charts without rides, and an error is not an empty history', async () => {
+    const { unmount } = show(<RiderDashboard />);
     expect(await screen.findByText('No rides yet')).toBeInTheDocument();
-    expect(screen.getByText(/monthly rides and spending charts will appear/i)).toBeInTheDocument();
-  });
-
-  it('loads later pages when ride history is longer than one page', async () => {
-    const firstPage = Array.from({ length: 100 }, (_, index) => makeRide({ id: index + 1 }));
-    listMyRidesMock
-      .mockResolvedValueOnce({
-        items: firstPage,
-        meta: { page: 1, limit: 100, total: 101 },
-      })
-      .mockResolvedValueOnce({
-        items: [makeRide({ id: 101 })],
-        meta: { page: 2, limit: 100, total: 101 },
-      });
-
-    renderWithQuery(<RiderDashboard />);
-
-    await waitFor(() => expect(listMyRidesMock).toHaveBeenCalledTimes(2));
-    expect(screen.getAllByText('101').length).toBeGreaterThan(0);
-    expect(listMyRidesMock).toHaveBeenNthCalledWith(1, { page: 1, limit: 100 });
-    expect(listMyRidesMock).toHaveBeenNthCalledWith(2, { page: 2, limit: 100 });
+    unmount();
+    trips.listMyRides.mockRejectedValue(new ApiError(503, 'UNAVAILABLE', 'The server is not available', null));
+    show(<RiderDashboard />);
+    expect(await screen.findByText('Your rides did not load')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText('No rides yet')).not.toBeInTheDocument();
   });
 });
 
-describe('Ops ride details page', () => {
+describe('R14 Safety', () => {
+  it('counts only the steps that are really done', async () => {
+    const { unmount } = show(<RiderSafety />);
+    expect(await screen.findByText('0 of 2 steps done')).toBeInTheDocument();
+    expect(screen.getByText('Add an emergency contact')).toBeInTheDocument();
+    unmount();
+
+    contact.data = { name: 'Salma', phone: '+8801811000099', relation: 'Sister' } as EmergencyContact;
+    setPosition(banani);
+    show(<RiderSafety />);
+    expect(await screen.findByText('1 of 2 steps done')).toBeInTheDocument();
+    expect(screen.getByText('Salma gets a text message')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    expect(await screen.findByText('You are ready for an SOS')).toBeInTheDocument();
+  });
+
+  it('says where to change it when the browser blocks the location', async () => {
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: async () => ({ state: 'denied', addEventListener: vi.fn(), removeEventListener: vi.fn() }) },
+    });
+    show(<RiderSafety />);
+    expect(await screen.findByText(/It is blocked for this site/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
+  });
+
+  it('checks the emergency contact before it is saved', async () => {
+    show(<RiderSafety />);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Their name' }), { target: { value: 'Salma Hossain' } });
+    const phone = screen.getByRole('textbox', { name: 'Their phone number' });
+    fireEvent.change(phone, { target: { value: '0171' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save contact' }));
+    await waitFor(() => expect(phone).toHaveAttribute('aria-invalid', 'true'));
+    expect(saveContact).not.toHaveBeenCalled();
+
+    saveContact.mockResolvedValue({});
+    fireEvent.change(phone, { target: { value: '01712345678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save contact' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(saveContact.mock.calls[0][0]).toMatchObject({ name: 'Salma Hossain', phone: '+8801712345678' });
+  });
+
+  it('names women-only rides only where the API has them', async () => {
+    const { unmount } = show(<RiderSafety />);
+    await screen.findByText('Pickup PIN');
+    expect(screen.queryByText('Women-only shared rides')).not.toBeInTheDocument();
+    unmount();
+    Object.assign(women, { available: true, eligible: true });
+    show(<RiderSafety />);
+    expect(await screen.findByText('You can choose them when you book.')).toBeInTheDocument();
+  });
+});
+
+describe('R11 SOS', () => {
+  const alert = {
+    sent_at: '2026-12-24T02:00:00+06:00',
+    lat: null,
+    lng: null,
+    tracking_url: 'https://api.example.com/api/v1/track/abc',
+    tracking_expires_at: '2026-12-24T04:00:00+06:00',
+    sms: { status: 'NO_CONTACT', to: null },
+  };
+  const button = () => screen.getByRole('button', { name: 'Hold for 1 second to send an SOS' });
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.useFakeTimers();
+    sos.sendSos.mockResolvedValue(alert);
+    sos.sendRideSos.mockResolvedValue(alert);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('sends nothing when the finger lets go too early', async () => {
+    show(<RiderSos />);
+    await pass(50);
+    fireEvent.pointerDown(button());
+    await pass(900);
+    expect(screen.getByText('Keep holding')).toBeInTheDocument();
+    fireEvent.pointerUp(button());
+    await pass(5_000);
+    expect(sos.sendSos).not.toHaveBeenCalled();
+    expect(screen.getByText('Hold for 1 second')).toBeInTheDocument();
   });
 
-  it('shows trip steps, fare breakdown, people and problems', () => {
-    useRideMock.mockReturnValue({
-      data: makeRide(),
-      isLoading: false,
-      isError: false,
-      error: null,
-    });
-
-    renderWithQuery(<OpsRideDetail rideId={37} />);
-
-    expect(screen.getByRole('heading', { name: 'Ride 37' })).toBeInTheDocument();
-    expect(screen.getByText(/fare was locked at booking/i)).toBeInTheDocument();
-    expect(screen.getByText('Trip steps')).toBeInTheDocument();
-    expect(screen.getByText('Booked')).toBeInTheDocument();
-    expect(screen.getByText('PIN was right')).toBeInTheDocument();
-    expect(screen.getByText('Dropped off')).toBeInTheDocument();
-    expect(screen.getByText('Base — first 2 km')).toBeInTheDocument();
-    expect(screen.getByText('8 km at Tk 25')).toBeInTheDocument();
-    expect(screen.getByText('Legal limit')).toBeInTheDocument();
-    expect(screen.getByText('Rider paid in cash')).toBeInTheDocument();
-    expect(screen.getByText('Below legal limit')).toBeInTheDocument();
-    expect(screen.getByText('People')).toBeInTheDocument();
-    expect(screen.getByText('No case has been opened for this ride.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open a case/i })).toBeInTheDocument();
+  it('goes out after 1 second, also with the keyboard, and says that nobody was texted', async () => {
+    show(<RiderSos />);
+    await pass(50);
+    fireEvent.keyDown(button(), { key: 'Enter' });
+    await pass(1_100);
+    await pass(3_100);
+    expect(sos.sendSos).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: 'SOS sent' })).toBeInTheDocument();
+    expect(screen.getByText(/You have no emergency contact yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Call 999/ })).toHaveAttribute('href', 'tel:999');
   });
 
-  it('shows an error instead of invented ride details when loading fails', () => {
-    useRideMock.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-      error: new Error('Ride not found'),
-    });
-
-    renderWithQuery(<OpsRideDetail rideId={404} />);
-
-    expect(screen.getByText('Could not load Ride 404')).toBeInTheDocument();
-    expect(screen.queryByText('Trip steps')).not.toBeInTheDocument();
-  });
-});
-
-describe('Safety page and emergency contact form', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  it('is about the ride that is on', async () => {
+    trips.listMyRides.mockResolvedValue(page([makeRide()]));
+    setPosition(banani);
+    show(<RiderSos />);
+    await pass(50);
+    expect(screen.getByText(/and ride #48/)).toBeInTheDocument();
+    fireEvent.pointerDown(button());
+    await pass(1_100);
+    expect(sos.sendRideSos).toHaveBeenCalledWith(48, { lat: banani.lat, lng: banani.lng });
   });
 
-  it('shows the protection summary and lets each safety switch change', async () => {
-    saveSafetySettingsMock.mockResolvedValue({ ok: true });
-    renderWithQuery(<RiderSafety />);
-
-    expect(screen.getByRole('heading', { name: 'Safety' })).toBeInTheDocument();
-    expect(screen.getByText('You are well protected')).toBeInTheDocument();
-    expect(screen.getByText('3 of 4 safety steps done')).toBeInTheDocument();
-    expect(screen.getByText('Emergency contacts')).toBeInTheDocument();
-    expect(screen.getByText('Salma Hossain')).toBeInTheDocument();
-    expect(screen.getByText('1 added')).toBeInTheDocument();
-    expect(screen.getByText('Flood and road alerts')).toBeInTheDocument();
-    expect(screen.getByText('Help')).toBeInTheDocument();
-
-    const shareSwitch = screen.getByRole('switch', { name: 'Share every trip' });
-    expect(shareSwitch).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(shareSwitch);
-    expect(shareSwitch).toHaveAttribute('aria-checked', 'false');
-
-    const pinSwitch = screen.getByRole('switch', { name: 'Ask for trip PIN' });
-    fireEvent.click(pinSwitch);
-    expect(pinSwitch).toHaveAttribute('aria-checked', 'false');
-    await waitFor(() => expect(saveSafetySettingsMock).toHaveBeenCalled());
-  });
-
-  it('opens and closes the emergency contact form from the Safety row', () => {
-    renderWithQuery(<RiderSafety />);
-
-    expect(screen.queryByPlaceholderText('+8801712345678')).not.toBeInTheDocument();
-
-    const row = screen.getByRole('button', { name: /Emergency contacts/ });
-    expect(row).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(row);
-
-    expect(row).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByPlaceholderText('+8801712345678')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save emergency contact' })).toBeInTheDocument();
-
-    fireEvent.click(row);
-    expect(row).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByPlaceholderText('+8801712345678')).not.toBeInTheDocument();
-  });
-
-  it('shows inline errors and does not save an invalid emergency contact', async () => {
-    renderWithQuery(<EmergencyContactForm initialName="Salma Hossain" onSaved={vi.fn()} />);
-
-    fireEvent.change(screen.getByPlaceholderText('+8801712345678'), {
-      target: { value: '01712345678' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save emergency contact' }));
-
-    expect(await screen.findByText(/Use a Bangladeshi number/i)).toBeInTheDocument();
-    expect(saveEmergencyContactMock).not.toHaveBeenCalled();
-  });
-
-  it('saves a valid emergency contact and reports the saved name', async () => {
-    const onSaved = vi.fn();
-    saveEmergencyContactMock.mockResolvedValue({ ok: true });
-    renderWithQuery(<EmergencyContactForm initialName="Salma Hossain" onSaved={onSaved} />);
-
-    fireEvent.change(screen.getByPlaceholderText('+8801712345678'), {
-      target: { value: '+8801712345678' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('Sister, friend, parent'), {
-      target: { value: 'Sister' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save emergency contact' }));
-
-    await waitFor(() => expect(saveEmergencyContactMock).toHaveBeenCalledTimes(1));
-    expect(saveEmergencyContactMock.mock.calls[0][0]).toEqual({
-      name: 'Salma Hossain',
-      phone: '+8801712345678',
-      relation: 'Sister',
-    });
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('Salma Hossain'));
-    expect(await screen.findByText('Emergency contact saved')).toBeInTheDocument();
+  it('still goes out when the ride in the address is not theirs', async () => {
+    search.value = 'rideId=9';
+    sos.sendRideSos.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Ride not found', null));
+    setPosition(banani);
+    show(<RiderSos />);
+    await pass(50);
+    fireEvent.pointerDown(button());
+    await pass(1_200);
+    expect(sos.sendRideSos).toHaveBeenCalledWith(9, expect.anything());
+    expect(sos.sendSos).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: 'SOS sent' })).toBeInTheDocument();
   });
 });
 
-describe('Rider payments page', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-  it('lists payments from the API', async () => {
-    getMyPaymentsMock.mockResolvedValue({
-      items: [{ id: 1, ride_id: 37, amount_bdt: 260, method: 'CASH', status: 'PAID', created_at: '2026-12-10T10:31:00.000Z' }],
-      meta: { page: 1, limit: 10, total: 1 },
-    });
-    renderWithQuery(<RiderPayments />);
-    expect(await screen.findByRole('heading', { name: 'Payments' })).toBeInTheDocument();
-    expect(await screen.findByText('Ride 37')).toBeInTheDocument();
-    expect(screen.getByText(/Tk 260/)).toBeInTheDocument();
+describe('R12 Deep water', () => {
+  it('sends the depth and the words of the rider from where they are', async () => {
+    setPosition(banani);
+    floods.reportFlood.mockResolvedValue({});
+    show(<ReportFlood />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Send report' }));
+    expect(await screen.findByText('Choose how deep it is')).toBeInTheDocument();
+    expect(floods.reportFlood).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('radio', { name: /^Knee deep/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Where exactly/ }), { target: { value: 'Under the flyover' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByText('Thank you')).toBeInTheDocument();
+    expect(floods.reportFlood.mock.calls[0][0]).toMatchObject({ lat: banani.lat, lng: banani.lng, note: 'Knee deep: Under the flyover' });
+  });
+
+  it('shows the reports near the pickup when the browser does not say where the rider is', async () => {
+    act(() => setTripPlan(selectionOf(uttara, null)));
+    show(<ReportFlood />);
+    expect(await screen.findByText('No deep water reported near you')).toBeInTheDocument();
+    expect(floods.listNearbyFloods.mock.calls[0][0]).toMatchObject({ lat: expect.closeTo(uttara.lat, 2), lng: expect.closeTo(uttara.lng, 2) });
+  });
+
+  it('invents no place when it knows none', async () => {
+    show(<ReportFlood />);
+    expect(await screen.findByText('We do not know where you are')).toBeInTheDocument();
+    expect(floods.listNearbyFloods).not.toHaveBeenCalled();
   });
 });
 
-describe('Rider nav', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-  it('keeps Account as an inert nav name with no Account page link', () => {
-    useSessionMock.mockReturnValue({
-      data: { fullName: 'Nadia Rahman', role: 'RIDER' },
-      isPending: false,
+describe('R10 Rides going your way', () => {
+  const offer = (overrides: Partial<NearbyOffer> = {}): NearbyOffer => ({
+    kind: 'RIDE',
+    ride_id: 60,
+    route_offer_id: null,
+    driver_id: 6,
+    driver_first_name: 'Jamal',
+    driver_rating: 4.7,
+    vehicle_type: 'CAR',
+    seats_available: 1,
+    status: 'IN_PROGRESS',
+    distance_km: 1.2,
+    expires_at: null,
+    ...overrides,
+  });
+
+  it('needs a trip first', async () => {
+    show(<RidesGoingYourWay />);
+    expect(await screen.findByText('Choose where to go first')).toBeInTheDocument();
+    expect(trips.listNearbyOffers).not.toHaveBeenCalled();
+  });
+
+  it('says so when nobody drives that way', async () => {
+    act(() => setTripPlan(selectionOf(banani, uttara)));
+    show(<RidesGoingYourWay />);
+    expect(await screen.findByText('Nobody within 5 km drives your way now')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'No thanks, keep my own ride' })).toHaveAttribute('href', '/rider/choose');
+  });
+
+  it('asks a driver for the seat, with this trip', async () => {
+    act(() => setTripPlan(selectionOf(banani, uttara)));
+    trips.listNearbyOffers.mockResolvedValue([offer(), offer({ kind: 'ROUTE_OFFER', ride_id: null, route_offer_id: 22, driver_first_name: 'Rafiq', vehicle_type: 'CNG' })]);
+    const asked = { id: 10, ride_id: null, route_offer_id: 22, status: 'PENDING', initiated_by: 'RIDER', expires_at: new Date(Date.now() + 12_000).toISOString() } as JoinRequestView;
+    trips.createJoinRequest.mockImplementation(async () => {
+      trips.listMyJoinRequests.mockResolvedValue([asked]);
+      return asked;
     });
-    renderWithQuery(<NavLinks area="rider" layout="row" pathname="/rider" />);
-    expect(screen.getByText('Account')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Account/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Home/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Trips/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Safety/ })).toBeInTheDocument();
+    show(<RidesGoingYourWay />);
+    expect(await screen.findByText('Jamal')).toBeInTheDocument();
+    expect((await screen.findAllByText('Tk 127.5')).length).toBe(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Rafiq to join' }));
+    expect(await screen.findByText(/Asked\. Rafiq can answer for another 0:1\d/)).toBeInTheDocument();
+    expect(trips.createJoinRequest.mock.calls[0][0]).toMatchObject({ route_offer_id: 22, seats: 1, pickup_lat: banani.lat, dropoff_lat: uttara.lat });
+    expect(trips.createJoinRequest.mock.calls[0][0]).not.toHaveProperty('ride_id');
+    expect(screen.getByRole('button', { name: 'Ask Jamal to join' })).toBeEnabled();
+  });
+
+  it('lets a rider look around while their own request waits, but not once a driver has it', async () => {
+    act(() => setTripPlan(selectionOf(banani, uttara)));
+    trips.listNearbyOffers.mockResolvedValue([offer()]);
+    trips.listMyRides.mockResolvedValue(page([makeRequest()]));
+    const { unmount } = show(<RidesGoingYourWay />);
+    expect(await screen.findByRole('button', { name: 'Ask Jamal to join' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'No thanks, keep my own ride' })).toHaveAttribute('href', '/rider/ride/48');
+    unmount();
+
+    trips.listMyRides.mockResolvedValue(page([makeRide()]));
+    show(<RidesGoingYourWay />);
+    const status = await screen.findByText('You are on ride #48');
+    expect(within(status.closest('[role]') as HTMLElement).getByRole('link', { name: 'Open your ride' })).toHaveAttribute('href', '/rider/ride/48');
+    expect(screen.queryByRole('button', { name: 'Ask Jamal to join' })).not.toBeInTheDocument();
   });
 });

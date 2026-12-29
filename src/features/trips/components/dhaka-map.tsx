@@ -451,6 +451,7 @@ export function DhakaMap({
             <button
               key={layerKey}
               type="button"
+              aria-pressed={mapLayer === layerKey}
               onClick={() => setMapLayer(layerKey)}
               className={cn(
                 'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',

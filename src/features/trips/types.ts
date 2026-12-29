@@ -268,6 +268,12 @@ export interface CreateRatingInput {
   comment?: string;
 }
 
+export const RATING_COMMENT_MAX = 500;
+
+/** The API keeps one comment: the chips that were chosen, then the rider's own words. */
+export const ratingComment = ({ tags, comment }: { tags: string[]; comment: string }): string | undefined =>
+  [tags.join(', '), comment.trim()].filter(Boolean).join('. ') || undefined;
+
 export interface RatingResult {
   id: number;
   ride_id: number;

@@ -1,117 +1,122 @@
 import { describe, expect, it } from 'vitest';
-import type { RideView } from '@/features/trips/types';
-import { aggregateRiderDashboard, filterOpsRides, opsStatusForFilter, paginationLabel } from '../logic';
-import {
-  appealSchema,
-  bookingSchema,
-  emergencyContactSchema,
-  floodReportSchema,
-  ratingSchema,
-  reportProblemSchema,
-  zodFieldErrors,
-} from '../schemas';
+import { makeFinished, makeRequest, makeRide, makeSeat } from '@/features/trips/__tests__/make-ride';
+import type { PassengerView, RideView } from '@/features/trips/types';
+import { aggregateRiderDashboard, axisTop, destinationOf, originOf, placeIdeas, rideHeadline, ridePart, shortLabel } from '../logic';
 
-function ride(overrides: Partial<RideView> = {}): RideView {
-  return {
-    id: 37,
-    status: 'COMPLETED',
-    vehicle_type: 'CAR',
-    is_shared: false,
-    seats_total: 3,
-    seats_free: 2,
-    driver_id: 5,
-    vehicle_id: 9,
-    cancel_reason: null,
-    created_at: '2026-12-10T10:00:00.000Z',
-    accepted_at: '2026-12-10T10:01:00.000Z',
-    started_at: '2026-12-10T10:05:00.000Z',
-    completed_at: '2026-12-10T10:31:00.000Z',
-    cancelled_at: null,
-    passengers: [
-      {
-        id: 1,
-        rider_id: 3,
-        status: 'DROPPED',
-        seats: 1,
-        origin: 'Gulshan 2',
-        destination: 'Motijheel',
-        distance_km: 8,
-        fare_bdt: 260,
-        ceiling_bdt: 357,
-      },
-    ],
-    ...overrides,
-  };
-}
+const at = (status: RideView['status'], seat: Partial<PassengerView> = {}, ride: Partial<RideView> = {}) => {
+  const made = makeRide({ status, seat, ...ride });
+  return [made, made.passengers[0]] as const;
+};
 
-describe('rider Zod schemas', () => {
-  it('validates booking and rejects same place and shared bike', () => {
-    const base = {
-      pickup: { label: 'Banani', lat: 23.794, lng: 90.4043 },
-      dropoff: { label: 'Uttara', lat: 23.8728, lng: 90.3984 },
-      distanceKm: 9,
-      vehicleType: 'CAR' as const,
-      rideOption: 'SHARED' as const,
-    };
-    expect(bookingSchema.safeParse(base).success).toBe(true);
-    const same = bookingSchema.safeParse({ ...base, dropoff: base.pickup });
-    expect(same.success).toBe(false);
-    if (!same.success) expect(zodFieldErrors(same.error).dropoff).toMatch(/same place/i);
-    expect(bookingSchema.safeParse({ ...base, vehicleType: 'BIKE' }).success).toBe(false);
+describe('the names of places', () => {
+  it('makes a long name short enough for a headline', () => {
+    expect(shortLabel('Gulshan 2 Circle')).toBe('Gulshan 2');
+    expect(shortLabel('Uttara, Sector 7, Dhaka')).toBe('Uttara');
+    expect(shortLabel('Airport (HSIA)')).toBe('Airport');
+    expect(shortLabel('Circle')).toBe('Circle');
+    // Half of the coordinates is no place.
+    expect(shortLabel('23.7937, 90.4066')).toBe('23.7937, 90.4066');
+    expect(shortLabel('Pin (23.7937, 90.4066)')).toBe('Map pin');
   });
 
-  it('validates flood, emergency contact, report, rating and appeal forms', () => {
-    expect(floodReportSchema.safeParse({ road: 'Kemal Ataturk Avenue', waterLevel: 'KNEE_DEEP', lat: 23.79, lng: 90.41 }).success).toBe(true);
-    expect(floodReportSchema.safeParse({ road: 'No', waterLevel: 'KNEE_DEEP', lat: 23.79, lng: 90.41 }).success).toBe(false);
-    expect(emergencyContactSchema.safeParse({ name: 'Salma Jahan', phone: '+8801712345678' }).success).toBe(true);
-    expect(emergencyContactSchema.safeParse({ name: 'Salma Jahan', phone: '01712345678' }).success).toBe(false);
-    expect(reportProblemSchema.safeParse({ category: 'EXTRA_MONEY', rideId: 37 }).success).toBe(true);
-    expect(reportProblemSchema.safeParse({ category: 'SOMETHING_ELSE', note: 'short' }).success).toBe(false);
-    expect(ratingSchema.safeParse({ score: 5, chips: ['Safe driving'], comment: 'Good' }).success).toBe(true);
-    expect(ratingSchema.safeParse({ score: 0, chips: [] }).success).toBe(false);
-    expect(appealSchema.safeParse({ strikeId: 5, reason: 'Traffic made me late' }).success).toBe(true);
+  it('shows the coordinates of a booking without names', () => {
+    const seat = makeSeat({ origin: null, destination: null });
+    expect(originOf(seat)).toBe('23.7551, 90.3745');
+    expect(destinationOf(seat)).toBe('23.7806, 90.4163');
+    expect(originOf(undefined)).toBe('the pickup');
   });
 });
 
-describe('rider dashboard aggregation', () => {
-  it('counts rides and completed spending by month from API rides only', () => {
+describe('places to go to', () => {
+  it('starts with where the rider went before, each place once', () => {
+    const rides = [
+      makeFinished({ id: 3, created_at: '2026-12-20T10:00:00.000Z' }),
+      makeFinished({ id: 2, created_at: '2026-12-10T10:00:00.000Z' }),
+      makeFinished({ id: 1, created_at: '2026-12-01T10:00:00.000Z', seat: { destination: 'New Market' } }),
+    ];
+    const ideas = placeIdeas(rides, 3);
+    expect(ideas.map(({ place, lastTripAt }) => [place.label, lastTripAt])).toEqual([
+      ['Gulshan 1 Circle', '2026-12-20T10:00:00.000Z'],
+      ['New Market', '2026-12-01T10:00:00.000Z'],
+      ['Airport (HSIA)', null],
+    ]);
+    expect(ideas[0].place).toMatchObject({ lat: 23.7806, lng: 90.4163 });
+  });
+
+  it("never offers a co-rider's place", () => {
+    const shared = makeFinished({ is_shared: true, passengers: [makeSeat({ rider_id: 4, destination: 'A private home' })] });
+    expect(placeIdeas([shared], 3).every(({ lastTripAt }) => lastTripAt === null)).toBe(true);
+  });
+});
+
+describe('where a ride stands', () => {
+  it('goes from the search to the trip', () => {
+    expect(ridePart(...at('REQUESTED'))).toBe('SEARCH');
+    expect(ridePart(...at('OFFERING'))).toBe('SEARCH');
+    expect(ridePart(...at('ACCEPTED'))).toBe('COMING');
+    expect(ridePart(...at('ARRIVED'))).toBe('HERE');
+    expect(ridePart(...at('IN_PROGRESS', { status: 'PICKED_UP' }))).toBe('TRIP');
+    expect(ridePart(...at('AWAITING_HANDOVER', { status: 'PICKED_UP' }))).toBe('HANDOVER');
+  });
+
+  it('follows the own seat on a shared ride, not the vehicle', () => {
+    // Someone else is in the vehicle already, and it is on its way to this rider.
+    expect(ridePart(...at('IN_PROGRESS', { status: 'CONFIRMED' }, { is_shared: true }))).toBe('COMING');
+    // The driver has reached the first pickup, which is not this one.
+    expect(ridePart(...at('ARRIVED', {}, { is_shared: true }))).toBe('COMING');
+    expect(ridePart(...at('IN_PROGRESS', { arrived_at: '2026-12-02T09:50:00.000Z' }, { is_shared: true }))).toBe('HERE');
+  });
+
+  it('says it in one line', () => {
+    const request = makeRequest();
+    expect(rideHeadline(request, request.passengers[0])).toBe('Finding you a driver');
+    expect(rideHeadline(...at('ACCEPTED'))).toBe('Karim is on the way');
+    expect(rideHeadline(...at('ARRIVED'))).toBe('Karim is here');
+    expect(rideHeadline(...at('IN_PROGRESS', { status: 'PICKED_UP' }))).toBe('On the way to Gulshan 1');
+    expect(rideHeadline(...at('AWAITING_HANDOVER', { status: 'PICKED_UP' }))).toBe('Finding you another driver');
+  });
+});
+
+describe('the numbers of the dashboard', () => {
+  const now = Date.parse('2026-12-29T00:00:00.000Z');
+  const ride = (id: number, overrides: Partial<RideView> = {}) => makeFinished({ id, ...overrides, seat: { fare_bdt: 260 } });
+
+  it('counts rides and spending by month', () => {
     const stats = aggregateRiderDashboard(
       [
-        ride(),
-        ride({ id: 38, is_shared: true, created_at: '2026-11-05T10:00:00.000Z', completed_at: '2026-11-05T10:20:00.000Z' }),
-        ride({ id: 39, status: 'CANCELLED', completed_at: null }),
+        ride(37),
+        ride(38, { is_shared: true, created_at: '2026-11-05T10:00:00.000Z', completed_at: '2026-11-05T10:20:00.000Z' }),
+        makeRide({ id: 39, status: 'CANCELLED', cancelled_at: '2026-12-02T09:45:00.000Z', seat: { status: 'CANCELLED', fare_bdt: 260 } }),
       ],
       3,
-      new Date('2026-12-29T00:00:00.000Z'),
+      now,
     );
-    expect(stats.totalRides).toBe(3);
-    expect(stats.completedRides).toBe(2);
-    expect(stats.sharedRides).toBe(1);
-    expect(stats.totalSpending).toBe(520);
-    expect(stats.averageFare).toBe(260);
-    expect(stats.months.at(-1)).toMatchObject({ rides: 2, spending: 260 });
+    expect(stats).toMatchObject({ totalRides: 3, completedRides: 2, sharedRides: 1, totalSpending: 520, averageFare: 260 });
+    expect(stats.months.map(({ key }) => key)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+    expect(stats.months.at(-1)).toEqual({ key: '2026-12', label: 'Dec 2026', short: 'Dec', rides: 2, spending: 260 });
     expect(stats.months.at(-2)).toMatchObject({ rides: 1, spending: 260 });
   });
-});
 
-describe('ops rides filtering and pagination', () => {
-  it('maps design filters to API statuses', () => {
-    expect(opsStatusForFilter('LOOKING')).toBe('REQUESTED');
-    expect(opsStatusForFilter('IN_PROGRESS')).toBe('IN_PROGRESS');
-    expect(opsStatusForFilter('ALL')).toBeUndefined();
-    expect(opsStatusForFilter('TODAY')).toBeUndefined();
+  it('counts only what this rider pays on a shared ride', () => {
+    const shared = makeFinished({
+      is_shared: true,
+      passengers: [makeSeat({ id: 13, rider_id: 4, status: 'DROPPED', fare_bdt: 999 }), makeSeat({ status: 'DROPPED', fare_bdt: 100 })],
+    });
+    expect(aggregateRiderDashboard([shared], 3, now).totalSpending).toBe(100);
   });
 
-  it('searches loaded rides and filters today', () => {
-    const rides = [ride(), ride({ id: 41, status: 'REQUESTED', created_at: '2026-12-29T08:00:00.000Z' })];
-    expect(filterOpsRides(rides, 'ALL', 'motijheel')).toHaveLength(2);
-    expect(filterOpsRides(rides, 'ALL', '41')).toHaveLength(1);
-    expect(filterOpsRides(rides, 'TODAY', '', new Date('2026-12-29T12:00:00.000Z'))).toHaveLength(1);
+  it('does not count a seat that this rider gave back, though the ride was finished', () => {
+    const left = makeFinished({ is_shared: true, seat: { status: 'NO_SHOW' } });
+    expect(aggregateRiderDashboard([left], 3, now)).toMatchObject({ totalRides: 1, completedRides: 0, totalSpending: 0, averageFare: 0 });
   });
 
-  it('formats the design pagination label', () => {
-    expect(paginationLabel(1, 9, 412, 9)).toBe('1 to 9 of 412 rides');
-    expect(paginationLabel(2, 9, 20, 9)).toBe('10 to 18 of 20 rides');
-    expect(paginationLabel(1, 9, 0, 0)).toBe('0 of 0 rides');
+  it('uses the months of Dhaka', () => {
+    // 1 January, 00:30 in Dhaka.
+    const newYear = Date.parse('2026-12-31T18:30:00.000Z');
+    expect(aggregateRiderDashboard([], 3, newYear, 1).months).toEqual([{ key: '2027-01', label: 'Jan 2027', short: 'Jan', rides: 0, spending: 0 }]);
+  });
+
+  it('ends the axis of a chart at a round number', () => {
+    expect([0, 1, 2, 3, 5, 7, 10, 11, 45, 380, 1000, 1001].map(axisTop)).toEqual([2, 2, 2, 4, 6, 10, 10, 20, 60, 400, 1000, 2000]);
   });
 });

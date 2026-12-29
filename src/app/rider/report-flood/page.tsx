@@ -1,14 +1,8 @@
 import type { Metadata } from 'next';
-import { AppShell } from '@/components/layout/app-shell';
-import { SosButton } from '@/features/safety/components/sos-button';
-import { ReportFlood } from '@/features/rider/components/rider-safety';
+import { ReportFlood } from '@/features/rider/components/report-flood';
 
-export const metadata: Metadata = { title: 'Report a flood' };
+export const metadata: Metadata = { title: 'Deep water' };
 
 export default function ReportFloodPage() {
-  return (
-    <AppShell area="rider" actions={<SosButton size="sm" />}>
-      <ReportFlood />
-    </AppShell>
-  );
+  return <ReportFlood />;
 }

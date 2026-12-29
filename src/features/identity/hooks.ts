@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useHydrated } from '@/components/ui/use-hydrated';
+import { clearTripPlan } from '@/features/rider/trip-plan';
 import { leaveFor } from '@/lib/api/client';
 import { SESSION_KEY } from '@/lib/api/read';
 import { useRead } from '@/lib/api/use-read';
@@ -54,6 +55,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSettled: () => {
+      clearTripPlan();
       const user = queryClient.getQueryData<SessionUser>(identityKeys.session);
       leaveFor(user ? loginPageFor(HOME_BY_ROLE[user.role]) : '/login');
     },

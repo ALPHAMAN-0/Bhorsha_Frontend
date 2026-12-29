@@ -105,7 +105,7 @@ export function RideHistoryView() {
                       <div className="flex w-full items-center justify-between gap-4 sm:w-auto">
                         <span className="text-base font-semibold text-slate-900 tabular-nums">{formatTk(seat?.fare_bdt)}</span>
                         {live ? (
-                          <Link href="/rider" className={buttonClass('primary', 'sm')}>
+                          <Link href={`/rider/ride/${ride.id}`} className={buttonClass('primary', 'sm')}>
                             Track live
                           </Link>
                         ) : (

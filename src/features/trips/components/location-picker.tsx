@@ -12,35 +12,14 @@ import type { RouteSummary } from '@/features/geo/types';
 import { useMapAreas } from '@/features/flood/hooks';
 import { cn } from '@/lib/cn';
 import { formatKm } from '@/lib/format';
-import { currentPositionDetailed, distanceKm, type Place } from '@/lib/geo';
+import { currentPositionDetailed, type Place } from '@/lib/geo';
 import { reverseGeocode } from '../geocoding';
+import { isSamePlace, selectionOf, type TripSelection } from '../selection';
 import type { LatLngPoint } from '../types';
 import { DhakaMap, type MapFocusRequest } from './dhaka-map';
 import { PlaceAutocompleteInput } from './place-autocomplete-input';
 
-export interface TripSelection {
-  pickup: Place | null;
-  dropoff: Place | null;
-  distanceKm: number;
-  durationMin: number | null;
-  source: 'google-routes' | 'osrm-road' | 'straight-line';
-}
-
-function estimateDrivingMin(km: number): number {
-  return Math.max(4, Math.round((km / 18) * 60));
-}
-
-/** A trip between two places, as long as the straight line until the map knows the road. */
-export function selectionOf(pickup: Place | null, dropoff: Place | null): TripSelection {
-  const straight = pickup && dropoff ? distanceKm(pickup, dropoff) : 0;
-  const km = straight > 0 ? Math.max(0.5, straight) : 0;
-  return { pickup, dropoff, distanceKm: km, durationMin: km > 0 ? estimateDrivingMin(km) : null, source: 'straight-line' };
-}
-
-/** Whether both ends are the same spot, about 10 m apart at most. */
-export function isSamePlace({ pickup, dropoff }: Pick<TripSelection, 'pickup' | 'dropoff'>): boolean {
-  return Boolean(pickup && dropoff && Math.abs(pickup.lat - dropoff.lat) < 0.0001 && Math.abs(pickup.lng - dropoff.lng) < 0.0001);
-}
+export type { TripSelection };
 
 function SwapEndpointsButton({
   disabled,
@@ -278,7 +257,8 @@ export function LocationPicker({
 
   if (minimal) {
     return (
-      <div className="relative h-full min-h-72">
+      // Its own layer, so that the list of a place search above it is not covered by the map's buttons.
+      <div className="relative isolate h-full min-h-72">
         <DhakaMap
           pickup={selection.pickup}
           dropoff={selection.dropoff}

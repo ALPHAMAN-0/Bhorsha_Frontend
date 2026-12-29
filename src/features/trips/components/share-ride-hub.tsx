@@ -12,7 +12,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, PageSkeleton, Spinner } from '@/components/ui/feedback';
 import { Field, Select } from '@/components/ui/field';
 import { VEHICLE_LABEL } from '@/features/fleet/types';
-import { formatDateTime, formatKm, formatTk } from '@/lib/format';
+import { formatDateTime, formatKm, formatTk, humanize } from '@/lib/format';
 import { clock, useSecondsUntil } from '@/lib/use-seconds-until';
 import { useCreateJoinRequest, useMyJoinRequests, useNearbyOffers, useQuote } from '../hooks';
 import { driverLabel, driverName, type NearbyOffer, openInvites } from '../types';
@@ -120,7 +120,7 @@ export function ShareRideHub() {
         <DriverInviteBanner
           key={invite.id}
           invite={invite}
-          onAccepted={() => router.push('/rider')}
+          onAccepted={(rideId) => router.push(rideId ? `/rider/ride/${rideId}` : '/rider/rides')}
           onDismiss={() => setDismissedIds((prev) => [...prev, invite.id])}
         />
       ))}
@@ -227,7 +227,7 @@ export function ShareRideHub() {
                         </div>
                         <p className="text-xs text-slate-500">
                           {formatKm(offer.distance_km)} from your pickup · Status:{' '}
-                          <span className="font-medium text-slate-700">{offer.status}</span>
+                          <span className="font-medium text-slate-700">{humanize(offer.status)}</span>
                         </p>
                       </div>
 
@@ -302,7 +302,7 @@ export function ShareRideHub() {
                   <div className="flex items-center gap-2">
                     {req.status === 'PENDING' && <LiveCountdownLabel expiresAt={req.expires_at} />}
                     {req.status === 'ACCEPTED' && req.ride_id && (
-                      <Link href="/rider" className={buttonClass('primary', 'sm')}>
+                      <Link href={`/rider/ride/${req.ride_id}`} className={buttonClass('primary', 'sm')}>
                         Open Ride #{req.ride_id}
                         <ArrowRight className="size-3.5" aria-hidden />
                       </Link>

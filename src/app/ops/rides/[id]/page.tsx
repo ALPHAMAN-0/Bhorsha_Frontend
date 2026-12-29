@@ -1,25 +1,28 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { AppShell } from '@/components/layout/app-shell';
-import { PageSkeleton } from '@/components/ui/feedback';
-import { OpsRideDetail } from '@/features/rider/components/ops-ride-detail';
+import { OpsRide, RideSkeleton } from '@/features/trips/components/ops-ride';
+import { rideRead } from '@/features/trips/reads';
+import { Prefetch } from '@/lib/api/prefetch';
+import { positiveInt } from '@/lib/query-params';
 
-// Ride id is runtime data; the page streams after the shell.
-export const instant = false;
+export const metadata: Metadata = { title: 'Ride' };
 
-export const metadata: Metadata = { title: 'Ride details' };
-
-async function RideDetailFromParams({ params }: { params: PageProps<'/ops/rides/[id]'>['params'] }) {
-  const { id } = await params;
-  return <OpsRideDetail rideId={Number(id)} />;
+export default function OpsRidePage({ params }: PageProps<'/ops/rides/[id]'>) {
+  return (
+    // params are runtime data, so they are read inside Suspense.
+    <Suspense fallback={<RideSkeleton />}>
+      <RideById params={params} />
+    </Suspense>
+  );
 }
 
-export default function OpsRideDetailPage(props: PageProps<'/ops/rides/[id]'>) {
+async function RideById({ params }: { params: PageProps<'/ops/rides/[id]'>['params'] }) {
+  const id = positiveInt((await params).id);
+  if (!id) notFound();
   return (
-    <AppShell area="ops">
-      <Suspense fallback={<PageSkeleton />}>
-        <RideDetailFromParams params={props.params} />
-      </Suspense>
-    </AppShell>
+    <Prefetch reads={[rideRead(id)]}>
+      <OpsRide id={id} />
+    </Prefetch>
   );
 }
