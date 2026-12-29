@@ -180,7 +180,7 @@ export function ChoiceCards<T extends string>({
             disabled={option.disabled}
             onChange={() => onChange(option.value)}
           />
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-ink">{option.title}</span>
             {option.text && <span className="mt-0.5 block text-note text-muted">{option.text}</span>}
           </span>

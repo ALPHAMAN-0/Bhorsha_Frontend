@@ -73,8 +73,8 @@ function useRefreshStrikes() {
   };
 }
 
-export function useStrikes(filters: StrikeFilters) {
-  return useQuery({ queryKey: ['strikes', 'list', filters], queryFn: () => listStrikes(filters) });
+export function useStrikes(filters: StrikeFilters, enabled = true) {
+  return useQuery({ queryKey: ['strikes', 'list', filters], queryFn: () => listStrikes(filters), enabled });
 }
 
 export function useUpdateStrike() {
@@ -90,8 +90,8 @@ export function useRevokeStrike() {
   return useMutation({ mutationFn: revokeStrike, onSettled: refresh });
 }
 
-export function useAppeals(status: AppealStatus | undefined) {
-  return useQuery({ queryKey: ['appeals', 'list', status ?? 'all'], queryFn: () => listAppeals(status) });
+export function useAppeals(status: AppealStatus | undefined, enabled = true) {
+  return useQuery({ queryKey: ['appeals', 'list', status ?? 'all'], queryFn: () => listAppeals(status), enabled });
 }
 
 export function useDecideAppeal() {

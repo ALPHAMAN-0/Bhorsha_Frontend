@@ -28,6 +28,7 @@ const AREAS: ReadonlyArray<{ prefix: string; roles: readonly Role[] }> = [
   { prefix: '/driver', roles: ['DRIVER'] },
   { prefix: '/ops', roles: ['ADMIN', 'SUPPORT'] },
   { prefix: '/account', roles: ROLES },
+  { prefix: '/report-problem', roles: ROLES },
 ];
 
 function isUnder(pathname: string, prefix: string): boolean {

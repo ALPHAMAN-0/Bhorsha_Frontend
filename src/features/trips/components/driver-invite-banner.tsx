@@ -164,10 +164,11 @@ export function DriverInviteBanner({
           <p className="text-xs text-slate-600">
             No answer in time counts as a decline. Declining is never held against you.
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button
               variant="secondary"
               size="md"
+              className="grow sm:grow-0"
               disabled={respond.isPending}
               onClick={() => handleAnswer(false)}
             >
@@ -177,6 +178,7 @@ export function DriverInviteBanner({
             <Button
               variant="primary"
               size="md"
+              className="grow sm:grow-0"
               loading={respond.isPending}
               onClick={() => handleAnswer(true)}
             >

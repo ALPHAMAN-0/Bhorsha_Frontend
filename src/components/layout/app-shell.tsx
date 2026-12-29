@@ -1,12 +1,18 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
+import { cn } from '@/lib/cn';
 import { Logo } from './logo';
 import type { Area } from './nav-config';
+import { BottomLinks, RiderBottomNav } from './rider-bottom-nav';
 import { SessionMenu, SessionNav } from './session-parts';
 
-/** The frame of the rider, driver and account pages, with their few links in the header. The ops console has OpsShell. */
+/**
+ * The frame of the rider, driver and account pages, with their few links in the header. The rider app
+ * has them at the bottom of a phone, where the thumb is. The ops console has OpsShell.
+ */
 export function AppShell({ area, actions, children }: { area: Exclude<Area, 'ops'>; actions?: ReactNode; children: ReactNode }) {
   const links = <SessionNav area={area} layout="row" />;
+  const linksBelow = area === 'rider';
 
   return (
     <div className="flex min-h-dvh flex-col bg-page">
@@ -22,9 +28,14 @@ export function AppShell({ area, actions, children }: { area: Exclude<Area, 'ops
             <SessionMenu />
           </div>
         </div>
-        <div className="border-t border-line px-2 py-1 md:hidden">{links}</div>
+        {!linksBelow && <div className="border-t border-line px-2 py-1 md:hidden">{links}</div>}
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:py-8">{children}</main>
+      <main className={cn('mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:py-8', linksBelow && 'max-md:pb-28')}>{children}</main>
+      {linksBelow && (
+        <Suspense fallback={<BottomLinks />}>
+          <RiderBottomNav />
+        </Suspense>
+      )}
     </div>
   );
 }

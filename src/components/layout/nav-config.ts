@@ -3,6 +3,7 @@ import {
   Banknote,
   Car,
   CarTaxiFront,
+  ChartColumn,
   FileText,
   Flag,
   Gauge,
@@ -15,6 +16,7 @@ import {
   OctagonMinus,
   Scale,
   ShieldAlert,
+  ShieldCheck,
   Siren,
   UserRound,
   Users,
@@ -39,6 +41,8 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: '/rider/share', label: 'Share', icon: Users },
     { href: '/rider/rides', label: 'My rides', icon: History },
     { href: '/rider/payments', label: 'Payments', icon: Banknote },
+    { href: '/rider/dashboard', label: 'Dashboard', icon: ChartColumn },
+    { href: '/rider/safety', label: 'Safety', icon: ShieldCheck },
   ],
   // Going online, offers, trips and vehicles are in the driver app (Bhorsha_Backend/driver-app).
   driver: [

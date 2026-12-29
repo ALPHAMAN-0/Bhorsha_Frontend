@@ -7,9 +7,9 @@
 ![TanStack Query 5](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-The web app of **Bhorsha Ride (ভরসা রাইড)**, a fair ride-hailing and ride-sharing platform for Dhaka (bike, car and CNG, with shared seats and a fare that is locked at booking and capped at the legal ceiling). One Next.js 16 app serves riders, the ops console for Support Officers and Admins, and the drivers' earnings. Drivers do their rides in the separate [driver app](driver-app/README.md). This app holds no business logic. Every rule lives in the NestJS API, and this app only shows it.
+The web app of **Bhorsha Ride (ভরসা রাইড)**, a fair ride-hailing and ride-sharing platform for Dhaka (bike, car and CNG, with shared seats and a fare that is locked at booking and capped at the legal ceiling). One Next.js 16 app serves riders, the ops console for Support Officers and Admins, and the drivers' earnings. Drivers do their rides in the separate [driver app](driver-app/README.md), and the [support app](support-app/README.md) has the support pages alone. This app holds no business logic. Every rule lives in the NestJS API, and this app only shows it.
 
-**Online:** [bhorsha-frontend.vercel.app](https://bhorsha-frontend.vercel.app) and, for drivers, [bhorsha-driver-app.vercel.app](https://bhorsha-driver-app.vercel.app). The API sleeps on its free plan. After a break the web app says that the server is starting, and goes on by itself after about a minute. **Documentation:** [docs](docs/README.md).
+**Online:** [bhorsha-frontend.vercel.app](https://bhorsha-frontend.vercel.app), for drivers [bhorsha-driver-app.vercel.app](https://bhorsha-driver-app.vercel.app), and for support [bhorsha-support-app.vercel.app](https://bhorsha-support-app.vercel.app). The API sleeps on its free plan. After a break the web app says that the server is starting, and goes on by itself after about a minute. **Documentation:** [docs](docs/README.md).
 
 This repository is one of three:
 
@@ -29,7 +29,8 @@ Each member builds on their own branch and opens a pull request into `main`. `ma
 |---|---|---|---|
 | Siam Hossain ([@ALPHAMAN-0](https://github.com/ALPHAMAN-0)) | Admin | `siam` | `/`, `/login`, `/register`, `/reset-password`, `/account`; in the ops console the dashboard, the live map, users, drivers, fare rules, floods, zones, payments and dispatch; the shared design and forms; Docker, hosting and CI. Details: [the `siam` part](docs/parts/siam-branch.md) |
 | Sumaiya Akter Roshni ([@sumaiya-akter-roshni](https://github.com/sumaiya-akter-roshni)) | Driver | `roshni` | The driver app, in [driver-app](driver-app/README.md); `src/features/fleet/` |
-| Numman ([@Numman07](https://github.com/Numman07)) | Rider | `numman` | `/rider`, `/rider/share`, `/rider/rides`, `/ops/rides`; `src/features/trips/`, `src/features/safety/` |
+| Mahbuba Nasrin ([@MahbubaNasrin-54976](https://github.com/MahbubaNasrin-54976)) | Support | `nasrin` | `/report-problem`; the support app, in [support-app](support-app/README.md) |
+| Numman ([@Numman07](https://github.com/Numman07)) | Rider | `numman` | `/rider` and the pages under it, `/ops/rides`, `/ops/rides/[id]`; `src/features/rider/`, `src/features/trips/`, `src/features/safety/`; the `Dockerfile` of the web app. Details: [rider pages](doc/rider-pages.md) |
 | Anyka | Support | `anyka` | |
 
 ## Contributors
@@ -49,11 +50,14 @@ Everyone who wrote code in this repository. The [contributors graph](https://git
 
 **For riders**
 
-- **Book a ride** (`/rider`): pick the places on a map or by name, see the fare before booking, choose bike, car or CNG, alone or shared. The fare is locked when the ride is booked.
-- **The ride as it happens** (`src/features/trips/`): the search for a driver, then the driver's first name, rating, number plate and position, the pickup PIN, a chat with masked contact, and the receipt with a rating at the end. A Socket.IO connection brings the changes; while it is down the page asks every few seconds instead.
-- **Sharing** (`/rider/share`): seats going your way, invites from drivers, and the question whether your own ride may take another rider. Nobody is added without a yes.
-- **When something goes wrong:** what cancelling costs before you confirm it, a new driver after a breakdown, and an SOS button that alerts the ops team and texts your emergency contact a live link.
-- **Flood reports and no-entry zones** on the map (`src/features/flood/`): report deep water, confirm or deny a report.
+- **Book a ride** (`/rider`, then `/rider/choose`): pick the places on a map, by name, or from the last trips. Choose car, bike or CNG, alone or shared, and see the price of each before booking. The fare is locked when the ride is booked.
+- **The ride as it happens** (`/rider/ride/[id]`): the search for a driver, then the driver's first name, rating, number plate and position, the pickup PIN, a chat with masked contact, and at the end what to pay and a rating. One address for the whole ride. A Socket.IO connection brings the changes; while it is down the page asks every few seconds instead.
+- **Sharing** (`/rider/going-your-way`, `/rider/share`): seats going your way, invites from drivers, and the question whether your own ride may take another rider. Nobody is added without a yes.
+- **When something goes wrong:** what cancelling costs before you confirm it, a new driver after a breakdown, and an SOS (`/rider/sos`, and in the header of every rider page). Hold it for one second: it alerts the ops team and texts your emergency contact a live link.
+- **Safety** (`/rider/safety`): the emergency contact, the location for an SOS, and what protects every ride.
+- **Report a problem** (`/report-problem`): what happened, on which ride, with photos or a PDF.
+- **Deep water and no-entry zones** (`/rider/report-flood`, and on the map): report deep water, confirm or deny a report.
+- **Dashboard** (`/rider/dashboard`): rides and spending of the last six months, counted from the ride history.
 - **Payments** (`/rider/payments`): pay by bKash, see refunds. bKash sends the payer back to `/payments/return`, which waits for the API to confirm the payment.
 - **Installable** (`src/app/manifest.ts`, `public/sw.js`): the app can be added to the home screen. Without a connection it shows a page with the emergency number. It never stores a page or an API answer on the phone, so nobody sees an old fare.
 
@@ -73,7 +77,7 @@ Everyone who wrote code in this repository. The [contributors graph](https://git
 | `/ops/cases` | The case queue: filters, "Assign to me", evidence, the request log of the case, status changes, and issuing a strike from an upheld case |
 | `/ops/dispatch` | Which drivers were offered a ride, round by round, and why it did or did not work out |
 | `/ops/strikes`, `/ops/appeals` | Strikes, and deciding appeals. The API does not let anyone decide an appeal against their own strike |
-| `/ops/rides` | All rides, with filters |
+| `/ops/rides`, `/ops/rides/[id]` | All rides by status, and one ride with its map, its steps with their times, the people and what each rider paid |
 | `/ops/payments` | Payments, refunds and the daily check against bKash |
 | `/ops/floods`, `/ops/zones` | Reports of deep water, and the areas that some vehicles may not enter |
 | `/ops/audit-logs` | Who changed what |
@@ -98,7 +102,7 @@ Everyone who wrote code in this repository. The [contributors graph](https://git
 | Data fetching | TanStack Query 5 (15 s stale time; no retry on 4xx), Socket.IO client for what is live |
 | Forms | Zod Mini, loaded when a form is used |
 | Styling | Tailwind CSS 4 through `@tailwindcss/turbopack`, Plus Jakarta Sans and Hind Siliguri fonts, `lucide-react` icons |
-| Maps | Leaflet with OpenStreetMap; for riders `@vis.gl/react-google-maps` when a Google Maps browser key is set |
+| Maps | Leaflet with OpenStreetMap and Esri; for riders `@vis.gl/react-google-maps` when a Google Maps browser key is set |
 | Tests | Vitest and Testing Library |
 | Lint | ESLint 9 with `eslint-config-next` (core web vitals and TypeScript rules) |
 | Package manager | pnpm |
@@ -179,7 +183,7 @@ sequenceDiagram
 5. **A sleeping API.** On its free plan the API sleeps after 15 minutes. `src/lib/api/wake.ts` then asks `/api/awake` until it answers, `ServerStarting` says so at the bottom of the page, and reads and logins are sent again. Other writes do not wait: when they are refused, the user reads why ([ADR-0016](docs/04-adr/0016-the-browser-waits-for-a-sleeping-api.md)).
 6. **Menus.** `src/components/layout/nav-config.ts` defines the links of the four areas (rider, driver, ops, account). `AppShell` shows them in the header, and `OpsShell` in the dark sidebar of the ops console.
 7. **Live updates.** `useLiveSocket()` in `src/features/realtime/use-live-socket.ts` keeps one connection to the API's `/rider` or `/ops` namespace, with a fresh ticket for every attempt. An event mostly says "read this again": the page then asks the API, so a lost event can never leave a wrong price or status on the screen.
-8. **Maps.** Without a Google key the rider's map is Leaflet with OpenStreetMap, CARTO and Esri tiles. Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own. The maps of the ops console always use Leaflet with OpenStreetMap.
+8. **Maps.** Without a Google key the rider's map is Leaflet with tiles from OpenStreetMap ("Detailed") and Esri ("Streets" and "Satellite"). Places come from Photon, the name of a pin from Nominatim, and the route line from the public OSRM server. These are free public servers for light use, and they see the places a rider looks up. Before real riders use the app, set a Google key or host your own. The maps of the ops console always use Leaflet with OpenStreetMap.
 
 ## Project Structure
 
@@ -197,7 +201,8 @@ Bhorsha_Frontend/
 │   │   ├── api/awake/              wakes the API up and says when it answers
 │   │   ├── api/v1/[...path]/       gateway to the NestJS API
 │   │   ├── api/realtime/ticket/    one-time ticket for the live socket
-│   │   ├── rider/                  book, share, my rides, payments
+│   │   ├── rider/                  book, the ride, share, my rides, payments, safety, SOS, dashboard
+│   │   ├── report-problem/         report a problem with a ride, for riders and drivers
 │   │   ├── driver/                 link to the driver app, earnings
 │   │   ├── ops/                    the ops console, one folder per page
 │   │   ├── account/                profile, reports, strikes
@@ -208,7 +213,8 @@ Bhorsha_Frontend/
 │   │   └── ui/                     button, card, badge, alert, dialog, field, table, feedback
 │   ├── features/                   api calls, hooks and components, one folder per subject
 │   │   ├── identity/ account/      login and sign-up; profile, reports and strikes of the user
-│   │   ├── trips/ safety/ flood/   the rider's ride, sharing, chat; SOS; floods and zones
+│   │   ├── rider/                  the pages of the rider app, and the trip that is being planned
+│   │   ├── trips/ safety/ flood/   rides, sharing, chat, the map; SOS; floods and zones
 │   │   ├── ledger/                 payments, earnings, refunds, reconciliation
 │   │   ├── realtime/               the live socket and the ops live map
 │   │   ├── dashboard/ cases/ dispatch/ fleet/ users/ …  the ops console's subjects
@@ -224,9 +230,10 @@ Bhorsha_Frontend/
 ├── support-app/                    the support app, with its own package.json and README
 ├── docs/                           architecture, decisions, requirements, and one page per part
 ├── public/                         app icons, sw.js and offline.html
-├── doc/                            Google Maps API setup notes and screenshots
-├── .github/workflows/ci.yml        types, lint, tests and build on every push; deploys main
+├── doc/                            the rider pages and their tests; Google Maps API setup notes
+├── .github/workflows/ci.yml        types, lint, tests, builds and the image on every push; deploys main
 ├── .env.example                    every setting, with placeholders
+├── Dockerfile                      the web app as an image
 └── package.json                    scripts (pnpm)
 ```
 
@@ -281,16 +288,30 @@ Restart `pnpm dev` after changing `.env`. `NEXT_PUBLIC_` values are built into t
 
 Use the demo accounts that come with the database image. Every password is `Bhorsha@123`, and you log in with the phone number: for example `+8801711000003` (rider), `+8801911000005` (driver) or `+8801700000001` (admin). The full list is in [Backend_DB_Bhorsha → Demo accounts](https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha#10-demo-accounts-and-demo-story). Riders and drivers log in on `/login`, Support Officers and Admins on `/login/staff`. In development `/login` offers the rider as a one-tap login, and `/login/staff` the Admin and the Support Officer. Sign-up and password codes are not texted: the API writes them to its log.
 
+## Docker
+
+The [Dockerfile](Dockerfile) makes an image of the web app, with only what it needs to run:
+
+```bash
+docker build -t bhorsha-web .
+docker run --rm -p 3001:3001 -e BACKEND_URL=http://host.docker.internal:3002 bhorsha-web
+```
+
+`BACKEND_URL` is the API as the container sees it: `host.docker.internal` is your own computer. The `NEXT_PUBLIC_` values are built in, so another one needs a new build, for example `--build-arg NEXT_PUBLIC_API_ORIGIN=http://localhost:3000`.
+
+GitHub builds the image for every pull request and starts it once. From `main` it is also published, built for the hosted API, as `ghcr.io/alphaman-0/bhorsha-web`.
+
 ## Hosting
 
 | Part | Where | Address |
 |---|---|---|
 | Web app | Vercel | [bhorsha-frontend.vercel.app](https://bhorsha-frontend.vercel.app) |
 | Driver app | Vercel | [bhorsha-driver-app.vercel.app](https://bhorsha-driver-app.vercel.app) |
+| Support app | Vercel | [bhorsha-support-app.vercel.app](https://bhorsha-support-app.vercel.app) |
 | API | Render | [bhorsha-api.onrender.com/api/docs](https://bhorsha-api.onrender.com/api/docs) |
 | Database | Neon (PostgreSQL) | only the API reaches it |
 
-**After a merge into `main`** the workflow checks everything again. Only when all checks are green does it deploy the web app to Vercel. Render does the same for the API. No key is stored on GitHub: Vercel trusts this workflow on `main` ([how](docs/02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
+**After a merge into `main`** the workflow checks everything again. Only when all checks are green does it deploy the web app to Vercel. Render does the same for the API. The driver app and the support app are deployed [by hand](docs/02-arc42/07-deployment-view.md#by-hand). No key is stored on GitHub: Vercel trusts this workflow on `main` ([how](docs/02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
 
 To host it somewhere else, use a host that runs a Next.js server, because the login cookies and the gateway live on the server.
 
@@ -304,11 +325,11 @@ To host it somewhere else, use a host that runs a Next.js server, because the lo
 | Area | Pages | State |
 |---|---|---|
 | Visitor | `/`, `/login`, `/register`, `/reset-password` | Done |
-| Rider | `/rider`, `/rider/share`, `/rider/rides`, `/rider/payments` | Done. One seat per booking, because the API's booking takes no seat number. Women-only sharing appears once the API switches it on |
+| Rider | `/rider` and the pages under it, `/report-problem` | Done. One seat per booking, because the API's booking takes no seat number. Women-only sharing appears once the API switches it on |
 | Driver | `/driver`, `/driver/earnings` | Done. Rides, offers and vehicles are in the driver app |
 | Ops console | `/ops` and the pages listed above | Done |
 | Account | `/account`, `/account/cases`, `/account/strikes` | Done |
-| Hosting | Web app, driver app, API and database | Done, on free plans |
+| Hosting | Web app, driver app, support app, API and database | Done, on free plans |
 | Later | Push notifications, an SMS gateway and a key for emails in the API | To do |
 
 ## Author

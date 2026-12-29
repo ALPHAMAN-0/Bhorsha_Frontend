@@ -5,6 +5,7 @@ import L from 'leaflet';
 import { useEffect, useRef } from 'react';
 import { CITY_ZOOM, DHAKA_CENTER, STREET_ZOOM } from '@/features/geo/config';
 import { OSM_OPTIONS, OSM_TILES } from '@/features/geo/open-street-map';
+import { removeMap } from '@/features/geo/remove-map';
 import type { Pin, PinKind } from '../live-view';
 import { PIN_PICTURE } from './pin-pictures';
 
@@ -82,7 +83,7 @@ export function LiveMap({
     stage.current = { map, markers: new Map() };
     return () => {
       size.disconnect();
-      map.remove();
+      removeMap(map);
       stage.current = null;
     };
   }, []);

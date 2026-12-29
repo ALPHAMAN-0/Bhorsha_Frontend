@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Only for the Docker image: a folder that runs without node_modules. `pnpm start` and Vercel do not use it.
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   // The address of the driver's sign-up before it had a page of its own.

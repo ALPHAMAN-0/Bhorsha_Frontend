@@ -6,7 +6,7 @@ import type { Sos, SosPreviewDetails } from '@support/features/sos/types';
 export const metadata: Metadata = { title: 'SOS preview' };
 
 export default function SosPreviewPage() {
-  const now = Date.now();
+  const now = Date.parse('2026-12-28T03:44:40.000Z');
   const sos: Sos = {
     id: 12,
     sent_at: new Date(now - 40_000).toISOString(),

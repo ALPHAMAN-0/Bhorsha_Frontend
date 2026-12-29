@@ -9,6 +9,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { Field, Segmented, Textarea } from '@/components/ui/field';
 import { useSession } from '@/features/identity/hooks';
+import { appealDecisionSchema } from '@/features/cases/validation';
 import { ListState } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { UserRef } from '@/features/ops/user-ref';
@@ -70,6 +71,7 @@ function AppealCard({ appeal, onDecided }: { appeal: AppealWithStrike; onDecided
   return (
     <Card>
       <CardHeader
+        actions={<Link href={`/ops/appeals/${appeal.id}`} className="text-xs font-medium text-teal-800 hover:underline">Open review</Link>}
         title={
           <span className="flex flex-wrap items-center gap-2">
             Appeal #{appeal.id} <StatusBadge status={appeal.status} tone={appeal.status === 'ACCEPTED' ? 'green' : appeal.status === 'REJECTED' ? 'gray' : undefined} />
@@ -119,18 +121,23 @@ function Decision({ appeal, onDecided }: { appeal: AppealWithStrike; onDecided: 
   const { data: me } = useSession();
   const decide = useDecideAppeal();
   const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
   const blocked = appealBlock(appeal, me?.id);
   if (blocked) return <Alert tone="info">{blocked}</Alert>;
 
   const strikeGone = appeal.strike.status !== 'ACTIVE';
-  const send = (status: Decided['status']) =>
-    decide.mutate({ id: appeal.id, status, decisionReason: reason.trim() }, { onSuccess: () => onDecided({ id: appeal.id, status }) });
+  const send = (status: Decided['status']) => {
+    const parsed = appealDecisionSchema.safeParse({ decisionReason: reason });
+    if (!parsed.success) { setReasonError(parsed.error.issues[0]?.message ?? 'Check the decision reason.'); return; }
+    setReasonError('');
+    decide.mutate({ id: appeal.id, status, decisionReason: parsed.data.decisionReason }, { onSuccess: () => onDecided({ id: appeal.id, status }) });
+  };
   const sending = decide.isPending ? decide.variables.status : null;
 
   return (
     <div className="space-y-3">
-      <Field label="Reason for your decision" hint="The user sees this.">
-        <Textarea rows={2} maxLength={4000} value={reason} disabled={decide.isPending} onChange={(event) => setReason(event.target.value)} />
+      <Field label="Reason for your decision" hint={reasonError ? undefined : 'The user sees this.'} error={reasonError}>
+        <Textarea rows={2} maxLength={4000} value={reason} disabled={decide.isPending} aria-invalid={!!reasonError} onChange={(event) => { setReason(event.target.value); setReasonError(''); }} />
       </Field>
       <ErrorAlert error={decide.error} title="The decision was refused" />
       <div className="flex flex-wrap gap-2">

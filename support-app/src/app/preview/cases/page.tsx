@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Cases preview' };
 const people: Record<number, string> = {
   3: 'Nusrat Jahan', 4: 'Jamal Hossain', 5: 'Tanvir Rahman', 6: 'Karim Mia',
   7: 'Sadia Afrin', 8: 'Abul Kalam', 9: 'Rumana Akter', 10: 'Imran Hossain',
-  11: 'Rafiq Ahmed', 20: 'Farhana Islam', 21: 'Mahmud Hasan',
+  11: 'Rafiq Ahmed', 20: 'Mahbuba Nasrin', 21: 'Mahmud Hasan',
 };
 
 function sampleCase(id: number, type: SupportCase['type'], reporter: number, subject: number, description: string, assigned: number | null): SupportCase {

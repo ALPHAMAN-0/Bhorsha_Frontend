@@ -26,8 +26,8 @@ export function SearchNotice({ ride }: { ride: RideView }) {
     );
   }
   return (
-    <Alert title={ride.dispatch_status === 'SEARCHING' ? 'Asking the drivers near you' : 'Waiting for a driver to take your ride'}>
-      <Spinner label="You can close this page: the search goes on. Cancelling is free until a driver accepts." />
+    <Alert title={<Spinner className="text-info" label={ride.dispatch_status === 'SEARCHING' ? 'Asking the drivers near you' : 'Waiting for a driver to take your ride'} />}>
+      You can close this page: the search goes on. Cancelling is free until a driver accepts.
     </Alert>
   );
 }

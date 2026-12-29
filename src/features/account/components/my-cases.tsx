@@ -3,7 +3,7 @@
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,15 +16,22 @@ import { useSession } from '@/features/identity/hooks';
 import { useMyRides } from '@/features/trips/hooks';
 import { driverName, riderName, type RideView } from '@/features/trips/types';
 import { formatDateTime } from '@/lib/format';
+import { useStartAgain } from '@/lib/use-on-leave';
 import { useMyCases, useReportProblem } from '../hooks';
 import { CASE_TYPE_TEXT, REPORT_STATUS, TEXT_MAX } from '../types';
 
-/** /account/cases: report a problem (about a ride with ?ride=), and follow the ones reported. */
+/** /account/cases: report a problem, and follow the ones reported. A report about one ride (?ride=) has its own page. */
 export function MyCases() {
+  const router = useRouter();
   const rideId = Number(useSearchParams().get('ride')) || undefined;
+  const { key, done } = useStartAgain();
+  useEffect(() => {
+    if (rideId) router.replace(`/report-problem?ride=${rideId}`);
+  }, [rideId, router]);
+  if (rideId) return <Skeleton className="h-96 w-full" />;
   return (
     <div className="max-w-3xl space-y-6">
-      <ReportForm key={rideId} rideId={rideId} />
+      <ReportForm key={key} onSent={done} />
       <CaseList />
     </div>
   );
@@ -38,13 +45,13 @@ export function peopleOf(ride: RideView, myId: number | undefined): Array<{ id: 
   return ride.driver_id !== null && ride.driver_id !== myId ? [{ id: ride.driver_id, label: `The driver, ${driverName(ride)}` }, ...people] : people;
 }
 
-function ReportForm({ rideId: initialRideId }: { rideId?: number }) {
+function ReportForm({ onSent }: { onSent: () => void }) {
   const router = useRouter();
   const { data: user } = useSession();
   const rides = useMyRides(1, 20, false).data?.items ?? [];
   const report = useReportProblem();
-  const [type, setType] = useState<CaseType>(initialRideId ? 'OVERCHARGE' : 'OTHER');
-  const [rideId, setRideId] = useState(initialRideId ? String(initialRideId) : '');
+  const [type, setType] = useState<CaseType>('OTHER');
+  const [rideId, setRideId] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -61,7 +68,12 @@ function ReportForm({ rideId: initialRideId }: { rideId?: number }) {
         ...(subjectId ? { subjectId: Number(subjectId) } : {}),
         ...(type === 'OVERCHARGE' ? { amountClaimedTk: Number(amount) } : {}),
       },
-      { onSuccess: (created) => router.push(`/account/cases/${created.id}`) },
+      {
+        onSuccess: (created) => {
+          onSent();
+          router.push(`/account/cases/${created.id}`);
+        },
+      },
     );
   }
 
@@ -87,7 +99,7 @@ function ReportForm({ rideId: initialRideId }: { rideId?: number }) {
               .
             </Alert>
           )}
-          {(rides.length > 0 || rideId) && (
+          {rides.length > 0 && (
             <Field label="Which ride?">
               <Select
                 value={rideId}
@@ -97,7 +109,6 @@ function ReportForm({ rideId: initialRideId }: { rideId?: number }) {
                 }}
               >
                 <option value="">Not about a ride</option>
-                {rideId && !ride && <option value={rideId}>Ride #{rideId}</option>}
                 {rides.map((one) => (
                   <option key={one.id} value={one.id}>
                     #{one.id}, {formatDateTime(one.created_at)}

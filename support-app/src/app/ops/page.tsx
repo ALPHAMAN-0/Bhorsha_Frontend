@@ -15,12 +15,10 @@ const pages = [
 ];
 
 export default function OpsHomePage() {
-  return (
-    <>
-      <PageHeader title="Support workspace" description="SOS alerts, cases and safety review." />
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {pages.map((page) => <li key={page.href}><Link href={page.href} className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"><Card className="h-full transition-colors hover:border-teal-300"><CardBody><h2 className="text-base font-semibold text-slate-900">{page.title}</h2><p className="mt-1 text-sm text-slate-600">{page.description}</p></CardBody></Card></Link></li>)}
-      </ul>
-    </>
-  );
+  return <>
+    <PageHeader title="Support workspace" description="SOS alerts, cases and safety review." />
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {pages.map((page) => <li key={page.href}><Link href={page.href} className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"><Card className="h-full transition-colors hover:border-teal-300"><CardBody><h2 className="text-base font-semibold text-slate-900">{page.title}</h2><p className="mt-1 text-sm text-slate-600">{page.description}</p></CardBody></Card></Link></li>)}
+    </ul>
+  </>;
 }

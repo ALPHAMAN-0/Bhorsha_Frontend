@@ -10,24 +10,16 @@ import { PlaceSearch } from '@/features/geo/components/place-search';
 import { RideMap } from '@/features/geo/components/ride-map';
 import type { RouteSummary } from '@/features/geo/types';
 import { useMapAreas } from '@/features/flood/hooks';
+import { cn } from '@/lib/cn';
 import { formatKm } from '@/lib/format';
-import { currentPositionDetailed, distanceKm, type Place } from '@/lib/geo';
+import { currentPositionDetailed, type Place } from '@/lib/geo';
 import { reverseGeocode } from '../geocoding';
+import { isSamePlace, selectionOf, type TripSelection } from '../selection';
 import type { LatLngPoint } from '../types';
 import { DhakaMap, type MapFocusRequest } from './dhaka-map';
 import { PlaceAutocompleteInput } from './place-autocomplete-input';
 
-export interface TripSelection {
-  pickup: Place | null;
-  dropoff: Place | null;
-  distanceKm: number;
-  durationMin: number | null;
-  source: 'google-routes' | 'osrm-road' | 'straight-line';
-}
-
-function estimateDrivingMin(km: number): number {
-  return Math.max(4, Math.round((km / 18) * 60));
-}
+export type { TripSelection };
 
 function SwapEndpointsButton({
   disabled,
@@ -88,25 +80,30 @@ function GoogleRoutePicker({
 }
 
 /**
- * Worldwide LocationPicker for R2 · Book and R7 · Share a ride.
- * - Auto-detects the rider's current GPS location for Pickup on mount
- * - Starts Drop-off empty; opens the interactive road map only after Drop-off is chosen
- * - Supports live global autocomplete, exact map pin fine-tuning, and one-tap GPS retry
+ * Where a trip starts and ends.
+ * - Reads the rider's position for the pickup when it opens
+ * - Both ends can be searched, tapped on the map, or dragged there
  */
 export function LocationPicker({
   selection,
   onChange,
   disabled = false,
   autoLocatePickup = true,
+  minimal = false,
 }: {
   selection: TripSelection;
   onChange: (next: TripSelection) => void;
   disabled?: boolean;
   autoLocatePickup?: boolean;
+  /**
+   * Only the map, as high as its place, with a button for the current location. The page has its own
+   * search fields. A tap sets the pickup while there is none, and the drop-off from then on.
+   */
+  minimal?: boolean;
 }) {
   const [locating, setLocating] = useState(false);
   const [pickupPlaceholder, setPickupPlaceholder] = useState('Current location or search pickup...');
-  const [mapTarget, setMapTarget] = useState<'pickup' | 'dropoff'>('dropoff');
+  const [mapTarget, setMapTarget] = useState<'pickup' | 'dropoff'>(selection.pickup ? 'dropoff' : 'pickup');
   const [focusRequest, setFocusRequest] = useState<MapFocusRequest | null>(null);
 
   const selectionRef = useRef(selection);
@@ -127,17 +124,14 @@ export function LocationPicker({
     setFocusRequest((prev) => ({ target, nonce: (prev?.nonce ?? 0) + 1 }));
   }
 
+  /** The ref first: the name of a pin or the road distance can come before the page has drawn again. */
+  function change(next: TripSelection) {
+    selectionRef.current = next;
+    onChangeRef.current(next);
+  }
+
   function updateEndpoints(pickup: Place | null, dropoff: Place | null) {
-    const hasBoth = Boolean(pickup && dropoff);
-    const straight = pickup && dropoff ? distanceKm(pickup, dropoff) : 0;
-    const safeKm = hasBoth && straight > 0 ? Math.max(0.5, straight) : 0;
-    onChangeRef.current({
-      pickup,
-      dropoff,
-      distanceKm: safeKm,
-      durationMin: safeKm > 0 ? estimateDrivingMin(safeKm) : null,
-      source: 'straight-line',
-    });
+    change(selectionOf(pickup, dropoff));
   }
 
   function handleSearchSelect(target: 'pickup' | 'dropoff', place: Place) {
@@ -169,12 +163,7 @@ export function LocationPicker({
     ) {
       return;
     }
-    onChangeRef.current({
-      ...latest,
-      distanceKm: nextKm,
-      durationMin: summary.durationMin,
-      source,
-    });
+    change({ ...latest, distanceKm: nextKm, durationMin: summary.durationMin, source });
   }
 
   async function setPinWithReverseGeocode(target: 'pickup' | 'dropoff', coords: LatLngPoint) {
@@ -204,7 +193,7 @@ export function LocationPicker({
       Math.abs(activePin.lng - coords.lng) < 0.0001
     ) {
       const updatedPlace: Place = { label: resolvedName, lat: coords.lat, lng: coords.lng };
-      onChangeRef.current({
+      change({
         ...latest,
         pickup: target === 'pickup' ? updatedPlace : latest.pickup,
         dropoff: target === 'dropoff' ? updatedPlace : latest.dropoff,
@@ -236,6 +225,8 @@ export function LocationPicker({
     if (selectionRef.current.dropoff) {
       setMapTarget('pickup');
       requestFocus('pickup');
+    } else {
+      setMapTarget('dropoff');
     }
     await setPinWithReverseGeocode('pickup', result.coords);
   }
@@ -264,13 +255,41 @@ export function LocationPicker({
     }
   }
 
-  const showMap = Boolean(selection.dropoff);
-  const samePlace = Boolean(
-    selection.pickup &&
-      selection.dropoff &&
-      Math.abs(selection.pickup.lat - selection.dropoff.lat) < 0.0001 &&
-      Math.abs(selection.pickup.lng - selection.dropoff.lng) < 0.0001,
-  );
+  if (minimal) {
+    return (
+      // Its own layer, so that the list of a place search above it is not covered by the map's buttons.
+      <div className="relative isolate h-full min-h-72">
+        <DhakaMap
+          pickup={selection.pickup}
+          dropoff={selection.dropoff}
+          areas={areas}
+          interactive={!disabled}
+          hideChrome
+          onPickPoint={(coords) => void setPinWithReverseGeocode(selectionRef.current.pickup ? 'dropoff' : 'pickup', coords)}
+          onDragPin={(target, coords) => void setPinWithReverseGeocode(target, coords)}
+          onRoute={(summary) => handleRouteSummary(summary, 'osrm-road')}
+          className="h-full min-h-72"
+        />
+        <p className="pointer-events-none absolute top-3 left-3 z-[400] rounded-full bg-white/95 px-3 py-1.5 text-note font-semibold text-ink-soft shadow-float">
+          {!selection.pickup
+            ? 'Tap the map to set your pickup (A)'
+            : !selection.dropoff
+              ? 'Tap the map to set where you go (B)'
+              : 'Drag a pin to move it'}
+        </p>
+        <button
+          type="button"
+          aria-label="Use my current location as the pickup"
+          title="Use my current location as the pickup"
+          disabled={disabled || locating}
+          onClick={() => void detectCurrentLocation(false)}
+          className="absolute right-3 bottom-7 z-[400] grid size-11 place-items-center rounded-full bg-white text-brand shadow-float transition-colors hover:bg-brand-pale focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+        >
+          <LocateFixed className={cn('size-5', locating && 'animate-pulse')} aria-hidden />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -325,89 +344,89 @@ export function LocationPicker({
             />
           </div>
 
-          {showMap && (
-            <>
-              {/* Map interaction mode + quick GPS button */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-medium text-slate-600">Adjust pin on map:</span>
-                  <Segmented
-                    name="map-target"
-                    value={mapTarget}
-                    onChange={(next) => {
-                      setMapTarget(next);
-                      requestFocus(next);
-                    }}
-                    options={[
-                      { value: 'pickup', label: 'Pickup pin (A)', disabled },
-                      { value: 'dropoff', label: 'Drop-off pin (B)', disabled },
-                    ]}
-                  />
-                </div>
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  loading={locating}
-                  disabled={disabled}
-                  onClick={() => void detectCurrentLocation(false)}
-                >
-                  <LocateFixed className="size-3.5 text-teal-700" aria-hidden />
-                  Set pickup from current location
-                </Button>
-              </div>
-
-              {!selection.pickup && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                  Pickup location isn&apos;t set yet. Tap anywhere on the map to place{' '}
-                  <span className="font-semibold">Pickup pin (A)</span>, type an address above, or use GPS.
-                </p>
-              )}
-
-              {/* Interactive Worldwide OpenStreetMap revealed after selecting Drop-off */}
-              <DhakaMap
-                pickup={selection.pickup}
-                dropoff={selection.dropoff}
-                areas={areas}
-                interactive={!disabled}
-                focusRequest={focusRequest}
-                onFocusRequest={requestFocus}
-                onPickPoint={(coords) => {
-                  requestFocus(mapTarget);
-                  void setPinWithReverseGeocode(mapTarget, coords);
+          {/* Map interaction mode + quick GPS button */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-medium text-slate-600">
+                Tap the map to set {mapTarget === 'pickup' ? 'the pickup (A)' : 'the drop-off (B)'}, or drag a pin:
+              </span>
+              <Segmented
+                name="map-target"
+                value={mapTarget}
+                onChange={(next) => {
+                  setMapTarget(next);
+                  requestFocus(next);
                 }}
-                onDragPin={(target, coords) => {
-                  setMapTarget(target);
-                  void setPinWithReverseGeocode(target, coords);
-                }}
-                onRoute={(summary) => handleRouteSummary(summary, 'osrm-road')}
-                className="h-80"
+                options={[
+                  { value: 'pickup', label: 'Pickup pin (A)', disabled },
+                  { value: 'dropoff', label: 'Drop-off pin (B)', disabled },
+                ]}
               />
+            </div>
 
-              {/* Distance summary pill */}
-              {selection.pickup && selection.dropoff && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-slate-800">
-                      {selection.pickup.label} → {selection.dropoff.label}
-                    </span>
-                    <span aria-hidden>·</span>
-                    <span className="font-mono font-semibold text-teal-800">
-                      {formatKm(selection.distanceKm)}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-slate-400">
-                    {selection.source === 'osrm-road' ? 'Road route distance' : 'Estimated distance'}
-                  </span>
-                </div>
-              )}
-            </>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              loading={locating}
+              disabled={disabled}
+              onClick={() => void detectCurrentLocation(false)}
+            >
+              <LocateFixed className="size-3.5 text-teal-700" aria-hidden />
+              Set pickup from current location
+            </Button>
+          </div>
+
+          {!selection.pickup && selection.dropoff && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Pickup location isn&apos;t set yet. Tap anywhere on the map to place{' '}
+              <span className="font-semibold">Pickup pin (A)</span>, type an address above, or use GPS.
+            </p>
+          )}
+
+          {/* There from the start: a place that the search does not know can still be tapped */}
+          <DhakaMap
+            pickup={selection.pickup}
+            dropoff={selection.dropoff}
+            areas={areas}
+            interactive={!disabled}
+            focusRequest={focusRequest}
+            onFocusRequest={requestFocus}
+            onPickPoint={(coords) => {
+              requestFocus(mapTarget);
+              void setPinWithReverseGeocode(mapTarget, coords);
+              // The next tap is for the other end, while that is still missing.
+              if (mapTarget === 'pickup' && !selection.dropoff) setMapTarget('dropoff');
+            }}
+            onDragPin={(target, coords) => {
+              setMapTarget(target);
+              void setPinWithReverseGeocode(target, coords);
+            }}
+            onRoute={(summary) => handleRouteSummary(summary, 'osrm-road')}
+            className="h-80"
+          />
+
+          {/* Distance summary pill */}
+          {selection.pickup && selection.dropoff && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-slate-800">
+                  {selection.pickup.label} → {selection.dropoff.label}
+                </span>
+                <span aria-hidden>·</span>
+                <span className="font-mono font-semibold text-teal-800">
+                  {formatKm(selection.distanceKm)}
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                {selection.source === 'osrm-road' ? 'Road route distance' : 'Estimated distance'}
+              </span>
+            </div>
           )}
         </div>
       )}
 
-      {samePlace && (
+      {isSamePlace(selection) && (
         <p role="alert" className="text-xs font-medium text-rose-600">
           Pickup and drop-off cannot be the same place. Choose a different destination.
         </p>

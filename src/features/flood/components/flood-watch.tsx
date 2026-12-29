@@ -2,15 +2,15 @@
 
 import { Waves } from 'lucide-react';
 import { useState } from 'react';
-import { Alert, ErrorAlert } from '@/components/ui/alert';
+import { ErrorAlert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input } from '@/components/ui/field';
 import { formatRelative } from '@/lib/format';
 import type { LatLng } from '@/lib/geo';
-import { useNearbyFloods, useReportFlood, useVoteOnFlood } from '../hooks';
-import { FLOOD_NOTE_MAX, type FloodReport } from '../types';
+import { useNearbyFloods, useVoteOnFlood } from '../hooks';
+import type { FloodReport } from '../types';
+import { FloodReportForm } from './flood-report-form';
 
 /** Deep water near a point: what people reported, a vote for those who are there, and a new report. */
 export function FloodWatch({ near }: { near: LatLng | null | undefined }) {
@@ -41,7 +41,8 @@ export function FloodWatch({ near }: { near: LatLng | null | undefined }) {
   );
 }
 
-function FloodRow({ report }: { report: FloodReport }) {
+/** One report, with a vote for those who are there. */
+export function FloodRow({ report }: { report: FloodReport }) {
   const vote = useVoteOnFlood();
   const canVote = report.voting_open && !report.mine && report.my_vote === null;
   return (
@@ -80,43 +81,18 @@ function FloodRow({ report }: { report: FloodReport }) {
 }
 
 function ReportDialog({ onClose }: { onClose: () => void }) {
-  const report = useReportFlood();
-  const [note, setNote] = useState('');
   return (
     <Dialog
       open
       onClose={onClose}
       title="Report deep water here"
       footer={
-        report.isSuccess ? (
-          <Button onClick={onClose}>Close</Button>
-        ) : (
-          <>
-            <Button variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button loading={report.isPending} onClick={() => report.mutate(note)}>
-              Send my location
-            </Button>
-          </>
-        )
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
       }
     >
-      {report.isSuccess ? (
-        <Alert tone="success" title="Thank you">
-          Riders and drivers nearby see it now. When more people confirm it, bikes are not sent that way.
-        </Alert>
-      ) : (
-        <>
-          <p className="text-sm text-slate-600">
-            Do this while you are at the water: we use your location as the spot. The report ends by itself after 3 hours.
-          </p>
-          <Field label="Where exactly? (optional)">
-            <Input maxLength={FLOOD_NOTE_MAX} placeholder="Under the flyover" value={note} onChange={(e) => setNote(e.target.value)} />
-          </Field>
-          <ErrorAlert error={report.error} title="The report was not sent" />
-        </>
-      )}
+      <FloodReportForm />
     </Dialog>
   );
 }

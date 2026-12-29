@@ -3,10 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RideView } from '@/features/trips/types';
+import { showKept } from '@/lib/__tests__/kept-page';
 import type { MyStrike } from './types';
 
-const { push, reportProblem, listMyStrikes, appealStrike, saveEmergencyContact } = vi.hoisted(() => ({
+const { push, replace, reportProblem, listMyStrikes, appealStrike, saveEmergencyContact } = vi.hoisted(() => ({
   push: vi.fn(),
+  replace: vi.fn(),
   reportProblem: vi.fn(),
   listMyStrikes: vi.fn(),
   appealStrike: vi.fn(),
@@ -27,7 +29,7 @@ const ride = {
 } as unknown as RideView;
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
   useSearchParams: () => new URLSearchParams('ride=48'),
 }));
 vi.mock('./api', () => ({
@@ -57,6 +59,7 @@ vi.mock('@/lib/api/client', () => {
 });
 
 import { MyCases, peopleOf } from './components/my-cases';
+import { ReportProblemForm } from './components/report-problem-form';
 import { MyStrikes } from './components/my-strikes';
 import { Profile } from './components/profile';
 
@@ -77,33 +80,62 @@ describe('reporting a problem', () => {
     expect(peopleOf(ride, 5).map((person) => person.label)).toEqual(['Your rider, Rider #3', 'Your rider, Sadia']);
   });
 
-  it('starts from the ride in the address and sends the amount only for an overcharge', async () => {
-    reportProblem.mockResolvedValue({ id: 9 });
+  it('redirects a ride-linked reports page to the dedicated report screen', async () => {
     show(<MyCases />);
-    fireEvent.change(await screen.findByLabelText(/Who is it about/), { target: { value: '5' } });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/report-problem?ride=48'));
+  });
+
+  it('starts from the selected ride and asks for the amount of an overcharge, which the API needs', async () => {
+    reportProblem.mockResolvedValue({ id: 9 });
+    show(<ReportProblemForm rideId={48} />);
+    fireEvent.change(await screen.findByLabelText(/Tell us more/), { target: { value: ' Asked for more than the fare ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByText('Type a number like 120 or 120.50')).toBeInTheDocument();
+    expect(reportProblem).not.toHaveBeenCalled();
+
+    await screen.findByLabelText(/Who is it about/);
     fireEvent.change(screen.getByLabelText(/How much too much/), { target: { value: '40' } });
-    fireEvent.change(screen.getByLabelText(/Tell us what happened/), { target: { value: ' Asked for 40 more ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/account/cases/9'));
     expect(reportProblem.mock.calls[0][0]).toEqual({
       type: 'OVERCHARGE',
-      description: 'Asked for 40 more',
+      description: 'Asked for more than the fare',
       rideId: 48,
       subjectId: 5,
       amountClaimedTk: 40,
     });
   });
 
+  it('has an empty form again after a report was sent and the page was left', async () => {
+    reportProblem.mockResolvedValue({ id: 9 });
+    const { leave, comeBack } = showKept(<ReportProblemForm rideId={48} />);
+    fireEvent.change(await screen.findByLabelText(/How much too much/), { target: { value: '40' } });
+    leave();
+    comeBack();
+    // Not sent yet, so nothing is lost.
+    expect(screen.getByLabelText(/How much too much/)).toHaveValue('40');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/account/cases/9'));
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeDisabled();
+    leave();
+    comeBack();
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeEnabled();
+    expect(screen.getByLabelText(/How much too much/)).toHaveValue('');
+  });
+
   it('drops the amount for another kind of problem and points to 999 for safety', async () => {
     reportProblem.mockResolvedValue({ id: 9 });
-    show(<MyCases />);
-    fireEvent.change(await screen.findByLabelText(/What happened/), { target: { value: 'SAFETY' } });
+    show(<ReportProblemForm rideId={48} />);
+    fireEvent.change(await screen.findByLabelText(/How much too much/), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Unsafe driving' }));
     expect(screen.queryByLabelText(/How much too much/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '999' })).toHaveAttribute('href', 'tel:999');
-    fireEvent.change(screen.getByLabelText(/Tell us what happened/), { target: { value: 'Drove too fast' } });
+    fireEvent.change(await screen.findByLabelText(/Who is it about/), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() => expect(reportProblem).toHaveBeenCalled());
-    expect(reportProblem.mock.calls[0][0]).toEqual({ type: 'SAFETY', description: 'Drove too fast', rideId: 48 });
+    // Without a text of their own, the report says what they chose.
+    expect(reportProblem.mock.calls[0][0]).toEqual({ type: 'SAFETY', description: 'Unsafe driving', rideId: 48, subjectId: 4 });
   });
 });
 

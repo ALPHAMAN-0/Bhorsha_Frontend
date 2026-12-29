@@ -18,7 +18,7 @@ import { UserSuspensions } from '@/features/users/components/user-suspensions';
 import { MAX_ROWS } from '@/features/cases/api';
 import { useRevokeStrike, useStrikes, useUpdateStrike } from '@/features/cases/hooks';
 import { expiryFromDay, latestExpiry, parseStrikeFilters, strikeFiltersToSearch, strikeState } from '@/features/cases/strikes';
-import { type Strike } from '@/features/cases/types';
+import { type AppealWithStrike, type Strike } from '@/features/cases/types';
 import { useAppeals } from '@/features/cases/hooks';
 import { useSession, useUsers } from '@/features/identity/hooks';
 import { Table, TBody, TD, TH, THead } from '@/components/ui/table';
@@ -26,12 +26,21 @@ import { Badge } from '@/components/ui/badge';
 
 type StrikeTab = 'ALL' | 'ACTIVE' | 'APPEALED' | 'REMOVED';
 
-export function OpsStrikes() {
+export type OpsStrikesPreviewData = {
+  strikes: Strike[];
+  appeals: AppealWithStrike[];
+  people: Record<number, string>;
+  operatorId: number;
+  roleByUserId: Record<number, string>;
+  hoursLeftByAppealId: Record<number, number>;
+};
+
+export function OpsStrikes({ previewData }: { previewData?: OpsStrikesPreviewData }) {
   const [filters, change] = useUrlFilters(parseStrikeFilters, strikeFiltersToSearch);
-  const strikes = useStrikes(filters);
-  const appeals = useAppeals(undefined);
-  const users = useUsers({ page: 1, limit: 100 });
-  const { data: me } = useSession();
+  const strikes = useStrikes(filters, !previewData);
+  const appeals = useAppeals(undefined, !previewData);
+  const users = useUsers({ page: 1, limit: 100 }, !previewData);
+  const { data: me } = useSession(!previewData);
   const [clockNow, setClockNow] = useState(0);
   useEffect(() => {
     const update = () => setClockNow(Date.now());
@@ -41,9 +50,16 @@ export function OpsStrikes() {
   }, []);
   const [tab, setTab] = useState<StrikeTab>('ALL');
   const [dialog, setDialog] = useState<{ kind: 'edit' | 'revoke'; strike: Strike } | null>(null);
-  const names = new Map((users.data?.items ?? []).map((user) => [user.id, user.fullName]));
-  const pending = (appeals.data ?? []).filter((appeal) => appeal.status === 'PENDING').slice(0, 2);
-  const pendingStrikeIds = new Set((appeals.data ?? []).filter((appeal) => appeal.status === 'PENDING').map((appeal) => appeal.strike_id));
+  const names = previewData
+    ? new Map(Object.entries(previewData.people).map(([id, name]) => [Number(id), name]))
+    : new Map((users.data?.items ?? []).map((user) => [user.id, user.fullName]));
+  const appealItems = previewData?.appeals ?? appeals.data ?? [];
+  const pending = appealItems.filter((appeal) => appeal.status === 'PENDING').slice(0, 2);
+  const pendingStrikeIds = new Set(appealItems.filter((appeal) => appeal.status === 'PENDING').map((appeal) => appeal.strike_id));
+  const myId = previewData?.operatorId ?? me?.id;
+  const listQuery = previewData
+    ? { data: previewData.strikes, error: null, isPending: false, refetch: () => undefined }
+    : strikes;
 
   return (
     <div className="space-y-6">
@@ -51,27 +67,28 @@ export function OpsStrikes() {
         <h2 id="appeals-waiting-heading" className="mb-2 text-sm font-medium text-slate-900">Appeals waiting</h2>
         <div className="grid gap-3 md:grid-cols-2">
           {pending.map((appeal) => {
-            const ownStrike = appeal.strike.issued_by === me?.id;
-            const hoursLeft = clockNow ? Math.max(0, Math.ceil((Date.parse(appeal.created_at) + 72 * 60 * 60 * 1000 - clockNow) / 3600000)) : 72;
+            const ownStrike = appeal.strike.issued_by === myId;
+            const hoursLeft = previewData?.hoursLeftByAppealId[appeal.id] ?? (clockNow ? Math.max(0, Math.ceil((Date.parse(appeal.created_at) + 72 * 60 * 60 * 1000 - clockNow) / 3600000)) : 72);
+            const issuer = appeal.strike.issued_by === myId ? 'you' : names.get(appeal.strike.issued_by) ?? `#${appeal.strike.issued_by}`;
             return <Card key={appeal.id} className="rounded-[15px] shadow-[0_2px_8px_rgba(15,23,42,0.05)]"><CardBody className="px-4 py-3.5">
-              <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#d5f0ec] text-xs text-[#075b53]">{(names.get(appeal.strike.user_id) ?? `U${appeal.strike.user_id}`).split(/\s+/).map((part) => part[0]).slice(0, 2).join('')}</span><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-900">{names.get(appeal.strike.user_id) ?? <UserRef id={appeal.strike.user_id} />}</p><p className="text-[11px] text-slate-500">Appeal for strike #{appeal.strike_id}</p></div></div><Badge tone={hoursLeft <= 24 ? 'amber' : 'green'}>{hoursLeft}h left</Badge></div>
+              <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#d5f0ec] text-xs text-[#075b53]">{(names.get(appeal.strike.user_id) ?? `U${appeal.strike.user_id}`).split(/\s+/).map((part) => part[0]).slice(0, 2).join('')}</span><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-900">{names.get(appeal.strike.user_id) ?? (previewData ? `User #${appeal.strike.user_id}` : <UserRef id={appeal.strike.user_id} />)}</p><p className="text-[11px] text-slate-500">{previewData ? `${previewData.roleByUserId[appeal.strike.user_id] ?? 'Member'} · Given by ${issuer}` : `Appeal for strike #${appeal.strike_id}`}</p></div></div><Badge tone={hoursLeft <= 24 ? 'amber' : 'green'}>{hoursLeft}h left</Badge></div>
               <p className="mt-3 line-clamp-2 text-[13px] text-slate-700">{appeal.statement}</p>
-              {ownStrike ? <p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><Lock className="size-4" />You gave this strike, so another officer must decide.</p> : <Link href="/ops/appeals" className="mt-3 inline-flex h-9 items-center rounded-full bg-[#087b70] px-6 text-xs font-semibold text-white hover:bg-[#06675f]">Read and decide</Link>}
+              {ownStrike ? <p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><Lock className="size-4" />You gave this strike, so another officer must decide.</p> : <Link href={previewData ? '/preview/appeals' : `/ops/appeals/${appeal.id}`} className="mt-3 inline-flex h-9 items-center rounded-full bg-[#087b70] px-6 text-xs font-semibold text-white hover:bg-[#06675f]">Read and decide</Link>}
             </CardBody></Card>;
           })}
-          {appeals.isSuccess && pending.length === 0 && <p className="text-sm text-slate-500">No appeals are waiting.</p>}
+          {(previewData || appeals.isSuccess) && pending.length === 0 && <p className="text-sm text-slate-500">No appeals are waiting.</p>}
         </div>
       </section>
       <Card className="overflow-hidden rounded-[15px] shadow-[0_2px_8px_rgba(15,23,42,0.05)]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-3.5"><h2 className="text-sm font-medium text-slate-900">All strikes</h2><div className="flex gap-1.5">{(['ALL', 'ACTIVE', 'APPEALED', 'REMOVED'] as const).map((value) => <button key={value} onClick={() => setTab(value)} className={`rounded-full border px-3 py-1.5 text-xs ${tab === value ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-slate-600'}`}>{value === 'ALL' ? 'All' : value === 'ACTIVE' ? 'Active' : value === 'APPEALED' ? 'Appealed' : 'Removed'}</button>)}</div></div>
-        <FilterBar>
+        {!previewData && <FilterBar>
           <FilterNumber label="User number" value={filters.userId} onChange={(userId) => change({ userId })} />
-        </FilterBar>
-        <ListState query={strikes} what="the strikes" isEmpty={(items) => items.length === 0} empty={<EmptyState title="No strikes match" />}>
+        </FilterBar>}
+        <ListState query={listQuery} what="the strikes" isEmpty={(items) => items.length === 0} empty={<EmptyState title="No strikes match" />}>
           {(items) => (
             <>
-              <Table><THead><tr><TH>Strike</TH><TH>Person</TH><TH>Reason</TH><TH>Case</TH><TH>Given by</TH><TH>Ends</TH><TH>Status</TH><TH>Actions</TH></tr></THead><TBody>
-                {items.filter((strike) => tab === 'ALL' || (tab === 'ACTIVE' && strikeState(strike) === 'ACTIVE' && !pendingStrikeIds.has(strike.id)) || (tab === 'APPEALED' && pendingStrikeIds.has(strike.id)) || (tab === 'REMOVED' && ['REVOKED', 'OVERTURNED', 'EXPIRED'].includes(strikeState(strike)))).map((strike) => <StrikeTableRow key={strike.id} strike={strike} appealed={pendingStrikeIds.has(strike.id)} name={names.get(strike.user_id)} issuerName={names.get(strike.issued_by)} onEdit={() => setDialog({ kind: 'edit', strike })} onRevoke={() => setDialog({ kind: 'revoke', strike })} />)}
+              <Table><THead><tr><TH>Strike</TH><TH>Person</TH><TH>Reason</TH><TH>Case</TH><TH>Given by</TH><TH>Ends</TH><TH>Status</TH>{!previewData && <TH>Actions</TH>}</tr></THead><TBody>
+                {items.filter((strike) => tab === 'ALL' || (tab === 'ACTIVE' && strikeState(strike) === 'ACTIVE' && !pendingStrikeIds.has(strike.id)) || (tab === 'APPEALED' && pendingStrikeIds.has(strike.id)) || (tab === 'REMOVED' && ['REVOKED', 'OVERTURNED', 'EXPIRED'].includes(strikeState(strike)))).map((strike) => <StrikeTableRow key={strike.id} strike={strike} appealed={pendingStrikeIds.has(strike.id)} name={names.get(strike.user_id)} issuerName={names.get(strike.issued_by)} onEdit={() => setDialog({ kind: 'edit', strike })} onRevoke={() => setDialog({ kind: 'revoke', strike })} preview={!!previewData} />)}
               </TBody></Table>
               {items.length >= MAX_ROWS && (
                 <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">These are the newest {MAX_ROWS}. Give a user number to see older ones.</p>
@@ -80,18 +97,18 @@ export function OpsStrikes() {
           )}
         </ListState>
       </Card>
-      {filters.userId && <UserSuspensions userId={filters.userId} />}
+      {!previewData && filters.userId && <UserSuspensions userId={filters.userId} />}
       {dialog?.kind === 'edit' && <EditStrike strike={dialog.strike} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'revoke' && <RevokeStrike strike={dialog.strike} onClose={() => setDialog(null)} />}
     </div>
   );
 }
 
-function StrikeTableRow({ strike, appealed, name, issuerName, onEdit, onRevoke }: { strike: Strike; appealed: boolean; name?: string; issuerName?: string; onEdit: () => void; onRevoke: () => void }) {
+function StrikeTableRow({ strike, appealed, name, issuerName, onEdit, onRevoke, preview = false }: { strike: Strike; appealed: boolean; name?: string; issuerName?: string; onEdit: () => void; onRevoke: () => void; preview?: boolean }) {
   const state = strikeState(strike);
   const label = appealed ? 'Appealed' : state === 'REVOKED' ? 'Removed' : state === 'OVERTURNED' ? 'Removed' : state === 'EXPIRED' ? 'Expired' : 'Active';
   const tone = appealed ? 'amber' : label === 'Active' ? 'red' : 'gray';
-  return <tr><TD className="whitespace-nowrap">Strike {strike.id}</TD><TD><span className="block font-medium text-slate-900">{name ?? <UserRef id={strike.user_id} />}</span><span className="text-[11px] text-slate-500">Person</span></TD><TD className="max-w-52 text-xs">{strike.reason}</TD><TD><Link className="text-teal-800 hover:underline" href={`/ops/cases/${strike.case_id}`}>Case {strike.case_id}</Link></TD><TD>{issuerName ?? <UserRef id={strike.issued_by} />}</TD><TD className="whitespace-nowrap text-xs">{strike.expires_at ? new Date(strike.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' }) : '—'}</TD><TD><Badge tone={tone}>{label}</Badge></TD><TD><div className="flex gap-1">{state === 'ACTIVE' && <><Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button><Button size="sm" variant="ghost" onClick={onRevoke}>Revoke</Button></>}</div></TD></tr>;
+  return <tr><TD className="whitespace-nowrap">Strike {strike.id}</TD><TD><span className="block font-medium text-slate-900">{name ?? (preview ? `User #${strike.user_id}` : <UserRef id={strike.user_id} />)}</span><span className="text-[11px] text-slate-500">Person</span></TD><TD className="max-w-52 text-xs">{strike.reason}</TD><TD><Link className="text-teal-800 hover:underline" href={`${preview ? '/preview' : '/ops'}/cases/${strike.case_id}`}>Case {strike.case_id}</Link></TD><TD>{issuerName ?? (preview ? `User #${strike.issued_by}` : <UserRef id={strike.issued_by} />)}</TD><TD className="whitespace-nowrap text-xs">{label !== 'Removed' && strike.expires_at ? new Date(strike.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' }) : '—'}</TD><TD><Badge tone={tone}>{label}</Badge></TD>{!preview && <TD><div className="flex gap-1">{state === 'ACTIVE' && <><Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button><Button size="sm" variant="ghost" onClick={onRevoke}>Revoke</Button></>}</div></TD>}</tr>;
 }
 
 function EditStrike({ strike, onClose }: { strike: Strike; onClose: () => void }) {
