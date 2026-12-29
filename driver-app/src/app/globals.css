@@ -1524,7 +1524,7 @@ button.wide {
 
 .bars {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(var(--count), 1fr);
   gap: 8px;
 }
 
@@ -2042,6 +2042,25 @@ label {
   gap: 4px;
 }
 
+.text-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+input[aria-invalid='true'],
+textarea[aria-invalid='true'],
+.auth input[aria-invalid='true'],
+.auth .field:has(input[aria-invalid='true']) {
+  border-color: var(--danger);
+}
+
 input,
 select,
 textarea {
@@ -2256,6 +2275,7 @@ summary {
 .paper {
   flex: 1 1 100%;
   max-width: 100%;
+  height: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
 }

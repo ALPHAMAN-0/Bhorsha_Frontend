@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { PLACES, typedPoint } from '@/lib/places';
+import { useId, useState } from 'react';
+import { PLACES } from '@/lib/places';
+import { pointForm, typedPoint } from '@/lib/schemas';
 import type { Place } from '@/lib/types';
+import { TextField } from './TextField';
 
 const TYPED = 'typed';
 
@@ -21,6 +23,23 @@ export function PlacePicker({ label, initial = null, onChange }: Props) {
   );
   const [lat, setLat] = useState(initial ? String(initial.lat) : '');
   const [lng, setLng] = useState(initial ? String(initial.lng) : '');
+
+  const id = useId();
+
+  /** Nothing is wrong with a box that is still empty. */
+  const degreesField = (
+    name: 'lat' | 'lng',
+    value: string,
+    onType: (typed: string) => void,
+  ) => ({
+    id: `${id}-${name}`,
+    name,
+    value,
+    onChange: onType,
+    problem: value.trim()
+      ? pointForm.shape[name].safeParse(value).error?.issues[0].message
+      : undefined,
+  });
 
   function choose(next: string) {
     setChoice(next);
@@ -59,24 +78,18 @@ export function PlacePicker({ label, initial = null, onChange }: Props) {
       </label>
       {choice === TYPED && (
         <div className="pair">
-          <label>
-            Latitude
-            <input
-              inputMode="decimal"
-              placeholder="23.7806"
-              value={lat}
-              onChange={(e) => type(e.target.value, lng)}
-            />
-          </label>
-          <label>
-            Longitude
-            <input
-              inputMode="decimal"
-              placeholder="90.4070"
-              value={lng}
-              onChange={(e) => type(lat, e.target.value)}
-            />
-          </label>
+          <TextField
+            label="Latitude"
+            field={degreesField('lat', lat, (typed) => type(typed, lng))}
+            inputMode="decimal"
+            placeholder="23.7806"
+          />
+          <TextField
+            label="Longitude"
+            field={degreesField('lng', lng, (typed) => type(lat, typed))}
+            inputMode="decimal"
+            placeholder="90.4070"
+          />
         </div>
       )}
     </>

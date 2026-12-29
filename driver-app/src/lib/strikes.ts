@@ -60,7 +60,7 @@ export function strikeBadge(
 /** What came of an appeal, with the reason the Bhorsha team gave. */
 export function appealWords(appeal: Appeal): string {
   if (appeal.status === 'PENDING') {
-    return `You appealed on ${formatDateTime(appeal.created_at)}. The Bhorsha team reads it.`;
+    return `You appealed on ${formatDateTime(appeal.created_at)}. The Bhorsha Ride team reads it.`;
   }
   const answer =
     appeal.status === 'ACCEPTED'

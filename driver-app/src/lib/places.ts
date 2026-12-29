@@ -59,17 +59,6 @@ export function areaInSentence(point: Point): string | null {
   return areaWords(point)?.replace(/^Near/, 'near') ?? null;
 }
 
-/** A typed location, or null when it is not one. */
-export function typedPoint(lat: string, lng: string): Point | null {
-  const point = { lat: Number(lat), lng: Number(lng) };
-  const valid =
-    lat.trim() !== '' &&
-    lng.trim() !== '' &&
-    Math.abs(point.lat) <= 90 &&
-    Math.abs(point.lng) <= 180;
-  return valid ? point : null;
-}
-
 /** "250 m" or "3.2 km". */
 export function distanceWords(metres: number): string {
   return metres < 1000

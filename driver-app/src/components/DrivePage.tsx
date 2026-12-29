@@ -18,7 +18,7 @@ import { requestsToAnswer } from '@/lib/sharing';
 import type { Point } from '@/lib/types';
 import { ActiveRide } from './ActiveRide';
 import { useDriver } from './DriverProvider';
-import { DriverMap } from './DriverMap';
+import { LazyMap } from './LazyMap';
 import { FinishedSeats } from './FinishedSeats';
 import {
   HandoverWatch,
@@ -149,7 +149,7 @@ export function DrivePage() {
       }
     >
       {!isTripOver && (
-        <DriverMap
+        <LazyMap
           point={heartbeat.point ?? lastSeen}
           area={offers.held?.offer.destinationArea}
           asking={asking}

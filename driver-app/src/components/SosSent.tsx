@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { formatTime } from '@/lib/messages';
 import { contactWords, liveLinkSms, placeWords } from '@/lib/sos';
 import type { Point, SosAnswer } from '@/lib/types';
-import { DriverMap } from './DriverMap';
+import { LazyMap } from './LazyMap';
 import { Icon } from './Icon';
 
 /** After an SOS: who has been told, and what the driver can still do. */
@@ -24,7 +24,7 @@ export function SosSent({
 
   return (
     <>
-      <DriverMap point={point} />
+      <LazyMap point={point} />
       <div className="sos-sheet">
         <div className="sos-head">
           <span>
@@ -41,7 +41,7 @@ export function SosSent({
               <Icon name="headset" />
             </span>
             <div className="doc-text">
-              <strong>Bhorsha safety team</strong>
+              <strong>Bhorsha Ride safety team</strong>
               <span>Told at {formatTime(answer.sent_at)}</span>
             </div>
             <span className="badge online">Told</span>

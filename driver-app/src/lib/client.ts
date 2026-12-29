@@ -1,4 +1,5 @@
 import { createApi } from './api';
+import { phoneFetch } from './phoneFetch';
 import { createRefresher } from './refresh';
 import {
   clearSession,
@@ -31,4 +32,5 @@ export const api = createApi({
   baseUrl: API_URL,
   getToken: () => loadSession()?.token ?? null,
   refresh: refreshToken,
+  fetchFn: phoneFetch,
 });

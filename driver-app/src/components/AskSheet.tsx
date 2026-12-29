@@ -1,8 +1,10 @@
 'use client';
 
+import { Capacitor } from '@capacitor/core';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useNow } from '@/hooks/useNow';
+import { hideOffer, tellOffer } from '@/lib/alerts';
 import { messageOf } from '@/lib/api';
 import { api } from '@/lib/client';
 import { secondsUntil, serverClock } from '@/lib/clock';
@@ -34,6 +36,17 @@ export function AskSheet() {
     serverClock.now(),
   );
   const now = useNow(Date.now, held !== null || joining !== undefined);
+
+  const offer = held?.offer;
+  useEffect(() => {
+    if (!offer || !document.hidden || !Capacitor.isNativePlatform()) {
+      return;
+    }
+    const failed = (error: unknown) =>
+      console.warn('The notification of an offer failed', error);
+    tellOffer(offer).catch(failed);
+    return () => void hideOffer().catch(failed);
+  }, [offer]);
 
   const offerLeft = held ? secondsUntil(held.endsAt, now) : Infinity;
   const joinLeft = joining

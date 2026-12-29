@@ -100,14 +100,16 @@ interface FieldError {
   messages?: unknown;
 }
 
-/** "Number plate must look like …" from a VALIDATION_FAILED answer's details, or null. */
-export function fieldMessages(details: unknown): string | null {
+/** One line for each field a VALIDATION_FAILED answer names; the field is '' when it has none. */
+export function fieldLines(
+  details: unknown,
+): { field: string; line: string }[] {
   if (!Array.isArray(details)) {
-    return null;
+    return [];
   }
-  const lines = details.flatMap((detail: FieldError | string) => {
+  return details.flatMap((detail: FieldError | string) => {
     if (typeof detail === 'string') {
-      return [detail];
+      return [{ field: '', line: detail }];
     }
     const field = typeof detail?.field === 'string' ? detail.field : '';
     const messages = Array.isArray(detail?.messages) ? detail.messages : [];
@@ -115,9 +117,18 @@ export function fieldMessages(details: unknown): string | null {
     return messages
       .filter((m): m is string => typeof m === 'string')
       .slice(0, 1) // one reason a field is enough
-      .map((m) =>
-        name && m.startsWith(`${field} `) ? name + m.slice(field.length) : m,
-      );
+      .map((m) => ({
+        field,
+        line:
+          name && m.startsWith(`${field} `) ? name + m.slice(field.length) : m,
+      }));
   });
-  return lines.length > 0 ? lines.map((line) => `${line}.`).join(' ') : null;
+}
+
+/** "Number plate must look like …" from a VALIDATION_FAILED answer's details, or null. */
+export function fieldMessages(details: unknown): string | null {
+  const lines = fieldLines(details);
+  return lines.length > 0
+    ? lines.map(({ line }) => `${line}.`).join(' ')
+    : null;
 }

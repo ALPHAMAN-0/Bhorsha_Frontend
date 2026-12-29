@@ -143,7 +143,7 @@ describe('createApi', () => {
     await expect(api.me()).rejects.toMatchObject({
       status: 0,
       code: 'NETWORK',
-      message: 'Cannot reach Bhorsha. Check your connection.',
+      message: 'Cannot reach Bhorsha Ride. Check your connection.',
     });
   });
 });

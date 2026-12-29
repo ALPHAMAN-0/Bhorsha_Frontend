@@ -1,24 +1,25 @@
 'use client';
 
-import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { useAction } from '@/hooks/useAction';
+import { useEffect, useRef } from 'react';
+import { useForm } from '@/hooks/useForm';
 import { lastId, quickReplies } from '@/lib/chat';
 import { formatTime } from '@/lib/messages';
 import { riderName } from '@/lib/rides';
+import { MAX, messageForm } from '@/lib/schemas';
 import type { Passenger } from '@/lib/types';
 import { useDriver } from './DriverProvider';
 import { Icon } from './Icon';
+import { inputProps, Problem } from './TextField';
 import { ErrorText } from './ui';
-
-/** The API's limit for one message. */
-const MAX_LENGTH = 500;
 
 /** The chat with one rider. Neither side sees the other's phone number. */
 export function ChatPanel({ passenger }: { passenger: Passenger }) {
   const { chats, clearNews } = useDriver();
   const { setOpenRider, markRead } = chats;
-  const [text, setText] = useState('');
-  const { busy, error, run } = useAction();
+  const { field, values, submit, reset, busy, error, run } = useForm(
+    messageForm,
+    { text: '' },
+  );
   const log = useRef<HTMLDivElement>(null);
   const riderId = passenger.rider_id;
   const name = riderName(passenger);
@@ -51,18 +52,6 @@ export function ChatPanel({ passenger }: { passenger: Passenger }) {
     observer.observe(list);
     return () => observer.disconnect();
   }, []);
-
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const message = text.trim();
-    if (!message) {
-      return;
-    }
-    void run(async () => {
-      await chats.send(riderId, message);
-      setText('');
-    });
-  }
 
   return (
     <div className="chat">
@@ -114,20 +103,26 @@ export function ChatPanel({ passenger }: { passenger: Passenger }) {
             ))}
           </div>
         )}
-        <form onSubmit={send}>
+        <Problem field={field('text')} />
+        <form
+          noValidate
+          onSubmit={submit(async ({ text }) => {
+            await chats.send(riderId, text);
+            reset();
+          })}
+        >
           <input
+            {...inputProps(field('text'))}
             aria-label={`Message to ${name}`}
             placeholder="Write a message"
             autoComplete="off"
             enterKeyHint="send"
-            maxLength={MAX_LENGTH}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
+            maxLength={MAX.message}
           />
           <button
             type="submit"
             aria-label="Send"
-            disabled={busy || !text.trim()}
+            disabled={busy || !values.text.trim()}
           >
             <Icon name="way" />
           </button>

@@ -1,3 +1,4 @@
+import { typedPoint } from './schemas';
 import { describe, expect, it } from 'vitest';
 import { lastId, mergeMessages, quickReplies, unreadCount } from './chat';
 import { ApiError } from './api';
@@ -28,13 +29,7 @@ import {
   paperGroups,
   rejectedNews,
 } from './papers';
-import {
-  areaInSentence,
-  areaWords,
-  distanceWords,
-  kmWords,
-  typedPoint,
-} from './places';
+import { areaInSentence, areaWords, distanceWords, kmWords } from './places';
 import {
   invitable,
   inviteWords,
@@ -566,7 +561,7 @@ describe('earnings', () => {
       amountTk: 1,
       createdAt: '',
     });
-    expect(entryWords(entry('DUES_PAID'))).toBe('You paid Bhorsha');
+    expect(entryWords(entry('DUES_PAID'))).toBe('You paid Bhorsha Ride');
     expect(entryWords(entry('NEW_KIND'))).toBe('new kind');
     expect([30, -12.5].map(signedTk)).toEqual(['+Tk 30.00', '−Tk 12.50']);
   });

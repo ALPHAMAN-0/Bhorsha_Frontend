@@ -1,14 +1,20 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
-import { useAction } from '@/hooks/useAction';
-import { api } from '@/lib/client';
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import { serverClock } from '@/lib/clock';
 import { formatDateTime } from '@/lib/messages';
 import { appealWords, strikeBadge, strikeWords } from '@/lib/strikes';
 import type { Strike } from '@/lib/types';
-import { useDriver } from './DriverProvider';
-import { ErrorText } from './ui';
+import { FormNotLoaded } from './FormNotLoaded';
+
+/** Fetched when it is first opened: Zod comes with it. */
+const AppealForm = dynamic(() =>
+  import('./AppealForm').then(
+    (form) => form.AppealForm,
+    () => FormNotLoaded,
+  ),
+);
 
 /** One strike, whether it counts, and the driver's one appeal against it. */
 export function StrikeItem({
@@ -18,6 +24,7 @@ export function StrikeItem({
   strike: Strike;
   onAppealed: () => Promise<void>;
 }) {
+  const [wasOpened, setWasOpened] = useState(false);
   const now = serverClock.now();
   const badge = strikeBadge(strike, now);
   return (
@@ -31,51 +38,11 @@ export function StrikeItem({
       </span>
       {strike.appeal && <p>{appealWords(strike.appeal)}</p>}
       {!strike.appeal && strike.status === 'ACTIVE' && (
-        <AppealForm strikeId={strike.id} onSent={onAppealed} />
+        <details onToggle={() => setWasOpened(true)}>
+          <summary>Not fair? Ask us to look again</summary>
+          {wasOpened && <AppealForm strikeId={strike.id} onSent={onAppealed} />}
+        </details>
       )}
     </li>
-  );
-}
-
-function AppealForm({
-  strikeId,
-  onSent,
-}: {
-  strikeId: number;
-  onSent: () => Promise<void>;
-}) {
-  const { say } = useDriver();
-  const [statement, setStatement] = useState('');
-  const { busy, error, run } = useAction();
-
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(async () => {
-      await api.appeal(strikeId, statement.trim());
-      say('Your appeal is sent.');
-      await onSent();
-    });
-  }
-
-  return (
-    <details>
-      <summary>Not fair? Ask us to look again</summary>
-      <form className="stack" onSubmit={send}>
-        <label>
-          Tell us what happened. You can appeal once.
-          <textarea
-            required
-            rows={4}
-            maxLength={4000}
-            value={statement}
-            onChange={(e) => setStatement(e.target.value)}
-          />
-        </label>
-        <ErrorText>{error}</ErrorText>
-        <button type="submit" className="wide" disabled={busy}>
-          Send appeal
-        </button>
-      </form>
-    </details>
   );
 }

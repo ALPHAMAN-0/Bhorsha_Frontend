@@ -1,7 +1,7 @@
 'use client';
 
-import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { useAction } from '@/hooks/useAction';
+import { useEffect, useRef } from 'react';
+import { useForm } from '@/hooks/useForm';
 import {
   BREAKDOWN_REASONS,
   type BreakdownReason,
@@ -10,10 +10,12 @@ import {
 } from '@/lib/breakdown';
 import { api } from '@/lib/client';
 import { livePassengers, riderName } from '@/lib/rides';
+import { breakdownForm, MAX } from '@/lib/schemas';
 import type { Ride } from '@/lib/types';
 import { useDriver } from './DriverProvider';
 import type { ReportedBreakdown } from './Handovers';
 import { Icon, type IconName } from './Icon';
+import { Problem, TextField } from './TextField';
 import { ErrorText } from './ui';
 
 const ICONS: Record<BreakdownReason, IconName> = {
@@ -34,9 +36,11 @@ export function BreakdownForm({ ride, onReported }: Props) {
   const { heartbeat, refresh, clearNews } = useDriver();
   const { point } = heartbeat;
   const dialog = useRef<HTMLDialogElement>(null);
-  const [reason, setReason] = useState<BreakdownReason | null>(null);
-  const [detail, setDetail] = useState('');
-  const { busy, error, setError, run } = useAction();
+  const { field, values, submit, busy, error, setError } = useForm(
+    breakdownForm,
+    { reason: '', detail: '' },
+  );
+  const reason = field('reason');
   const riders = namesWords(livePassengers(ride).map(riderName));
 
   // Gone while open (the ride ended elsewhere): the page below must work again.
@@ -50,22 +54,19 @@ export function BreakdownForm({ ride, onReported }: Props) {
     dialog.current?.showModal();
   }
 
-  function report(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!point || !reason) {
-      return;
+  async function report(what: BreakdownReason, detail: string) {
+    if (!point) {
+      return; // the button waits for the location
     }
-    void run(async () => {
-      const handover = await api.reportBreakdown(
-        ride.id,
-        point,
-        breakdownNote(reason, detail),
-      );
-      onReported({ rideId: ride.id, told: handover.drivers_told ?? 0 });
-      clearNews();
-      dialog.current?.close();
-      await refresh();
-    });
+    const handover = await api.reportBreakdown(
+      ride.id,
+      point,
+      breakdownNote(what, detail),
+    );
+    onReported({ rideId: ride.id, told: handover.drivers_told ?? 0 });
+    clearNews();
+    dialog.current?.close();
+    await refresh();
   }
 
   return (
@@ -87,7 +88,11 @@ export function BreakdownForm({ ride, onReported }: Props) {
           <h1 id="breakdown-title">Report a problem</h1>
           <span className="back" />
         </header>
-        <form className="problem" onSubmit={report}>
+        <form
+          className="problem"
+          noValidate
+          onSubmit={submit((typed) => report(typed.reason, typed.detail))}
+        >
           <div>
             <h2>What happened?</h2>
             <p className="muted">
@@ -95,23 +100,27 @@ export function BreakdownForm({ ride, onReported }: Props) {
               waiting.
             </p>
           </div>
-          <fieldset className="reasons">
+          <fieldset
+            className="reasons"
+            aria-describedby={reason.problem && `${reason.id}-problem`}
+          >
             <legend className="sr-only">What happened?</legend>
             {BREAKDOWN_REASONS.map((one) => (
               <label key={one}>
                 <input
                   type="radio"
                   className="sr-only"
-                  name="reason"
-                  checked={one === reason}
-                  onChange={() => setReason(one)}
+                  name={reason.name}
+                  checked={one === reason.value}
+                  onChange={() => reason.onChange(one)}
                 />
                 <Icon name={ICONS[one]} />
                 {one}
               </label>
             ))}
           </fieldset>
-          {reason === 'Accident' && (
+          <Problem field={reason} />
+          {values.reason === 'Accident' && (
             <div className="alert" role="status">
               <Icon name="warning" />
               <div>
@@ -122,15 +131,12 @@ export function BreakdownForm({ ride, onReported }: Props) {
               </div>
             </div>
           )}
-          <label>
-            Tell the next driver more (optional)
-            <input
-              maxLength={160}
-              placeholder="Near the petrol pump"
-              value={detail}
-              onChange={(e) => setDetail(e.target.value)}
-            />
-          </label>
+          <TextField
+            label="Tell the next driver more (optional)"
+            field={field('detail')}
+            maxLength={MAX.breakdownDetail}
+            placeholder="Near the petrol pump"
+          />
           <div className="alert info">
             <Icon name="info" />
             <div>
@@ -141,11 +147,7 @@ export function BreakdownForm({ ride, onReported }: Props) {
           <div className="send">
             {!point && <p className="notice">Looking for your location…</p>}
             <ErrorText>{error}</ErrorText>
-            <button
-              type="submit"
-              className="wide"
-              disabled={busy || !point || !reason}
-            >
+            <button type="submit" className="wide" disabled={busy || !point}>
               {busy ? 'Sending…' : 'Send and find another driver'}
             </button>
           </div>

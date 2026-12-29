@@ -61,8 +61,8 @@ export function StrikesPage() {
         <div>
           <strong>How strikes work</strong>
           <p>
-            A strike follows a complaint that the Bhorsha team found true. It
-            stops counting after a time, and you can appeal it once.
+            A strike follows a complaint that the Bhorsha Ride team found true.
+            It stops counting after a time, and you can appeal it once.
           </p>
         </div>
       </div>

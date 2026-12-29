@@ -2,6 +2,8 @@ import { secondsUntil } from './clock';
 import { distanceKm } from './places';
 import type { DriverStatus, Passenger, Point, Ride, RideStatus } from './types';
 
+export const PIN_LENGTH = 4;
+
 /** A ride that still holds the driver, a broken-down one waiting for another driver included. */
 export const ACTIVE_STATUSES: readonly RideStatus[] = [
   'ACCEPTED',
@@ -226,7 +228,6 @@ export function isWaitingAtPickup(passenger: Passenger): boolean {
   return passenger.status === 'CONFIRMED' && Boolean(passenger.arrived_at);
 }
 
-export const PIN_LENGTH = 4;
 const BANGLA_ZERO = '০'.charCodeAt(0);
 
 /** The PIN in what the driver typed. A Bangla keyboard gives ০-৯. */

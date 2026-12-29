@@ -1,14 +1,24 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
 import { formatDateTime } from '@/lib/messages';
 import { formatTk } from '@/lib/rides';
 import type { Earnings, Payment } from '@/lib/types';
+import { FormNotLoaded } from './FormNotLoaded';
 import { Icon } from './Icon';
 import { ErrorText } from './ui';
+
+/** Fetched when it is first opened: Zod comes with it. */
+const DuesForm = dynamic(() =>
+  import('./DuesForm').then(
+    (form) => form.DuesForm,
+    () => FormNotLoaded,
+  ),
+);
 
 /** Who owes whom, and paying Bhorsha by bKash. */
 export function BalanceCard({
@@ -27,7 +37,7 @@ export function BalanceCard({
           <strong>
             {netTk === 0
               ? 'You owe nothing'
-              : `Bhorsha owes you ${formatTk(netTk)}`}
+              : `Bhorsha Ride owes you ${formatTk(netTk)}`}
           </strong>
         </div>
       </div>
@@ -39,7 +49,7 @@ export function BalanceCard({
       <div className={canGoOnline ? 'alert cash' : 'alert'}>
         <Icon name="warning" />
         <div>
-          <strong>You owe Bhorsha {formatTk(owed)}</strong>
+          <strong>You owe Bhorsha Ride {formatTk(owed)}</strong>
           <p>
             {canGoOnline
               ? `Over ${formatTk(duesLimitTk)} you cannot go online until you pay.`
@@ -54,9 +64,7 @@ export function BalanceCard({
 
 function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
   const [asked, setAsked] = useState(false);
-  const [amount, setAmount] = useState(String(owed));
   const { data: payments, reload } = useLoad(api.myPayments);
-  const { busy, error, run } = useAction();
   const open = payments?.find(
     (payment) =>
       payment.purpose === 'DRIVER_DUES' && payment.status === 'PENDING',
@@ -82,38 +90,7 @@ function PayDues({ owed, onPaid }: { owed: number; onPaid: () => void }) {
     );
   }
 
-  function pay(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(async () => {
-      const { checkoutUrl } = await api.settleDues(Number(amount));
-      if (checkoutUrl) {
-        window.location.assign(checkoutUrl);
-      } else {
-        await reload();
-      }
-    });
-  }
-
-  return (
-    <form className="stack" onSubmit={pay}>
-      <label>
-        How much do you pay now? (Tk)
-        <input
-          type="number"
-          inputMode="decimal"
-          min="0.01"
-          step="0.01"
-          required
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
-      <ErrorText>{error}</ErrorText>
-      <button type="submit" className="wide" disabled={busy}>
-        Pay with bKash
-      </button>
-    </form>
-  );
+  return <DuesForm owed={owed} onStarted={reload} />;
 }
 
 /** A payment that was started but not finished: bKash may still have it. */

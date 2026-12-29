@@ -1,14 +1,17 @@
 'use client';
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAction } from '@/hooks/useAction';
+import { useForm } from '@/hooks/useForm';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
 import { formatTime } from '@/lib/messages';
 import { areaWords, distanceWords } from '@/lib/places';
 import { mapLink } from '@/lib/rides';
+import { floodForm, MAX } from '@/lib/schemas';
 import type { FloodReport, Point } from '@/lib/types';
 import { useDriver } from './DriverProvider';
+import { TextField } from './TextField';
 import { ErrorText } from './ui';
 
 /** Roads under water, told by drivers and riders: other riders are warned before they book. */
@@ -72,28 +75,26 @@ function ReportForm({
 }: {
   onReport: (note?: string) => Promise<void>;
 }) {
-  const [note, setNote] = useState('');
-  const { busy, error, run } = useAction();
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(() => onReport(note.trim() || undefined)).then(
-      (done) => done && setNote(''),
-    );
-  }
+  const { field, submit, reset, busy, error } = useForm(floodForm, {
+    note: '',
+  });
 
   return (
-    <form className="card" onSubmit={submit}>
+    <form
+      className="card"
+      noValidate
+      onSubmit={submit(async ({ note }) => {
+        await onReport(note);
+        reset();
+      })}
+    >
       <h2>Is the road under water here?</h2>
-      <label>
-        How is it? (optional)
-        <input
-          maxLength={120}
-          placeholder="Knee-deep, left lane"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </label>
+      <TextField
+        label="How is it? (optional)"
+        field={field('note')}
+        maxLength={MAX.floodNote}
+        placeholder="Knee-deep, left lane"
+      />
       <ErrorText>{error}</ErrorText>
       <button type="submit" disabled={busy}>
         Report a flood where I am

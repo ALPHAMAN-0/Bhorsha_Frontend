@@ -1,10 +1,11 @@
 'use client';
 
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
 import { lastSevenDays } from '@/lib/money';
 import { formatTk } from '@/lib/rides';
+import { Bars } from './Bars';
 import { ErrorText } from './ui';
 
 const TODAY = 6;
@@ -29,31 +30,19 @@ export function WeekChart() {
       <div className="week" aria-hidden="true" />
     );
   }
-  const most = Math.max(...days.map((day) => day.keptTk));
   const shown = days[picked];
   return (
     <div className="week">
-      <div className="bars" role="group" aria-label="Cash you kept each day">
-        {days.map((day, i) => (
-          <button
-            key={day.from}
-            type="button"
-            aria-pressed={i === picked}
-            aria-label={`${day.label} ${day.date}: ${formatTk(day.keptTk)}`}
-            onClick={() => setPicked(i)}
-          >
-            <span
-              className={day.keptTk > 0 ? 'bar' : 'bar none'}
-              style={
-                {
-                  '--part': most > 0 ? Math.max(0, day.keptTk) / most : 0,
-                } as CSSProperties
-              }
-            />
-            {day.label}
-          </button>
-        ))}
-      </div>
+      <Bars
+        legend="Cash you kept each day"
+        bars={days.map((day) => ({
+          label: day.label,
+          words: `${day.label} ${day.date}: ${formatTk(day.keptTk)}`,
+          amount: day.keptTk,
+        }))}
+        picked={picked}
+        onPick={setPicked}
+      />
       <p role="status">
         {picked === TODAY ? 'Today' : `${shown.label}, ${shown.date}`} ·{' '}
         <strong>{formatTk(shown.keptTk)}</strong> · {shown.rides} cash{' '}

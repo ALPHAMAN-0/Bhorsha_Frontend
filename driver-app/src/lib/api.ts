@@ -1,5 +1,6 @@
 import { createKeyring } from './keyring';
 import { fieldMessages, plainWords } from './messages';
+import type { NewContact, SignUp } from './schemas';
 import type {
   ChangeRecorded,
   ChatMessage,
@@ -28,7 +29,6 @@ import type {
   Ride,
   RouteOffer,
   SharePrompt,
-  SignUp,
   SosAnswer,
   Strike,
   Suspension,
@@ -130,7 +130,7 @@ export function createApi({
       throw new ApiError(
         0,
         'NETWORK',
-        'Cannot reach Bhorsha. Check your connection.',
+        'Cannot reach Bhorsha Ride. Check your connection.',
       );
     }
   }
@@ -203,7 +203,7 @@ export function createApi({
       request<LoginResult>(
         'POST',
         '/auth/login',
-        { phone, password, deviceName: 'Bhorsha driver app' },
+        { phone, password, deviceName: 'Bhorsha Ride driver app' },
         anonymous,
       ),
     refreshLogin: (refreshToken: string) =>
@@ -394,11 +394,7 @@ export function createApi({
     /* account */
     emergencyContact: () =>
       request<EmergencyContact | null>('GET', '/users/me/emergency-contact'),
-    saveEmergencyContact: (contact: {
-      name: string;
-      phone: string;
-      relation?: string;
-    }) =>
+    saveEmergencyContact: (contact: NewContact) =>
       request<EmergencyContact>('PUT', '/users/me/emergency-contact', contact),
     removeEmergencyContact: () =>
       request<unknown>('DELETE', '/users/me/emergency-contact'),

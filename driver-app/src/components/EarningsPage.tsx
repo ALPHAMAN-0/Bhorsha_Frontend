@@ -15,6 +15,7 @@ import {
 import { formatTk } from '@/lib/rides';
 import type { Earnings, LedgerEntry, RideEarnings } from '@/lib/types';
 import { BalanceCard } from './BalanceCard';
+import { BusyTimes } from './BusyTimes';
 import { RecentTrips } from './RecentTrips';
 import { Choices, ErrorText } from './ui';
 import { WeekChart } from './WeekChart';
@@ -59,6 +60,7 @@ export function EarningsPage() {
       {balance && (
         <BalanceCard earnings={balance} onPaid={() => void reload()} />
       )}
+      <BusyTimes from={periodStart(period, Date.now()).from} />
       <RecentTrips />
       {earned && data && (
         <>
@@ -81,7 +83,7 @@ function RidesCard({ earned }: { earned: RideEarnings }) {
       `Cash you took (${earned.cashRideCount} ${earned.cashRideCount === 1 ? 'ride' : 'rides'})`,
       earned.cashFaresCollectedTk,
     ],
-    ['Commission to Bhorsha', -earned.cashCommissionTk],
+    ['Commission to Bhorsha Ride', -earned.cashCommissionTk],
     ['Jam protection', earned.jamProtectionTk],
     ['Cancellation fees', earned.cancellationFeesEarnedTk],
   ];
@@ -134,7 +136,7 @@ function Entries({
 
   return (
     <section>
-      <h2>Between you and Bhorsha</h2>
+      <h2>Between you and Bhorsha Ride</h2>
       {entries.length === 0 ? (
         <p className="muted">Nothing in this time.</p>
       ) : (

@@ -1,8 +1,8 @@
-# Bhorsha Driver App
+# Bhorsha Ride Driver App
 
-The driver's screens for Bhorsha (README §10, FR-DR). A Next.js app built as a
-static export (ADR-003), so the same `out/` folder can later be wrapped with
-Capacitor for Android (ADR-004).
+The driver's screens for Bhorsha Ride (README §10, FR-DR). A Next.js app built as a
+static export (ADR-003). Capacitor wraps the same `out/` folder as an Android app
+(ADR-004).
 
 The API decides everything: who may go online, who may join, what a ride costs.
 The app asks, shows the answer, and says a refusal in plain words
@@ -13,23 +13,23 @@ The app asks, shows the answer, and says a refusal in plain words
 Five tabs at the bottom. **SOS** is on every page, and a new ride or a rider
 who wants to join comes up on any page, with the seconds left to answer.
 
-| Screen                      | What a driver does there                                                                                                                                                                     | API                                                                                                                                     |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/login` `/signup` `/reset` | Log in. Sign up, or set a new password, with a code sent by text. Riders and staff are turned away.                                                                                          | `POST /auth/login`, `/auth/otp`, `/auth/register`, `/auth/password/reset`                                                               |
-| **Drive** `/`               | A map with the driver on it, today's cash and what is owed. Go online or offline. The location goes out every 10 s, and every 4 s on a ride.                                                 | `PATCH /drivers/me/status`, `PUT /drivers/me/location`                                                                                  |
-| ↳ ride offer                | Fare, trip, time to the pickup, rough destination, 12 s to **Accept** or **Decline**. With dispatch off in the API, a list of the open rides nearby instead.                                 | `GET /rides/open`, `POST /rides/:id/accept`, `POST /dispatch/offers/:id/decline`                                                        |
-| ↳ on a ride                 | **I have arrived**, pick up with the rider's 4-digit PIN, drop off, no-show after 5 minutes, cancel before anyone is on board, a chat with each rider on its own page, map links.            | `GET /rides/my`, `POST /rides/:id/arrive`, `…/passengers/:pid/pickup`, `…/dropoff`, `…/no-show`, `/rides/:id/cancel`, `/rides/:id/chat` |
-| ↳ after a drop-off          | The cash to take, change that could not be given, stars for the rider.                                                                                                                       | `POST …/passengers/:pid/change`, `POST /ratings`                                                                                        |
-| ↳ breakdown                 | **Breakdown** opens **Report a problem**: the driver picks what happened, and drivers nearby are asked. Then it shows who took over. They see the riders who are stuck and can take them on. | `POST /rides/:id/breakdown`, `GET /rides/:id/handover`, `GET /handovers/open`, `POST /rides/:id/handover/accept`                        |
-| ↳ going home                | Only rides towards home, for 2 hours, twice a day.                                                                                                                                           | `/drivers/me/heading-home`                                                                                                              |
-| **Share** `/share`          | Offer empty seats on a route, or stop the offer. On a ride: ask a rider who is alone to share (60 s to answer), invite a rider who waits nearby.                                             | `/route-offers`, `/rides/:id/share-prompt`, `/rides/:id/invites`, `/join-requests`                                                      |
-| **Floods** `/flood`         | Floods within 5 km: report one, confirm or deny others.                                                                                                                                      | `/flood-reports`                                                                                                                        |
-| **Earnings** `/earnings`    | Cash kept today, in 7 or 30 days, a bar for each of the last 7 days, the last trips, commission, what is owed, and paying it by bKash. The checkout comes back to `/payments/return`.        | `GET /drivers/me/earnings`, `POST /drivers/me/dues/settle`, `/payments`                                                                 |
-| **Account** `/account`      | Name, phone and whether the driver is verified, documents, vehicles, emergency contact, log out, and the pages below.                                                                        | `/users/me/emergency-contact`, `POST /auth/logout`                                                                                      |
-| ↳ `/papers`                 | What is needed, sent, approved or rejected (and why). Photos are made smaller before they are sent.                                                                                          | `/drivers/me/documents`                                                                                                                 |
-| ↳ `/vehicles`               | Add, change the plate, remove.                                                                                                                                                               | `/vehicles`                                                                                                                             |
-| ↳ `/trips`                  | Past rides, and rating a rider later.                                                                                                                                                        | `GET /rides/my`                                                                                                                         |
-| ↳ `/strikes`                | Trust: how many strikes count, an appeal and what came of it, suspensions, and how many papers are approved.                                                                                 | `GET /strikes/my`, `POST /strikes/:id/appeals`, `GET /users/me/suspensions`                                                             |
+| Screen                      | What a driver does there                                                                                                                                                                                                 | API                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login` `/signup` `/reset` | Log in. Sign up, or set a new password, with a code sent by text. Riders and staff are turned away.                                                                                                                      | `POST /auth/login`, `/auth/otp`, `/auth/register`, `/auth/password/reset`                                                               |
+| **Drive** `/`               | A map with the driver on it, today's cash and what is owed. Go online or offline. The location goes out every 10 s, and every 4 s on a ride.                                                                             | `PATCH /drivers/me/status`, `PUT /drivers/me/location`                                                                                  |
+| ↳ ride offer                | Fare, trip, time to the pickup, rough destination, 12 s to **Accept** or **Decline**. With dispatch off in the API, a list of the open rides nearby instead.                                                             | `GET /rides/open`, `POST /rides/:id/accept`, `POST /dispatch/offers/:id/decline`                                                        |
+| ↳ on a ride                 | **I have arrived**, pick up with the rider's 4-digit PIN, drop off, no-show after 5 minutes, cancel before anyone is on board, a chat with each rider on its own page, map links.                                        | `GET /rides/my`, `POST /rides/:id/arrive`, `…/passengers/:pid/pickup`, `…/dropoff`, `…/no-show`, `/rides/:id/cancel`, `/rides/:id/chat` |
+| ↳ after a drop-off          | The cash to take, change that could not be given, stars for the rider.                                                                                                                                                   | `POST …/passengers/:pid/change`, `POST /ratings`                                                                                        |
+| ↳ breakdown                 | **Breakdown** opens **Report a problem**: the driver picks what happened, and drivers nearby are asked. Then it shows who took over. They see the riders who are stuck and can take them on.                             | `POST /rides/:id/breakdown`, `GET /rides/:id/handover`, `GET /handovers/open`, `POST /rides/:id/handover/accept`                        |
+| ↳ going home                | Only rides towards home, for 2 hours, twice a day.                                                                                                                                                                       | `/drivers/me/heading-home`                                                                                                              |
+| **Share** `/share`          | Offer empty seats on a route, or stop the offer. On a ride: ask a rider who is alone to share (60 s to answer), invite a rider who waits nearby.                                                                         | `/route-offers`, `/rides/:id/share-prompt`, `/rides/:id/invites`, `/join-requests`                                                      |
+| **Floods** `/flood`         | Floods within 5 km: report one, confirm or deny others.                                                                                                                                                                  | `/flood-reports`                                                                                                                        |
+| **Earnings** `/earnings`    | Cash kept today, in 7 or 30 days, a bar for each of the last 7 days, the times of day that bring rides, the last trips, commission, what is owed, and paying it by bKash. The checkout comes back to `/payments/return`. | `GET /drivers/me/earnings`, `GET /rides/my`, `POST /drivers/me/dues/settle`, `/payments`                                                |
+| **Account** `/account`      | Name, phone and whether the driver is verified, documents, vehicles, emergency contact, log out, and the pages below.                                                                                                    | `/users/me/emergency-contact`, `POST /auth/logout`                                                                                      |
+| ↳ `/papers`                 | What is needed, sent, approved or rejected (and why). Photos are made smaller before they are sent.                                                                                                                      | `/drivers/me/documents`                                                                                                                 |
+| ↳ `/vehicles`               | Add, change the plate, remove.                                                                                                                                                                                           | `/vehicles`                                                                                                                             |
+| ↳ `/trips`                  | Past rides, and rating a rider later.                                                                                                                                                                                    | `GET /rides/my`                                                                                                                         |
+| ↳ `/strikes`                | Trust: how many strikes count, an appeal and what came of it, suspensions, and how many papers are approved.                                                                                                             | `GET /strikes/my`, `POST /strikes/:id/appeals`, `GET /users/me/suspensions`                                                             |
 
 If the location stops for 2 minutes, the API sets the driver offline
 (`DRIVER_OFFLINE_AFTER_SECONDS`), and the app says so.
@@ -58,6 +58,28 @@ book a ride there as a rider.
 Locally no text is really sent and no money moves: the codes are in the API's
 log (`SMS_PROVIDER=console`), and the test checkout pays as soon as it opens
 (`PAYMENT_PROVIDER=fake`).
+
+## The Android app
+
+`android/` is the Android project. It needs Node 24, a JDK and the Android SDK
+(Android Studio brings both).
+
+```bash
+pnpm android:sync     # builds the pages and copies them into android/
+pnpm android:open     # opens it in Android Studio: Run puts it on a phone
+```
+
+- **The API address** is built in: `NEXT_PUBLIC_API_URL` in `.env.local`. A phone
+  cannot reach `localhost` on your laptop, so use the laptop's address on the same
+  Wi-Fi, such as `http://192.168.0.10:3000/api/v1`. Only the debug build may use
+  `http`; a release needs `https`.
+- **`CORS_ORIGINS` of the API** needs the app's own address: `http://localhost` with
+  an `http` API, `https://localhost` with an `https` one.
+- **While the driver is online** a notification stays up, and the location goes out
+  with the phone locked (`lib/position.ts`, `lib/phoneFetch.ts`). A ride offer comes
+  as a notification when the app is not on screen (`lib/alerts.ts`).
+- **`PagesClient.java`** opens each page at its own address. Without it Capacitor
+  answers `/login/` and every other page with the first one.
 
 ## Check it
 
@@ -107,6 +129,44 @@ src/
                   (Idempotency-Key), rides.ts, offers.ts, sharing.ts, money.ts, types.ts …
 ```
 
+## Forms
+
+Every form is checked in the app before it is sent, and again by the API.
+
+- `lib/schemas.ts` holds one Zod schema for each form, with the same limits as the
+  API's DTOs, and the types of what is sent.
+- `hooks/useForm.ts` runs the schema. Nothing is sent until every field passes. Each
+  problem shows under its field, and the first wrong field gets the focus.
+- `lib/refusals.ts` puts what the API refuses beside the field it is about: a 400 that
+  names fields, a wrong code, or a 409 for a phone, email, licence or plate that is
+  taken. Any other refusal shows above the button.
+- The button is off while the form is being sent, so nothing goes twice.
+
+When a limit changes in a DTO, change it in `lib/schemas.ts` too.
+
+## Speed
+
+A page fetches only what it shows. `pnpm size`, after `pnpm build`, lists the scripts and
+styles each page asks for, gzipped.
+
+| Page     | Scripts before | Scripts after | Styles before | Styles after |
+| -------- | -------------- | ------------- | ------------- | ------------ |
+| Account  | 207.6 kB       | 175.6 kB      | 10.0 kB       | 7.4 kB       |
+| Earnings | 209.0 kB       | 177.0 kB      | 10.0 kB       | 7.4 kB       |
+| Trust    | 207.5 kB       | 175.5 kB      | 10.0 kB       | 7.4 kB       |
+| Trips    | 206.9 kB       | 174.7 kB      | 10.0 kB       | 7.4 kB       |
+| Drive    | 216.2 kB       | 216.6 kB      | 10.0 kB       | 7.4 kB       |
+| Login    | 181.0 kB       | 184.0 kB      | 7.4 kB        | 7.4 kB       |
+
+- `next/dynamic` fetches the map only where it shows, and the contact, dues, appeal and
+  past-ride rating forms when they are opened: Zod comes with a form. The pages whose form
+  is always there (login, vehicles, floods, chat, documents) still start with Zod.
+- When such a part cannot be fetched, the page goes on: an SOS shows without its map.
+- `next/image` shows the photo of a paper in its real size, so nothing jumps. It does not
+  make the file smaller: a static site has no image server, and the photo is private. The
+  app shrinks a big photo before it sends it.
+- `next/font` puts the fonts in the build, so no other site is asked for them.
+
 ## Limits that come from the API
 
 - With dispatch on (the default) the API lists only the driver's own offers, so
@@ -120,9 +180,11 @@ src/
 
 ## Not in this version
 
-- The Android build with Capacitor, and with it: location and offers while the
-  phone is locked, push messages, and the login in the phone's secure storage
-  (now `localStorage`). Until then the page must stay open.
+- In a browser the page must stay open: only the Android app goes on in the
+  background.
+- In the Android app: push messages (when Android has closed the app, no offer comes
+  in), the login in the phone's secure storage (now `localStorage`), opening a paper
+  that is a PDF, and coming back from the bKash checkout by itself.
 - The route on the map: it shows the driver and the next stop, and the way there
   opens in OpenStreetMap. The map uses OpenStreetMap's own free tiles, which are for
   light use only: a real launch needs a paid map or our own tile server.

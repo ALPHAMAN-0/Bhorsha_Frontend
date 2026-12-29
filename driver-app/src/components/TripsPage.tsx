@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useLoad } from '@/hooks/useLoad';
 import { api } from '@/lib/client';
@@ -12,8 +13,16 @@ import {
   vehicleWords,
 } from '@/lib/rides';
 import type { Passenger, Ride } from '@/lib/types';
-import { RateRider } from './RateRider';
+import { FormNotLoaded } from './FormNotLoaded';
 import { ErrorText } from './ui';
+
+/** Fetched when it is first opened: Zod comes with it. */
+const RateRider = dynamic(() =>
+  import('./RateRider').then(
+    (form) => form.RateRider,
+    () => FormNotLoaded,
+  ),
+);
 
 const PER_PAGE = 10;
 
@@ -89,6 +98,7 @@ function PastPassenger({
   passenger: Passenger;
 }) {
   const [stars, setStars] = useState<number | null>(null);
+  const [wasOpened, setWasOpened] = useState(false);
   const name = riderName(passenger);
   return (
     <li>
@@ -102,14 +112,16 @@ function PastPassenger({
       </div>
       {passenger.status === 'DROPPED' &&
         (stars === null ? (
-          <details>
+          <details onToggle={() => setWasOpened(true)}>
             <summary>Rate {name}</summary>
-            <RateRider
-              rideId={rideId}
-              riderId={passenger.rider_id}
-              rider={name}
-              onRated={setStars}
-            />
+            {wasOpened && (
+              <RateRider
+                rideId={rideId}
+                riderId={passenger.rider_id}
+                rider={name}
+                onRated={setStars}
+              />
+            )}
           </details>
         ) : (
           <p role="status">

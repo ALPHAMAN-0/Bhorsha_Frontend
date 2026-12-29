@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   type ChangeEvent,
@@ -21,6 +22,7 @@ import {
   rejectedNews,
 } from '@/lib/papers';
 import { readyToSend } from '@/lib/photo';
+import { PAPER_TYPES, paperFile } from '@/lib/schemas';
 import type {
   PaperItem,
   Papers,
@@ -229,11 +231,11 @@ function SendPaper({
       return;
     }
     void run(async () => {
-      await api.uploadPaper(
-        item.type,
-        item.vehicle_id,
-        await readyToSend(file),
-      );
+      const checked = paperFile.safeParse(await readyToSend(file));
+      if (!checked.success) {
+        throw new Error(checked.error.issues[0].message);
+      }
+      await api.uploadPaper(item.type, item.vehicle_id, checked.data);
       await onSent();
     }).finally(() => {
       input.value = ''; // so the same file can be chosen again
@@ -247,7 +249,7 @@ function SendPaper({
         <input
           type="file"
           className="sr-only"
-          accept="image/jpeg,image/png,application/pdf"
+          accept={PAPER_TYPES.join(',')}
           disabled={busy}
           onChange={send}
         />
@@ -257,11 +259,39 @@ function SendPaper({
   );
 }
 
+/** Fetched with the first photo the driver opens. */
+const PaperPhoto = dynamic(() =>
+  import('./PaperPhoto').then(
+    (photo) => photo.PaperPhoto,
+    () => PhotoNotLoaded,
+  ),
+);
+
+function PhotoNotLoaded() {
+  return (
+    <ErrorText>
+      The photo did not load. Check your internet and open the page again.
+    </ErrorText>
+  );
+}
+
+/** The size of a photo in pixels. */
+async function sizeOf(photo: Blob): Promise<{ width: number; height: number }> {
+  const bitmap = await createImageBitmap(photo).catch(() => {
+    throw new Error('This photo cannot be shown. Send it again.');
+  });
+  const { width, height } = bitmap;
+  bitmap.close();
+  return { width, height };
+}
+
 /** Papers are private: they are read with the login, not from an open address. */
 function SeePaper({ documentId, name }: { documentId: number; name: string }) {
-  const [file, setFile] = useState<{ url: string; isPhoto: boolean } | null>(
-    null,
-  );
+  const [file, setFile] = useState<{
+    url: string;
+    /** null for a PDF. */
+    photo: { width: number; height: number } | null;
+  } | null>(null);
   const { busy, error, run } = useAction();
 
   useEffect(
@@ -280,10 +310,8 @@ function SeePaper({ documentId, name }: { documentId: number; name: string }) {
     }
     void run(async () => {
       const blob = await api.paperFile(documentId);
-      setFile({
-        url: URL.createObjectURL(blob),
-        isPhoto: blob.type.startsWith('image/'),
-      });
+      const photo = blob.type.startsWith('image/') ? await sizeOf(blob) : null;
+      setFile({ url: URL.createObjectURL(blob), photo });
     });
   }
 
@@ -299,14 +327,13 @@ function SeePaper({ documentId, name }: { documentId: number; name: string }) {
         {file ? 'Hide' : 'See it'}
         <span className="sr-only">: {name}</span>
       </button>
-      {file?.isPhoto && (
-        <img
-          className="paper"
-          src={file.url}
+      {file?.photo && (
+        <PaperPhoto
+          photo={{ url: file.url, ...file.photo }}
           alt={`Your ${name.toLowerCase()}`}
         />
       )}
-      {file && !file.isPhoto && (
+      {file && !file.photo && (
         <a
           className="button secondary"
           href={file.url}

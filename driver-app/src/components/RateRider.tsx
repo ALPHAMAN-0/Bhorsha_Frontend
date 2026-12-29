@@ -1,8 +1,10 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
-import { useAction } from '@/hooks/useAction';
+import type { FormEvent } from 'react';
+import { useForm } from '@/hooks/useForm';
 import { api } from '@/lib/client';
+import { MAX, ratingForm } from '@/lib/schemas';
+import { TextField } from './TextField';
 import { ErrorText } from './ui';
 
 const STARS = [1, 2, 3, 4, 5];
@@ -18,24 +20,28 @@ interface Props {
 
 /** One to five stars for a rider after their trip. */
 export function RateRider({ rideId, riderId, rider, onRated, onSkip }: Props) {
-  const [stars, setStars] = useState<number | null>(null);
-  const [comment, setComment] = useState('');
-  const { busy, error, run } = useAction();
+  const { field, values, submit, busy, error } = useForm(ratingForm, {
+    score: '',
+    comment: '',
+  });
+  const score = field('score');
+  const stars = values.score ? Number(values.score) : null;
+  const rate = submit(async (rating) => {
+    await api.rate(rideId, riderId, rating.score, rating.comment);
+    onRated(rating.score);
+  });
 
   function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (stars === null) {
-      onSkip?.();
+    if (stars === null && onSkip) {
+      event.preventDefault();
+      onSkip();
       return;
     }
-    void run(async () => {
-      await api.rate(rideId, riderId, stars, comment.trim() || undefined);
-      onRated(stars);
-    });
+    rate(event);
   }
 
   return (
-    <form className="stack" onSubmit={send}>
+    <form className="stack" noValidate onSubmit={send}>
       <fieldset className="stars">
         <legend>How was {rider}?</legend>
         {STARS.map((n) => (
@@ -45,7 +51,7 @@ export function RateRider({ rideId, riderId, rider, onRated, onSkip }: Props) {
               name={`stars-${rideId}-${riderId}`}
               className="sr-only"
               checked={stars === n}
-              onChange={() => setStars(n)}
+              onChange={() => score.onChange(String(n))}
             />
             <span aria-hidden="true">★</span>
             <span className="sr-only">{n === 1 ? '1 star' : `${n} stars`}</span>
@@ -53,14 +59,11 @@ export function RateRider({ rideId, riderId, rider, onRated, onSkip }: Props) {
         ))}
       </fieldset>
       {stars !== null && (
-        <label>
-          Anything to add? (optional)
-          <input
-            maxLength={500}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-          />
-        </label>
+        <TextField
+          label="Anything to add? (optional)"
+          field={field('comment')}
+          maxLength={MAX.comment}
+        />
       )}
       {!onSkip && stars !== null && (
         <button type="submit" className="secondary" disabled={busy}>
