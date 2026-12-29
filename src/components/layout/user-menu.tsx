@@ -17,14 +17,19 @@ function initials(name: string): string {
     .join('');
 }
 
-export const UserMenuSkeleton = ({ dark = false }: { dark?: boolean }) => <Skeleton className={cn('h-10 w-32', dark && 'opacity-20')} />;
+/** `accountBelow`: on a phone the link to the account is in the bar at the bottom, and the header has no room for a second one. */
+type Look = { dark?: boolean; accountBelow?: boolean };
+
+export const UserMenuSkeleton = ({ dark = false, accountBelow = false }: Look) => (
+  <Skeleton className={cn('h-10', accountBelow ? 'w-9 md:w-32' : 'w-20 sm:w-32', dark && 'opacity-20')} />
+);
 
 /** Who is logged in, the way to their account, and the way out. `dark`: on the menu of the ops console. */
-export function UserMenu({ dark = false }: { dark?: boolean }) {
+export function UserMenu({ dark = false, accountBelow = false }: Look) {
   const { data: user, isPending } = useSession();
   const logout = useLogout();
 
-  if (isPending) return <UserMenuSkeleton dark={dark} />;
+  if (isPending) return <UserMenuSkeleton dark={dark} accountBelow={accountBelow} />;
   if (!user) return <ButtonLink href="/login" size="sm">Log in</ButtonLink>;
 
   const LogOutIcon = logout.isPending ? LoaderCircle : LogOut;
@@ -34,7 +39,11 @@ export function UserMenu({ dark = false }: { dark?: boolean }) {
   );
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <Link href="/account" className={cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-full', !dark && 'sm:pr-3', button)} title="Your account">
+      <Link
+        href="/account"
+        className={cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-full', !dark && 'sm:pr-3', accountBelow && 'max-md:hidden', button)}
+        title="Your account"
+      >
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-deep">
           {initials(user.fullName)}
         </span>

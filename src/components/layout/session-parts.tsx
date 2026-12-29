@@ -9,11 +9,11 @@ import { UserMenu, UserMenuSkeleton } from './user-menu';
  * These follow in the same answer: the name and the links of the role are there without a request.
  */
 
-export function SessionMenu({ dark }: { dark?: boolean }) {
+export function SessionMenu(look: { dark?: boolean; accountBelow?: boolean }) {
   return (
-    <Suspense fallback={<UserMenuSkeleton dark={dark} />}>
+    <Suspense fallback={<UserMenuSkeleton {...look} />}>
       <Prefetch>
-        <UserMenu dark={dark} />
+        <UserMenu {...look} />
       </Prefetch>
     </Suspense>
   );

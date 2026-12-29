@@ -84,7 +84,7 @@ export function CaseQueue({ previewData }: { previewData?: { cases: SupportCase[
         ) : rows.length === 0 ? (
           <EmptyState title={search ? 'No matching cases' : 'No cases in this status'} description={search ? 'Try a case number, ride number or person name.' : 'Cases in this status will appear here.'} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[850px] table-fixed text-left text-[11px]">
               <thead className="bg-slate-100/90 text-slate-600"><tr>
                 <th className="w-[8%] px-4 py-3 font-medium">Case</th>
