@@ -1,11 +1,14 @@
-import { PageHeader } from '@/components/layout/page-header';
+import type { Metadata } from 'next';
+import { AppShell } from '@/components/layout/app-shell';
+import { SosButton } from '@/features/safety/components/sos-button';
+import { RiderPayments } from '@/features/rider/components/rider-payments';
 
-/**
- * The rider's payments and refunds (GET /payments/my), newest first, each with a
- * PaymentStatusBadge.
- *
- * TODO(step 4). Add a "Payments" item to the rider menu in components/layout/nav-config.ts.
- */
+export const metadata: Metadata = { title: 'Payments' };
+
 export default function RiderPaymentsPage() {
-  return <PageHeader title="Payments" description="Not built yet." />;
+  return (
+    <AppShell area="rider" actions={<SosButton size="sm" />}>
+      <RiderPayments />
+    </AppShell>
+  );
 }
