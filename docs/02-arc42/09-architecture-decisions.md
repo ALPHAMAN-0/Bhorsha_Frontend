@@ -17,6 +17,8 @@ Each decision has its own file in [docs/04-adr/](../04-adr/README.md). The table
 | [0011](../04-adr/0011-offline-page-only-in-the-service-worker.md) | The service worker keeps only an offline page | accepted | 2026-12-24 | 4, 8 |
 | [0012](../04-adr/0012-idempotency-key-with-every-write.md) | Send an idempotency key with every write | accepted | 2026-12-23 | 8 |
 | [0013](../04-adr/0013-feature-folders-by-subject.md) | Organize feature code in one folder per subject | accepted | 2026-12-08 | 2, 4, 5 |
+| [0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md) | Read the data of a page on the server and stream it into a static frame | accepted | 2026-12-29 | 4, 6, 8, 10 |
+| [0015](../04-adr/0015-check-forms-with-zod-mini.md) | Check forms with Zod Mini, and load the rules when a form is used | accepted | 2026-12-29 | 4, 8 |
 
 To add a decision, copy [template.md](../04-adr/template.md) to the next number, add a row to this table and to the ADR index. Never edit the content of an accepted ADR. Supersede it with a new one.
 

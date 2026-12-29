@@ -222,7 +222,7 @@ sequenceDiagram
     participant S as "Login Routes"
     participant A as "Bhorsha API"
 
-    B->>B: check the phone number
+    B->>B: check every field with the rules of the form
     B->>G: POST auth/otp with the phone, for a sign-up
     G->>A: same call
     A-->>B: masked phone, and the wait before a new code
@@ -255,14 +255,19 @@ Notable points:
 ```mermaid
 sequenceDiagram
     participant O as "Ops Pages"
+    participant P as "Server Rendering"
     participant G as "API Gateway"
+    participant A as "Bhorsha API"
 
-    O->>G: GET driver-documents
-    G-->>O: papers that wait, the longest wait first
-    O->>G: GET drivers, page by page, until the driver is found
-    G-->>O: the driver with the account
-    O->>G: GET drivers/{id}/documents
-    G-->>O: the papers that the driver needs, and every upload
+    O->>P: open the list of drivers
+    P->>A: GET drivers and GET driver-documents
+    A-->>P: drivers and papers that wait, the longest wait first
+    P-->>O: the page with both lists
+    O->>P: open one driver
+    P->>A: GET drivers, page by page, until the driver is found
+    P->>A: GET drivers/{id}/documents
+    A-->>P: the driver, the papers that are needed, and every upload
+    P-->>O: the page with the driver
     loop for each paper that waits
         O->>G: GET driver-documents/{id}/file
         G-->>O: the photo or the PDF
@@ -275,7 +280,8 @@ sequenceDiagram
 
 Notable points:
 
-- Only an Admin can do this. The gateway passes each call to the Bhorsha API, which checks the role.
+- Only an Admin can do this. The Bhorsha API checks the role on every call, from the server and from the gateway.
+- The server reads only the first data of each page. After that the browser reads again through the gateway ([6.12](#612-open-a-page-with-its-first-data)).
 - The API has no route for one driver. So the page looks through the waiting drivers first, and then through all of them ([R-30](11-risks-and-technical-debt.md)).
 - A decision about a paper is final. When the driver uploads a new copy, the approved one still counts until an Admin decides about the new one (`src/features/fleet/documents.ts`).
 - The page warns when not every paper is approved. It does not stop the Admin from verifying (`src/features/fleet/components/ops-driver.tsx`).
@@ -285,11 +291,15 @@ Notable points:
 ```mermaid
 sequenceDiagram
     participant O as "Ops Pages"
+    participant P as "Server Rendering"
     participant G as "API Gateway"
     participant A as "Bhorsha API"
 
-    O->>G: GET ops/live
-    G-->>O: online drivers and active rides
+    O->>P: open the live map
+    P->>A: GET ops/live and GET flood-reports
+    A-->>P: online drivers, active rides and deep water
+    P-->>O: the page with the numbers
+    O->>O: load the map, and set the pins
     O->>A: open the socket /ops with a ticket
     O->>G: GET ops/live again, because earlier events are lost
     G-->>O: online drivers and active rides
@@ -304,7 +314,43 @@ sequenceDiagram
 Notable points:
 
 - A driver who goes offline sends no event. That is why the page reads everything again on a timer (`src/features/realtime/use-ops-live.ts`).
+- The place of a waiting rider is not in `GET ops/live`. The page reads it from the list of rides, each time another ride waits (`src/features/realtime/reads.ts`).
+- The map is made in the browser, because Leaflet needs one. It is loaded after the page (`src/features/realtime/components/live-map.tsx`).
 - A driver without a position for 2 minutes turns grey and does not count as online (`src/features/realtime/live-state.ts`).
 - All ops pages share one socket, because the API gives a login only a few tickets a minute (`src/features/realtime/ops-socket.tsx`). The ticket works as in [6.6](#66-follow-a-ride-live).
 
-**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/keep-alive.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`, `src/features/identity/`, `src/features/fleet/`
+## 6.12 Open a page with its first data
+
+```mermaid
+sequenceDiagram
+    participant B as "Browser App"
+    participant P as "Server Rendering"
+    participant A as "Bhorsha API"
+    participant G as "API Gateway"
+
+    B->>P: open a page of the ops console
+    P-->>B: at once: the static frame with menu, heading and skeletons
+    P->>P: read the token and the user from the cookies
+    P->>A: GET what this page shows first, all at the same time
+    alt the API answers within 8 seconds
+        A-->>P: data
+        P-->>B: the finished rows, streamed into the frame, with their data
+        B->>B: put the data into the cache of TanStack Query
+    else it does not answer, or the token has ended
+        P-->>B: the page without data
+        B->>G: renew the login if needed, and ask again
+        G->>A: same call
+        A-->>G: data
+        G-->>B: data
+    end
+    Note over B,G: from now on the browser reads by itself, through the gateway
+```
+
+Notable points:
+
+- Server and browser use the same description of a read (`Read` in `src/lib/api/read.ts`). So the browser finds what the server has read, and does not ask a second time.
+- The server cannot renew a login, because a refresh token works only once and belongs to the browser. Then the browser does everything, as before.
+- A link that Next.js loads ahead is a static file. It asks the API for nothing (`src/lib/api/prefetch.tsx`).
+- Not every page works this way. [Rendering and speed](../parts/rendering-and-speed.md#every-page-and-the-reason) has the list, with the reasons and the measurements. The decision is in [ADR-0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md).
+
+**Evidence:** `src/app/api/`, `src/lib/api/client.ts`, `src/lib/api/prefetch.tsx`, `src/lib/api/keep-alive.ts`, `src/proxy.ts`, `src/lib/auth/`, `src/features/trips/`, `src/features/realtime/`, `src/features/safety/`, `src/features/sos/`, `src/features/ledger/`, `src/features/identity/`, `src/features/fleet/`

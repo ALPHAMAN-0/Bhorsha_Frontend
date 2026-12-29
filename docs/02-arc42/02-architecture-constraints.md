@@ -9,7 +9,7 @@ This section lists the limits that the code and the team must work within.
 | Node.js 20.9 or newer | README (Prerequisites). Next.js 16 needs it. |
 | pnpm as the package manager, version 12.16.1 | `packageManager` in `package.json` |
 | Next.js 16.4.6 with the App Router. The page guard is `src/proxy.ts`, not middleware. | `package.json`, `src/proxy.ts`, [ADR-0002](../04-adr/0002-use-nextjs-app-router.md) |
-| Cache Components are on (`cacheComponents: true`). Route params are runtime data and need `<Suspense>`. | `next.config.ts`, for example `src/app/ops/users/[id]/page.tsx` |
+| Cache Components are on (`cacheComponents: true`). Route params, cookies and API answers are runtime data and need `<Suspense>`. The rest of a page is static. | `next.config.ts`, for example `src/app/ops/users/[id]/page.tsx`, [ADR-0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md) |
 | React 19.3.0 and TypeScript 5 in strict mode, with the `@/*` path alias for `src/` | `package.json`, `tsconfig.json` |
 | Tailwind CSS 4 runs through the Turbopack loader for CSS | `next.config.ts`, `package.json` |
 | The dev server and the production server both use port 3001 | `package.json` scripts |
@@ -40,7 +40,7 @@ This section lists the limits that the code and the team must work within.
 |------------|-----------------------|
 | One folder per subject under `src/features/`. Files are `api.ts`, `hooks.ts`, `types.ts` and `components/` where the subject needs them. | [ADR-0013](../04-adr/0013-feature-folders-by-subject.md), README section "Project Structure" |
 | Changes go through a branch and a pull request. `main` is protected. | README |
-| CI runs types, lint, tests and the build on every push and pull request | `.github/workflows/ci.yml` |
+| CI runs types, lint, tests and the build on every push and pull request. On `main` it then deploys the web app. | `.github/workflows/ci.yml` |
 | The `server-only` and `client-only` modules mark code that must run on one side only | `src/lib/env.ts`, `src/lib/auth/session.ts` and `src/lib/api/client.ts` import them. Neither package is listed in `package.json`: Next.js provides them, and the tests use `test/empty.ts` for them (`vitest.config.mts`). |
 | `AGENTS.md` says this Next.js version has breaking changes. It asks contributors to read the Next.js docs in `node_modules`. | `AGENTS.md`, [ADR-0002](../04-adr/0002-use-nextjs-app-router.md) |
 | Lint uses ESLint 9 with the Next.js core web vitals and TypeScript rules | `eslint.config.mjs`, `package.json` (`lint` script) |

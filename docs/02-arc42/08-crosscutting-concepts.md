@@ -1,6 +1,6 @@
 # 8. Crosscutting concepts
 
-This section describes the concepts that cut across the app: sessions, roles in the UI, calls from other sites, errors, validation, writes, caching, live updates, the installed app, logging, storage, formatting, styling, configuration and testing.
+This section describes the concepts that cut across the app: sessions, roles in the UI, calls from other sites, errors, validation, writes, how a page is made, caching, live updates, the installed app, logging, storage, formatting, styling, configuration and testing.
 
 ## Authentication and sessions
 
@@ -22,7 +22,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 
 - The page guard (`src/proxy.ts`) runs for the landing page, the login and register pages, and the rider, driver, ops and account areas. It takes the role from the access token, or from `bhorsha_user` when that token has ended.
 - The areas and their roles are in `src/lib/auth/roles.ts`: riders to the rider area, drivers to the driver area, Support Officers and Admins to the ops area, and any role to the account area.
-- The pages for users, drivers and fare rules in the ops area are for Admins only (`ADMIN_ONLY`). The menu and the dashboard hide them from Support Officers (`src/components/layout/area-nav.tsx`, `src/features/ops/ops-tiles.tsx`).
+- The pages for users, drivers and fare rules in the ops area are for Admins only (`ADMIN_ONLY`). The menu hides them from Support Officers (`src/components/layout/area-nav.tsx`). On the other ops pages, buttons that only an Admin may use are left out for a Support Officer.
 - The API checks the role on every request. The UI rules are not a security control.
 
 ## Calls from other sites
@@ -40,10 +40,16 @@ This section describes the concepts that cut across the app: sessions, roles in 
 - The gateway returns 502 with `BACKEND_UNREACHABLE` when the API cannot be reached.
 - `ErrorAlert` (`src/components/ui/alert.tsx`) shows the message and the first 8 characters of the request ID as a reference. Support finds the request with it.
 - `DownloadButton` shows a refusal next to the button, so a private file never opens as a page of JSON (`src/components/ui/download-button.tsx`).
+- When a page has a fault, `error.tsx` of its area shows a page with "Try again" and a way back. The menu and the SOS alerts stay. A fault outside the areas goes to `src/app/error.tsx`, and one in the root layout to `src/app/global-error.tsx`. An unknown address gets `src/app/not-found.tsx`.
+- Next.js loads these pages with every other page, so they use no other part of the app and no icons (`src/components/layout/page-error.tsx`).
 
 ## Validation
 
-- Phone numbers are checked and brought into one form in `src/lib/phone.ts`. The login, sign-up, reset, staff account and emergency contact forms use it.
+- The forms for the login, the sign-up, the account and the ops pages of the `siam` part check their fields with Zod Mini before they send anything. The rules are those of the API: the same lengths, the same phone pattern and the same limits ([ADR-0015](../04-adr/0015-check-forms-with-zod-mini.md)). They are in the `forms.ts` files of the features, and the common ones in `src/lib/forms/fields.ts`.
+- `useForm` (`src/lib/forms/use-form.ts`) shows each problem beside its field and moves to the first one. The button is off while the form is sent. What the API refuses (400 and 409) goes beside its field too (`src/lib/forms/refused-fields.ts`). How to build a form is in [the `siam` part](../parts/siam-branch.md#a-form).
+- The rules of a form are loaded when somebody goes into its first field. If they cannot be loaded, the form says so and sends nothing.
+- The forms of the other parts check their fields by themselves, without a schema.
+- Phone numbers are checked and brought into one form in `src/lib/phone.ts`.
 - The login route sends only `phone` and `password` to the API. Other fields are dropped.
 - The API checks every field again. The app does not change the money or time values it gets from the API.
 
@@ -53,9 +59,17 @@ This section describes the concepts that cut across the app: sessions, roles in 
 - The key stays the same while no clear answer came: after a network error, a 5xx, or the answer that the first request is still running. It is forgotten after 2 minutes.
 - TanStack Query does not repeat a write by itself. The user presses the button again.
 
+## How a page is made
+
+- Every page starts as a static frame: the menu, the heading and skeletons in the size of what comes. The host sends it at once.
+- For the profile and most ops pages, the server then reads the first data and streams it into the frame. The other pages read in the browser. Each page has its reason in [Rendering and speed](../parts/rendering-and-speed.md#every-page-and-the-reason), and the decision is in [ADR-0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md).
+- What the server reads comes from the cookies of this visitor, so it is made for each visit and never kept.
+- Texts that depend on the clock, such as "5 min ago", are written in the browser with `useNow` (`src/features/ops/use-now.ts`). The clock of the server would give another text than the browser.
+- Heavy code comes only where it is needed: the maps, the live connection and the rules of a form are loaded after the page. The list is in [Rendering and speed](../parts/rendering-and-speed.md#what-keeps-the-pages-light).
+
 ## Caching and data freshness
 
-- Queries are cached for 15 seconds (`src/app/providers.tsx`), the session for 5 minutes and a fare quote for 30 seconds.
+- Queries are cached for 15 seconds (`src/app/providers.tsx`), the session for 5 minutes and a fare quote for 30 seconds. What the server has read goes into the same cache, so the browser does not read it twice (`src/lib/api/server-data.tsx`).
 - The API client and the session fetch use `cache: 'no-store'`. The server routes also use `no-store` for their upstream calls.
 - Paged lists keep the previous page on screen while the next one loads (`keepPreviousData`).
 - Mutations update or invalidate the related query keys. For example, a profile update also invalidates the session query, because the gateway refreshed the cookie.
@@ -76,7 +90,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 | SOS list for officers | every 60 seconds | every 15 seconds |
 
 - While the email or the text message of an SOS is on its way, the SOS list asks every 3 seconds, with or without the connection (`src/features/sos/sos.ts`).
-- The ops live map reads everything again every 30 seconds, and every 10 seconds without the connection. It says so then, and it has a Reload button (`src/features/realtime/use-ops-live.ts`).
+- The ops live map reads everything again every 30 seconds, and every 10 seconds without the connection. It says so then (`src/features/realtime/use-ops-live.ts`). The dashboard reads its numbers again every 30 to 60 seconds.
 - Other lists always ask on a timer: requests to join every 4 seconds, the rider's own rides every 6 seconds, nearby offers and all rides every 10 seconds, zones and deep water every 60 seconds.
 
 ## The installed app
@@ -106,7 +120,8 @@ This section describes the concepts that cut across the app: sessions, roles in 
 
 ## Internationalisation and formatting
 
-- The HTML language is `en` (`src/app/layout.tsx`). All text is in English, except the brand name in Bangla, in the logo and on the landing page. See [R-25](11-risks-and-technical-debt.md).
+- The app is called Bhorsha Ride, in Bangla ভরসা রাইড. Repositories, folders and the database keep the name Bhorsha.
+- The HTML language is `en` (`src/app/layout.tsx`). All text is in English, except the name in Bangla, in the logo and on the landing page. See [R-25](11-risks-and-technical-debt.md).
 - Money uses the `en-BD` number format with up to two decimals, prefixed with `Tk` (`formatTk` in `src/lib/format.ts`).
 - Dates and times use the Asia/Dhaka time zone (`formatDateTime`). Day filters of the ops lists count days as Dhaka does (`src/features/ops/dates.ts`).
 - Google Maps uses the region `BD` and the language `en` (`src/features/geo/components/maps-provider.tsx`).
@@ -114,7 +129,7 @@ This section describes the concepts that cut across the app: sessions, roles in 
 ## Styling and UI kit
 
 - Tailwind CSS 4 styles the pages. Its CSS loader is set in `next.config.ts`.
-- The fonts are Plus Jakarta Sans, Hind Siliguri for Bangla letters, and Geist Mono for codes and times. They are loaded in `src/app/layout.tsx`.
+- The fonts are Plus Jakarta Sans, Hind Siliguri for Bangla letters, and Geist Mono for codes and times. They are set up in `src/app/layout.tsx`. Only the first one is loaded early. The other two come when a page has such text.
 - Shared components are in `src/components/ui/`. They use `cn()` from `src/lib/cn.ts` to join class names.
 - The colours, text sizes and shadows of the v2 design are in the `@theme` block of `src/app/globals.css`, with names such as `brand`, `muted` and `line`. A second block gives the old colour names of Tailwind the same colours, for the pages that still use them ([R-35](11-risks-and-technical-debt.md)). The names, the shared components and the rules for using them are in [the `siam` part](../parts/siam-branch.md#the-shared-design).
 - Layouts use Tailwind breakpoints (`md:`, `lg:`, `sm:`) for small and large screens.
@@ -127,8 +142,8 @@ This section describes the concepts that cut across the app: sessions, roles in 
 ## Testing
 
 - Vitest runs two projects: `*.test.ts` in plain Node (logic, API client, route handlers) and `*.test.tsx` in jsdom (components). The setup is in `vitest.config.mts`.
-- On 2026-12-28 there were 36 test files with 237 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
-- CI runs types, lint, tests and the build on every push and pull request (`.github/workflows/ci.yml`).
-- There are no end-to-end browser tests, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
+- On 2026-12-29 there were 49 test files with 316 tests, and all passed. They need no API and no database: the calls to the API are replaced by fixed answers.
+- CI runs types, lint, tests and the build on every push and pull request. On `main` it deploys only when they pass (`.github/workflows/ci.yml`).
+- There are no end-to-end browser tests in the repository, and some parts have no test at all. See [R-21](11-risks-and-technical-debt.md) and the [gaps in the RTM](../05-rtm/README.md#gaps).
 
-**Evidence:** `src/lib/auth/`, `src/lib/api/`, `src/lib/security/same-origin.ts`, `src/lib/phone.ts`, `src/lib/format.ts`, `src/proxy.ts`, `src/app/providers.tsx`, `src/features/realtime/`, `src/features/trips/hooks.ts`, `src/features/sos/`, `src/features/identity/hooks.ts`, `src/components/ui/`, `src/app/manifest.ts`, `public/sw.js`, `src/app/layout.tsx`, `next.config.ts`, `vitest.config.mts`
+**Evidence:** `src/lib/auth/`, `src/lib/api/`, `src/lib/forms/`, `src/lib/security/same-origin.ts`, `src/lib/phone.ts`, `src/lib/format.ts`, `src/proxy.ts`, `src/app/providers.tsx`, `src/features/realtime/`, `src/features/trips/hooks.ts`, `src/features/sos/`, `src/features/identity/hooks.ts`, `src/components/ui/`, `src/app/manifest.ts`, `public/sw.js`, `src/app/layout.tsx`, `next.config.ts`, `vitest.config.mts`
