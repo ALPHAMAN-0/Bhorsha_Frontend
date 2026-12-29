@@ -6,7 +6,8 @@ import { EmptyState } from '@/components/ui/feedback';
 import { Pagination } from '@/components/ui/table';
 import { FilterChips, ListState, Toolbar } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
-import { useZones } from '../hooks';
+import { useReadPage } from '@/lib/api/use-read';
+import { zonesRead } from '../reads';
 import { parseZoneFilters, zoneFiltersToSearch, zoneShape } from '../zones';
 import { useListMap } from './use-list-map';
 import { ZoneRows } from './zone-rows';
@@ -23,7 +24,7 @@ const KIND_CHIPS = [
 /** Every zone, with a map of the ones that are listed. */
 export function OpsZones() {
   const [filters, change] = useUrlFilters(parseZoneFilters, zoneFiltersToSearch);
-  const zones = useZones(filters);
+  const zones = useReadPage(zonesRead(filters));
   const shapes = useMemo(() => zones.data?.items.map(zoneShape) ?? [], [zones.data]);
   const [map, show] = useListMap(shapes);
   return (

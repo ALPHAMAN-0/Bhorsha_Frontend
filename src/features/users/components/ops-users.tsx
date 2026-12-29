@@ -5,13 +5,14 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { Pagination, Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { TextLink } from '@/components/ui/text-link';
-import { useUsers } from '@/features/identity/hooks';
 import { FilterChips, FilterNumber, FilterSelect, ListState, Toolbar } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
+import { useReadPage } from '@/lib/api/use-read';
 import { ROLE_LABEL } from '@/lib/auth/roles';
 import { formatDate } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { parseUserFilters, STATUS_NAME, USER_STATUSES, userFiltersToSearch } from '../filters';
+import { usersRead } from '../reads';
 import { UserStatusBadge } from './user-status-badge';
 
 const ROLE_CHIPS = [
@@ -25,7 +26,7 @@ const ROLE_CHIPS = [
 export function OpsUsers() {
   const router = useRouter();
   const [filters, change] = useUrlFilters(parseUserFilters, userFiltersToSearch);
-  const users = useUsers(filters);
+  const users = useReadPage(usersRead(filters));
   return (
     <>
       <Toolbar>

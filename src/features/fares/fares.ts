@@ -2,8 +2,6 @@ import { VEHICLE_LABEL, VEHICLE_TYPES, type VehicleType } from '@/features/fleet
 import { oneOf, type ParamSource, positiveInt, toSearch } from '@/lib/query-params';
 import { FARE_FIELDS, type FareChange, type FareField, type FareRule } from './types';
 
-export const FARE_HISTORY_PAGE_SIZE = 10;
-
 /** Of the earlier prices; the prices in use now are always all shown. */
 export interface FareHistoryFilters {
   page: number;

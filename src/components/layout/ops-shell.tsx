@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { type ReactNode, Suspense } from 'react';
-import { AreaNav, NavLinks } from './area-nav';
+import type { ReactNode } from 'react';
 import { Logo } from './logo';
-import { UserMenu } from './user-menu';
+import { SessionMenu, SessionNav } from './session-parts';
 
 /**
  * The frame of the ops console: the dark menu of the design, with the user at its foot. The design is
@@ -14,12 +13,10 @@ export function OpsShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 bg-menu lg:hidden">
         <div className="flex h-16 items-center justify-between gap-4 px-4">
           <Home />
-          <UserMenu dark />
+          <SessionMenu dark />
         </div>
         <div className="border-t border-menu-box px-2 py-1.5">
-          <Suspense fallback={<NavLinks area="ops" layout="row" />}>
-            <AreaNav area="ops" layout="row" />
-          </Suspense>
+          <SessionNav area="ops" layout="row" />
         </div>
       </header>
 
@@ -29,17 +26,16 @@ export function OpsShell({ children }: { children: ReactNode }) {
         </div>
         {/* An Admin has more links than fit on a low screen. */}
         <div className="min-h-0 flex-1 scheme-dark overflow-y-auto px-3 pb-4">
-          <Suspense fallback={<NavLinks area="ops" layout="column" />}>
-            <AreaNav area="ops" layout="column" />
-          </Suspense>
+          <SessionNav area="ops" layout="column" />
         </div>
         <div className="mx-3 mb-4 rounded-xl bg-menu-box p-2.5">
-          <UserMenu dark />
+          <SessionMenu dark />
         </div>
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-        <div className="mx-auto max-w-7xl">{children}</div>
+        {/* The live map uses the whole width. */}
+        <div className="mx-auto max-w-7xl has-data-full-width:max-w-none">{children}</div>
       </main>
     </div>
   );

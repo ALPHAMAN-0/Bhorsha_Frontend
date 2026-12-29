@@ -12,8 +12,10 @@ import { ReasonDialog } from '@/features/ops/reason-dialog';
 import { useNow } from '@/features/ops/use-now';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { UserRef } from '@/features/ops/user-ref';
+import { useReadPage } from '@/lib/api/use-read';
 import { formatDateTime, formatLeft, formatPoint } from '@/lib/format';
-import { useFloodReports, useRemoveFloodReport } from '../hooks';
+import { useRemoveFloodReport } from '../hooks';
+import { floodsRead } from '../reads';
 import { REMOVAL_REASON_MAX, type StaffFloodReport } from '../types';
 import { floodFiltersToSearch, floodShape, floodState, type FloodState, parseFloodFilters } from '../zones';
 import { useListMap } from './use-list-map';
@@ -35,7 +37,7 @@ const STATE: Record<FloodState, { label: string; tone: Tone }> = {
 /** O17: deep water that riders and drivers reported. Everybody in the console sees it; an Admin may remove a report. */
 export function OpsFloods() {
   const [filters, change] = useUrlFilters(parseFloodFilters, floodFiltersToSearch);
-  const reports = useFloodReports(filters);
+  const reports = useReadPage(floodsRead(filters));
   const shapes = useMemo(() => reports.data?.items.map(floodShape) ?? [], [reports.data]);
   const [map, show] = useListMap(shapes);
   return (

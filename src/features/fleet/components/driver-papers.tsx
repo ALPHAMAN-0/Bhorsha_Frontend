@@ -11,6 +11,7 @@ import { DownloadButton } from '@/components/ui/download-button';
 import { FilePreview } from '@/components/ui/file-preview';
 import { ListState } from '@/features/ops/list';
 import { ReasonDialog } from '@/features/ops/reason-dialog';
+import { useRead } from '@/lib/api/use-read';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -20,10 +21,10 @@ import {
   type DriverDocuments,
   groupPapers,
   type PaperCopies,
-  useDriverDocuments,
   useReviewDocument,
   vehicleName,
 } from '../documents';
+import { papersRead } from '../reads';
 
 const PAPER_STATUS: Record<PaperCopies['status'], { label: string; tone: Tone }> = {
   PENDING: { label: 'Check this', tone: 'amber' },
@@ -40,7 +41,7 @@ const statusOf = (paper: PaperCopies) => PAPER_STATUS[paper.waiting ? 'PENDING' 
 
 /** The papers a driver must have: one tile each, and the chosen one large, with the decision on it. */
 export function DriverPapers({ driverId }: { driverId: number }) {
-  const papers = useDriverDocuments(driverId);
+  const papers = useRead(papersRead(driverId));
   return (
     <Card>
       <CardHeader title="Papers" />
@@ -106,7 +107,7 @@ function Tile({ paper, vehicle, chosen, onChoose }: { paper: PaperCopies; vehicl
       <span className="relative grid h-28 w-full shrink-0 place-items-center overflow-hidden rounded-lg bg-subtle text-faint">
         {document?.content_type.startsWith('image/') ? (
           // It needs the login, so it must not go through the image optimizer.
-          <Image src={documentFileUrl(document.id)} alt="" fill unoptimized className="object-cover" />
+          <Image src={documentFileUrl(document.id)} alt="" fill unoptimized loading="eager" className="object-cover" />
         ) : (
           <Icon className="size-8" aria-hidden />
         )}

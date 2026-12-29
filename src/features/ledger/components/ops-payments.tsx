@@ -7,9 +7,10 @@ import { TextLink } from '@/components/ui/text-link';
 import { FilterChips, FilterSelect, ListState, Toolbar } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { UserRef } from '@/features/ops/user-ref';
+import { useReadPage } from '@/lib/api/use-read';
 import { formatDateTime, formatTk } from '@/lib/format';
 import { parsePaymentFilters, paymentFiltersToSearch } from '../filters';
-import { usePayments } from '../hooks';
+import { paymentsRead } from '../reads';
 import { PAYMENT_STATUSES, type PaymentPurpose } from '../types';
 import { PAYMENT_STATUS, PaymentStatusBadge } from './payment-status-badge';
 
@@ -23,7 +24,7 @@ const PURPOSE_CHIPS = [
 /** Every bKash payment, newest first. Cash fares have no payment. */
 export function OpsPayments() {
   const [filters, change] = useUrlFilters(parsePaymentFilters, paymentFiltersToSearch);
-  const payments = usePayments(filters);
+  const payments = useReadPage(paymentsRead(filters));
   return (
     <section>
       <Toolbar>

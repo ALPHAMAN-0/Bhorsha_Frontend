@@ -6,15 +6,16 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { Pagination, Table, TBody, TD, TH, THead } from '@/components/ui/table';
 import { TextLink } from '@/components/ui/text-link';
-import { useDrivers } from '@/features/identity/hooks';
 import type { DriverReview } from '@/features/identity/types';
 import { FilterChips, ListState, Toolbar } from '@/features/ops/list';
 import { useNow } from '@/features/ops/use-now';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
+import { useRead, useReadPage } from '@/lib/api/use-read';
 import { formatDate, formatWait } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
-import { DOCUMENT_LABEL, groupByDriver, useDocumentQueue } from '../documents';
-import { DRIVER_PAGE_SIZE, type DriverListName, driverFiltersToSearch, parseDriverFilters } from '../filters';
+import { DOCUMENT_LABEL, groupByDriver } from '../documents';
+import { type DriverListName, driverFiltersToSearch, parseDriverFilters } from '../filters';
+import { driverPage, driversRead, paperQueueRead } from '../reads';
 import type { Verification } from '../types';
 
 export const VERIFICATION_BADGE: Record<Verification, { label: string; tone: Tone }> = {
@@ -23,13 +24,11 @@ export const VERIFICATION_BADGE: Record<Verification, { label: string; tone: Ton
   REJECTED: { label: 'Rejected', tone: 'red' },
 };
 
-const driverPage = (verification: Verification, page: number) => ({ verification, page, limit: DRIVER_PAGE_SIZE });
-
 /** O12 (Admin): new drivers, the longest wait first, and the papers that wait for a check. */
 export function OpsDrivers() {
   const [{ list, page }, change] = useUrlFilters(parseDriverFilters, driverFiltersToSearch);
-  const waiting = useDrivers(driverPage('PENDING', 1));
-  const papers = useDocumentQueue(1);
+  const waiting = useRead(driversRead(driverPage('PENDING', 1)));
+  const papers = useRead(paperQueueRead(1));
   const options: Array<{ value: DriverListName; label: string }> = [
     { value: 'PENDING', label: `Waiting ${waiting.data?.meta.total ?? ''}` },
     { value: 'PAPERS', label: `Papers to check ${papers.data?.meta.total ?? ''}` },
@@ -54,7 +53,7 @@ export function OpsDrivers() {
 }
 
 function DriverTable({ list, page, onPage }: { list: Verification; page: number; onPage: (page: number) => void }) {
-  const drivers = useDrivers(driverPage(list, page));
+  const drivers = useReadPage(driversRead(driverPage(list, page)));
   const now = useNow(60_000);
   const waiting = list === 'PENDING';
   return (
@@ -110,7 +109,7 @@ function DriverTable({ list, page, onPage }: { list: Verification; page: number;
 
 /** GET /drivers has no papers, so this counts them in the first page of the queue. Past that page it says nothing. */
 function ToCheck({ driver }: { driver: DriverReview }) {
-  const queue = useDocumentQueue(1).data;
+  const queue = useRead(paperQueueRead(1)).data;
   if (!queue) return null;
   const count = queue.items.filter((document) => document.driver_id === driver.userId).length;
   if (count > 0) return <>{count} to check</>;
@@ -118,7 +117,7 @@ function ToCheck({ driver }: { driver: DriverReview }) {
 }
 
 function PaperTable({ page, onPage }: { page: number; onPage: (page: number) => void }) {
-  const queue = useDocumentQueue(page);
+  const queue = useRead(paperQueueRead(page));
   const now = useNow(60_000);
   return (
     <ListState query={queue} what="the papers" isEmpty={({ items }) => items.length === 0} empty={<EmptyState title="No paper waits for a check" />}>

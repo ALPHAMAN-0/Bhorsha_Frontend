@@ -1,17 +1,12 @@
 import Link from 'next/link';
-import { type ReactNode, Suspense } from 'react';
-import { AreaNav, NavLinks } from './area-nav';
+import type { ReactNode } from 'react';
 import { Logo } from './logo';
 import type { Area } from './nav-config';
-import { UserMenu } from './user-menu';
+import { SessionMenu, SessionNav } from './session-parts';
 
 /** The frame of the rider, driver and account pages, with their few links in the header. The ops console has OpsShell. */
 export function AppShell({ area, actions, children }: { area: Exclude<Area, 'ops'>; actions?: ReactNode; children: ReactNode }) {
-  const links = (
-    <Suspense fallback={<NavLinks area={area} layout="row" />}>
-      <AreaNav area={area} layout="row" />
-    </Suspense>
-  );
+  const links = <SessionNav area={area} layout="row" />;
 
   return (
     <div className="flex min-h-dvh flex-col bg-page">
@@ -24,7 +19,7 @@ export function AppShell({ area, actions, children }: { area: Exclude<Area, 'ops
           <div className="hidden min-w-0 flex-1 md:block">{links}</div>
           <div className="ml-auto flex items-center gap-2">
             {actions}
-            <UserMenu />
+            <SessionMenu />
           </div>
         </div>
         <div className="border-t border-line px-2 py-1 md:hidden">{links}</div>

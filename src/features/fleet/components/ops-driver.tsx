@@ -11,11 +11,13 @@ import { TextLink } from '@/components/ui/text-link';
 import { useVerifyDriver } from '@/features/identity/hooks';
 import { type DriverReview, userStatus } from '@/features/identity/types';
 import { UserStatusBadge } from '@/features/users/components/user-status-badge';
-import { formatDateTime } from '@/lib/format';
+import { useRead } from '@/lib/api/use-read';
+import { firstName, formatDateTime } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
 import { formatPhone } from '@/lib/phone';
-import { type DriverDocuments, useDriver, useDriverDocuments } from '../documents';
+import type { DriverDocuments } from '../documents';
 import { decideForm, REASON_MAX } from '../forms';
+import { driverRead, papersRead } from '../reads';
 import { VEHICLE_LABEL, VEHICLE_SEATS } from '../types';
 import { DriverPapers } from './driver-papers';
 import { VERIFICATION_BADGE } from './ops-drivers';
@@ -24,8 +26,8 @@ const ALL_DRIVERS = { href: '/ops/drivers', label: 'All drivers' };
 
 /** O13 (Admin): one driver, their papers, and the decision whether they may drive. */
 export function OpsDriver({ id }: { id: number }) {
-  const { data: driver, error, isPending } = useDriver(id);
-  const papers = useDriverDocuments(id).data;
+  const { data: driver, error, isPending } = useRead(driverRead(id));
+  const papers = useRead(papersRead(id)).data;
   if (isPending) return <DriverSkeleton />;
   if (error || !driver) {
     return (
@@ -105,7 +107,7 @@ function Decide({ driver, papers }: { driver: DriverReview; papers: DriverDocume
   const verify = useVerifyDriver();
   const approved = driver.verification === 'VERIFIED';
   const form = useForm(decideForm, { verification: approved ? 'REJECTED' : 'VERIFIED', rejectionReason: '' });
-  const firstName = driver.user.fullName.split(' ')[0];
+  const name = firstName(driver.user.fullName);
   const approving = form.values.verification === 'VERIFIED';
   const missing = papers ? papers.required - papers.approved : 0;
 
@@ -131,7 +133,7 @@ function Decide({ driver, papers }: { driver: DriverReview; papers: DriverDocume
               onChange={(verification) => form.set('verification', verification)}
               // The API refuses a decision that changes nothing.
               options={[
-                ...(approved ? [] : [{ value: 'VERIFIED' as const, title: 'Approve', text: `${firstName} can go online at once` }]),
+                ...(approved ? [] : [{ value: 'VERIFIED' as const, title: 'Approve', text: `${name} can go online at once` }]),
                 ...(driver.verification === 'REJECTED'
                   ? []
                   : [{ value: 'REJECTED' as const, title: approved ? 'Take the approval back' : 'Reject', text: 'You must give a reason' }]),
@@ -144,13 +146,13 @@ function Decide({ driver, papers }: { driver: DriverReview; papers: DriverDocume
             </Alert>
           )}
           {!approving && (
-            <Field label="Reason" hint={`${firstName} will see this`} error={form.problem('rejectionReason')}>
+            <Field label="Reason" hint={`${name} will see this`} error={form.problem('rejectionReason')}>
               <Textarea maxLength={REASON_MAX} {...form.text('rejectionReason')} />
             </Field>
           )}
           <ErrorAlert error={form.error} title="Not saved" />
           <Button type="submit" size="lg" className="w-full" variant={approving ? 'primary' : 'danger'} loading={form.busy}>
-            {approving ? `Approve ${firstName}` : approved ? 'Take the approval back' : `Reject ${firstName}`}
+            {approving ? `Approve ${name}` : approved ? 'Take the approval back' : `Reject ${name}`}
           </Button>
         </form>
       </CardBody>

@@ -33,11 +33,11 @@ function clientHeaders(incoming: Headers): Record<string, string> {
   return headers;
 }
 
-/** Calls /api/v1<path> on NestJS for the browser that sent `request`. Null when it cannot be reached. */
+/** Calls /api/v1<path> on NestJS for the browser that sent `request`. Null when it cannot be reached, or not in time. */
 export async function callBackend(
-  request: Request,
+  request: Pick<Request, 'headers'>,
   path: string,
-  init: { method: string; token?: string | null; headers?: Record<string, string>; body?: BodyInit },
+  init: { method: string; token?: string | null; headers?: Record<string, string>; body?: BodyInit; signal?: AbortSignal },
 ): Promise<Response | null> {
   try {
     return await fetch(`${backendUrl()}/api/v1${path}`, {
@@ -49,6 +49,7 @@ export async function callBackend(
         ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
       },
       body: init.body,
+      signal: init.signal,
       cache: 'no-store',
       redirect: 'error',
     });

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { DriverSkeleton, OpsDriver } from '@/features/fleet/components/ops-driver';
+import { driverRead, papersRead } from '@/features/fleet/reads';
+import { Prefetch } from '@/lib/api/prefetch';
 import { positiveInt } from '@/lib/query-params';
 
 export const metadata: Metadata = { title: 'Review a driver' };
@@ -19,5 +21,9 @@ export default function OpsDriverPage({ params }: PageProps<'/ops/drivers/[id]'>
 async function DriverById({ params }: { params: PageProps<'/ops/drivers/[id]'>['params'] }) {
   const id = positiveInt((await params).id);
   if (!id) notFound();
-  return <OpsDriver id={id} />;
+  return (
+    <Prefetch reads={[driverRead(id), papersRead(id)]}>
+      <OpsDriver id={id} />
+    </Prefetch>
+  );
 }

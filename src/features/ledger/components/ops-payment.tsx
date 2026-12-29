@@ -8,9 +8,10 @@ import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { UserRef } from '@/features/ops/user-ref';
 import { ApiError } from '@/lib/api/errors';
+import { useRead } from '@/lib/api/use-read';
 import { formatDateTime, formatTk } from '@/lib/format';
 import { refundableTk } from '../filters';
-import { usePayment } from '../hooks';
+import { paymentRead } from '../reads';
 import { PURPOSE } from './ops-payments';
 import { PaymentStatusBadge } from './payment-status-badge';
 import { RefundDialog } from './refund-dialog';
@@ -20,7 +21,7 @@ const ALL_PAYMENTS = { href: '/ops/payments', label: 'All payments' };
 
 /** One payment with its refunds. Support and Admin refund; only an Admin settles an unclear refund. */
 export function OpsPayment({ id }: { id: number }) {
-  const { data: payment, error, isPending } = usePayment(id);
+  const { data: payment, error, isPending } = useRead(paymentRead(id));
   const [refunding, setRefunding] = useState(false);
   if (isPending) return <PaymentSkeleton />;
   if (error || !payment) {

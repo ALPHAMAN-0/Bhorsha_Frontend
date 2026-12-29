@@ -8,13 +8,14 @@ import { Pagination } from '@/components/ui/table';
 import { endedEarly } from '@/features/identity/suspensions';
 import type { Suspension } from '@/features/identity/types';
 import { ListState } from '@/features/ops/list';
+import { useRead } from '@/lib/api/use-read';
 import { formatDateTime } from '@/lib/format';
-import { useUserSuspensions } from '../suspensions';
+import { suspensionsRead } from '../reads';
 
 /** The pauses (the API says suspensions) that three strikes led to. One set by hand on the account has no row here. */
 export function UserSuspensions({ userId }: { userId: number }) {
   const [page, setPage] = useState(1);
-  const suspensions = useUserSuspensions(userId, page);
+  const suspensions = useRead(suspensionsRead(userId, page));
   return (
     <Card>
       <CardHeader title="Pauses for strikes" description="Three strikes that count start one. It ends after 7 days, or when a strike behind it goes." />

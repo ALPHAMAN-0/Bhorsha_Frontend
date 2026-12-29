@@ -36,6 +36,16 @@ export function formatShortDay(iso: string | null | undefined): string {
   return iso ? shortDay.format(new Date(iso)) : '—';
 }
 
+const longDay = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TIME_ZONE });
+
+/** "Thursday 24 December 2026". Some browsers put a comma in it and others do not, so only the words are used. */
+export const formatLongDay = (at: number): string =>
+  longDay
+    .formatToParts(at)
+    .filter(({ type }) => type !== 'literal')
+    .map(({ value }) => value)
+    .join(' ');
+
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 /** "in 5 minutes", "2 hours ago". */
@@ -49,9 +59,10 @@ export function formatRelative(iso: string | null | undefined, now = Date.now())
   return relative.format(Math.round(seconds / 86400), 'day');
 }
 
-/** How long something waits: "40 min", "5 h", "3 days". */
+/** How long something waits: "Just now", "40 min", "5 h", "3 days". */
 export function formatWait(since: string, now: number): string {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(since)) / 60_000));
+  const minutes = Math.floor((now - Date.parse(since)) / 60_000);
+  if (minutes < 1) return 'Just now';
   if (minutes < 60) return `${minutes} min`;
   if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h`;
   return `${Math.floor(minutes / (24 * 60))} days`;
@@ -69,6 +80,14 @@ export function humanize(value: string | null | undefined): string {
   if (!value) return '—';
   const words = value.toLowerCase().split('_');
   return [words[0].charAt(0).toUpperCase() + words[0].slice(1), ...words.slice(1)].join(' ');
+}
+
+const TITLES = /^(md|mst|mr|mrs|ms|dr)\.?$/i;
+
+/** What to call someone: "Md. Karim Uddin" is Karim. */
+export function firstName(fullName: string): string {
+  const words = fullName.trim().split(/\s+/);
+  return words.find((word) => !TITLES.test(word)) ?? words[0];
 }
 
 export function formatPoint(point: { lat: number; lng: number } | null | undefined): string {

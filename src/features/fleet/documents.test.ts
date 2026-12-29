@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const listDrivers = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ api: {} }));
-vi.mock('@/features/identity/api', () => ({ listDrivers }));
-vi.mock('@/features/identity/hooks', () => ({ identityKeys: { drivers: ['drivers'] } }));
 
-import { type DriverDocument, findDriver, groupByDriver, groupPapers, type RequiredPaper, vehicleName } from './documents';
+import { type DriverDocument, groupByDriver, groupPapers, type RequiredPaper, vehicleName } from './documents';
+import { findDriver } from './reads';
 
 const doc = (id: number, over: Partial<DriverDocument> = {}): DriverDocument => ({
   id,
@@ -78,19 +76,19 @@ describe('groupByDriver', () => {
 });
 
 describe('findDriver', () => {
-  beforeEach(() => listDrivers.mockReset());
-  const answer = (ids: number[], total: number, page = 1) => ({ items: ids.map((userId) => ({ userId })), meta: { page, limit: 50, total } });
+  const page = vi.fn();
+  beforeEach(() => page.mockReset());
+  const answer = (ids: number[], total: number) => ({ items: ids.map((userId) => ({ userId })), meta: { limit: 50, total } });
 
   it('looks at the waiting drivers first', async () => {
-    listDrivers.mockResolvedValueOnce(answer([8], 1));
-    expect((await findDriver(8))?.userId).toBe(8);
-    expect(listDrivers).toHaveBeenCalledTimes(1);
-    expect(listDrivers).toHaveBeenCalledWith({ page: 1, limit: 50, verification: 'PENDING' });
+    page.mockResolvedValueOnce(answer([8], 1));
+    expect((await findDriver({ page }, 8))?.userId).toBe(8);
+    expect(page.mock.calls).toEqual([['/drivers', { page: 1, limit: 50, verification: 'PENDING' }]]);
   });
 
   it('then goes through every page, and stops at the last one', async () => {
-    listDrivers.mockResolvedValueOnce(answer([], 0)).mockResolvedValueOnce(answer([1], 60)).mockResolvedValueOnce(answer([2], 60, 2));
-    expect(await findDriver(8)).toBeNull();
-    expect(listDrivers).toHaveBeenCalledTimes(3);
+    page.mockResolvedValueOnce(answer([], 0)).mockResolvedValueOnce(answer([1], 60)).mockResolvedValueOnce(answer([2], 60));
+    expect(await findDriver({ page }, 8)).toBeNull();
+    expect(page).toHaveBeenCalledTimes(3);
   });
 });

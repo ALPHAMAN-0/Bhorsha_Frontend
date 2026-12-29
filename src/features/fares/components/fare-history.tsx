@@ -8,16 +8,17 @@ import { VEHICLE_LABEL } from '@/features/fleet/types';
 import { FilterChips, ListState } from '@/features/ops/list';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { UserRef } from '@/features/ops/user-ref';
+import { useReadPage } from '@/lib/api/use-read';
 import { formatDateTime, formatTk } from '@/lib/format';
 import { fareFiltersToSearch, parseFareFilters } from '../fares';
-import { useFareHistory } from '../hooks';
+import { fareHistoryRead } from '../reads';
 
 const VEHICLES = (['CAR', 'CNG', 'BIKE'] as const).map((value) => ({ value, label: VEHICLE_LABEL[value] }));
 
 /** Every version of the prices. A ride keeps the version it was booked with. */
 export function FareHistory() {
   const [filters, change] = useUrlFilters(parseFareFilters, fareFiltersToSearch);
-  const history = useFareHistory(filters);
+  const history = useReadPage(fareHistoryRead(filters));
   return (
     <section aria-labelledby="fare-history" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,9 +1,8 @@
-import { api, type Query } from '@/lib/api/client';
+import { api } from '@/lib/api/client';
 import type {
   CheckoutHint,
   DriverEarnings,
   Payment,
-  PaymentFilters,
   Reconciliation,
   Refund,
   RefundInput,
@@ -21,13 +20,10 @@ export const getRiderBalance = (cursor?: number) => api.cursor<RiderBalance>('/r
 export const getDriverEarnings = (cursor?: number) => api.cursor<DriverEarnings>('/drivers/me/earnings', { cursor, limit: 20 });
 
 /** Support and Admin. */
-export const listPayments = (filters: PaymentFilters) => api.page<Payment>('/payments', filters as Query);
-export const getPayment = (id: number) => api.get<Payment>(`/payments/${id}`);
 export const refundPayment = (id: number, input: RefundInput) => api.post<Refund>(`/payments/${id}/refund`, input);
 /** Admin: records what the bKash merchant portal shows for a refund that was left unclear. */
 export const resolveRefund = (refundId: number, input: ResolveRefundInput) =>
   api.post<Refund>(`/payments/refunds/${refundId}/resolve`, input);
 
-export const listReconciliations = () => api.get<Reconciliation[]>('/payments/reconciliations');
 /** Admin: checks one Dhaka day (YYYY-MM-DD) again now. */
 export const runReconciliation = (date: string) => api.post<Reconciliation>('/payments/reconciliations', { date });

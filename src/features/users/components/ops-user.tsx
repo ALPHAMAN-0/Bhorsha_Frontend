@@ -8,15 +8,17 @@ import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Segmented, Select } from '@/components/ui/field';
 import { accountForm, MAX } from '@/features/identity/forms';
-import { useSession, useUpdateUser, useUser } from '@/features/identity/hooks';
+import { useSession, useUpdateUser } from '@/features/identity/hooks';
 import { type User, userStatus } from '@/features/identity/types';
 import { ConfirmDialog } from '@/features/ops/confirm-dialog';
 import { DAY_MS } from '@/features/ops/dates';
+import { useRead } from '@/lib/api/use-read';
 import { ROLE_LABEL } from '@/lib/auth/roles';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
 import { formatPhone } from '@/lib/phone';
 import { assignableRoles, userChanges } from '../filters';
+import { userRead } from '../reads';
 import { UserStatusBadge } from './user-status-badge';
 import { UserSuspensions } from './user-suspensions';
 
@@ -24,7 +26,7 @@ export const ALL_USERS = { href: '/ops/users', label: 'All users' };
 
 /** One account (Admin). Your own status and role can only be changed by another Admin. */
 export function OpsUser({ id }: { id: number }) {
-  const { data: user, error, isPending } = useUser(id);
+  const { data: user, error, isPending } = useRead(userRead(id));
   const { data: me } = useSession();
   if (isPending) return <UserSkeleton />;
   if (error || !user) {

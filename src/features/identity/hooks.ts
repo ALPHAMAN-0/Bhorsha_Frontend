@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useHydrated } from '@/components/ui/use-hydrated';
+import { leaveFor } from '@/lib/api/client';
+import { SESSION_KEY } from '@/lib/api/read';
 import { HOME_BY_ROLE, loginPageFor } from '@/lib/auth/roles';
 import {
   createStaff,
@@ -8,9 +9,6 @@ import {
   fetchSession,
   getEmergencyContact,
   getGender,
-  getUser,
-  listDrivers,
-  listUsers,
   login,
   logout,
   register,
@@ -23,18 +21,16 @@ import {
   updateUser,
   verifyDriver,
 } from './api';
-import type { DriverFilters, EmergencyContactInput, OtpPurpose, SessionUser, UpdateUserInput, UserFilters, VerifyDriverInput } from './types';
+import type { EmergencyContactInput, OtpPurpose, SessionUser, UpdateUserInput, VerifyDriverInput } from './types';
 
 export const identityKeys = {
-  session: ['session'] as const,
+  session: SESSION_KEY,
   emergencyContact: ['emergency-contact'] as const,
   gender: ['gender'] as const,
   suspensions: ['suspensions'] as const,
   users: ['users'] as const,
-  userList: (filters: UserFilters) => ['users', 'list', filters] as const,
   user: (id: number) => ['users', id] as const,
   drivers: ['drivers'] as const,
-  driverList: (filters: DriverFilters) => ['drivers', 'list', filters] as const,
 };
 
 /**
@@ -60,14 +56,11 @@ export function useLogin() {
 
 export function useLogout() {
   const queryClient = useQueryClient();
-  const router = useRouter();
   return useMutation({
     mutationFn: logout,
     onSettled: () => {
       const user = queryClient.getQueryData<SessionUser>(identityKeys.session);
-      queryClient.clear();
-      router.replace(user ? loginPageFor(HOME_BY_ROLE[user.role]) : '/login');
-      router.refresh();
+      leaveFor(user ? loginPageFor(HOME_BY_ROLE[user.role]) : '/login');
     },
   });
 }
@@ -119,18 +112,6 @@ export function useSaveEmergencyContact() {
   });
 }
 
-export function useUsers(filters: UserFilters) {
-  return useQuery({
-    queryKey: identityKeys.userList(filters),
-    queryFn: () => listUsers(filters),
-    placeholderData: keepPreviousData,
-  });
-}
-
-export function useUser(id: number) {
-  return useQuery({ queryKey: identityKeys.user(id), queryFn: () => getUser(id) });
-}
-
 export function useCreateStaff() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -157,14 +138,6 @@ export function useDeactivateUser() {
   return useMutation({
     mutationFn: deactivateUser,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: identityKeys.users }),
-  });
-}
-
-export function useDrivers(filters: DriverFilters) {
-  return useQuery({
-    queryKey: identityKeys.driverList(filters),
-    queryFn: () => listDrivers(filters),
-    placeholderData: keepPreviousData,
   });
 }
 

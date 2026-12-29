@@ -8,16 +8,17 @@ import { Card, CardBody, CardHeader, DetailList } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { VEHICLE_LABEL, type VehicleType } from '@/features/fleet/types';
 import { ListState } from '@/features/ops/list';
+import { useRead } from '@/lib/api/use-read';
 import { formatDate, formatTk } from '@/lib/format';
 import { fareName, firstKm } from '../fares';
-import { useFareRules } from '../hooks';
+import { fareRulesRead } from '../reads';
 import type { FareRule } from '../types';
 import { ChangeFare } from './change-fare';
 import { FareHistory } from './fare-history';
 
 /** O16 (Admin): the prices in use, a form to change one, and every earlier version. */
 export function FareRules() {
-  const rules = useFareRules();
+  const rules = useRead(fareRulesRead);
   const [editing, setEditing] = useState<VehicleType | null>(null);
   const [saved, setSaved] = useState<VehicleType | null>(null);
   const edit = (type: VehicleType | null) => {

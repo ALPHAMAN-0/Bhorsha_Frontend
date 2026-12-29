@@ -12,17 +12,19 @@ import { TextLink } from '@/components/ui/text-link';
 import { useRole } from '@/features/identity/use-role';
 import { DAY_MS, dhakaDay, formatDay } from '@/features/ops/dates';
 import { ListState } from '@/features/ops/list';
+import { useRead } from '@/lib/api/use-read';
 import { formatDateTime } from '@/lib/format';
 import { useForm } from '@/lib/forms/use-form';
 import { mismatchMeaning } from '../filters';
 import { checkDayForm } from '../forms';
-import { useReconciliations, useRunReconciliation } from '../hooks';
+import { useRunReconciliation } from '../hooks';
+import { reconciliationsRead } from '../reads';
 import type { Reconciliation } from '../types';
 
 /** The nightly check of each day's payments against bKash and the ledger. Every mismatch needs a person. */
 export function Reconciliations() {
   const role = useRole();
-  const runs = useReconciliations();
+  const runs = useRead(reconciliationsRead);
   return (
     <Card>
       <CardHeader title="Nightly checks" description="Every night at 02:00 the payments of the day before are compared with bKash and the ledger" />

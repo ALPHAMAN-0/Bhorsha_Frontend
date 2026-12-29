@@ -3,12 +3,12 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Segmented, Select } from '@/components/ui/field';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import { humanize } from '@/lib/format';
 import { positiveInt } from '@/lib/query-params';
 import { dhakaDay } from './dates';
+import { RowsSkeleton } from './list-skeleton';
 
 /** The part of a query that a list shows: loading, an error with a retry, nothing found, or the rows. */
 export function ListState<T>({
@@ -38,10 +38,8 @@ export function ListState<T>({
   }
   if (!hydrated || query.isPending || query.data === undefined) {
     return (
-      <div className="space-y-2 p-5" aria-busy>
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
+      <div aria-busy>
+        <RowsSkeleton rows={5} />
       </div>
     );
   }
