@@ -5,9 +5,9 @@ import { Providers } from './providers';
 import './globals.css';
 
 const latin = Plus_Jakarta_Sans({ variable: '--font-latin', subsets: ['latin'] });
-// Not preloaded: most pages have one Bangla word, the one in the logo.
+// Neither of these is preloaded: only names and messages in Bangla, and a few numbers, use them.
 const bangla = Hind_Siliguri({ variable: '--font-bangla', subsets: ['bengali'], weight: ['400', '600'], preload: false });
-const mono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
+const mono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'], preload: false });
 
 export const metadata: Metadata = {
   title: { default: 'Bhorsha Ride · Fair rides for Dhaka', template: '%s · Bhorsha Ride' },

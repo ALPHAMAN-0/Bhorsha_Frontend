@@ -87,7 +87,10 @@ export default function WelcomePage() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-6 py-8 text-sm text-muted">
-          <p className="mr-auto">Bhorsha Ride. Bhorsha (ভরসা) means trust.</p>
+          <p className="mr-auto">
+            {/* In the phone's own Bangla font: ours would be 40 kB for this one word. */}
+            Bhorsha Ride. Bhorsha (<span lang="bn" className="[font-family:sans-serif]">ভরসা</span>) means trust.
+          </p>
           <Link href="/register/driver" className={FOOT_LINK}>
             Drive with Bhorsha Ride
           </Link>
