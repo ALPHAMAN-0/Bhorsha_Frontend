@@ -16,7 +16,7 @@ const DhakaMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="grid h-80 place-items-center rounded-[1.25rem] bg-[#eef8f1] text-sm font-medium text-[#14532d] lg:h-[28rem]">Loading map…</div>
+      <div className="grid h-80 place-items-center rounded-[1.25rem] bg-[#eef8f1] text-sm font-medium text-[#0B7266] lg:h-[28rem]">Loading map…</div>
     ),
   },
 );
@@ -66,7 +66,7 @@ function initials(name: string): string {
 function PersonRow({ name, detail }: { name: string; detail: string }) {
   return (
     <div className="flex items-center gap-4">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] font-bold text-[#14532d]">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] font-bold text-[#0B7266]">
         {initials(name)}
       </span>
       <div className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ function PersonRow({ name, detail }: { name: string; detail: string }) {
       </div>
       <button
         type="button"
-        className="h-10 shrink-0 rounded-full border border-emerald-950/15 px-4 text-sm font-semibold text-[#14532d] hover:bg-[#eef8f1]"
+        className="h-10 shrink-0 rounded-full border border-emerald-950/15 px-4 text-sm font-semibold text-[#0B7266] hover:bg-[#eef8f1]"
       >
         Profile
       </button>
@@ -163,13 +163,13 @@ export function OpsRideDetail({ rideId }: { rideId: number }) {
                       <span
                         className={cn(
                           'absolute top-6 left-[9px] h-[calc(100%-1.25rem)] w-0.5',
-                          step.done ? 'bg-[#14532d]/30' : 'bg-slate-200',
+                          step.done ? 'bg-[#0B7266]/30' : 'bg-slate-200',
                         )}
                         aria-hidden
                       />
                     )}
                     {step.done ? (
-                      <CheckCircle2 className="relative mt-0.5 size-5 shrink-0 bg-white text-[#14532d]" aria-hidden />
+                      <CheckCircle2 className="relative mt-0.5 size-5 shrink-0 bg-white text-[#0B7266]" aria-hidden />
                     ) : (
                       <Circle className="relative mt-0.5 size-5 shrink-0 bg-white text-slate-300" aria-hidden />
                     )}
@@ -224,7 +224,7 @@ export function OpsRideDetail({ rideId }: { rideId: number }) {
               </p>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-950/15 px-4 text-sm font-semibold text-[#14532d] hover:bg-[#eef8f1]"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-950/15 px-4 text-sm font-semibold text-[#0B7266] hover:bg-[#eef8f1]"
               >
                 <Flag className="size-4" aria-hidden /> Open a case
               </button>
