@@ -15,18 +15,18 @@ export default function DriverHomePage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader title="Driver app" />
-          <CardBody className="space-y-4 text-sm text-slate-600">
+          <CardBody className="space-y-4 text-sm text-muted">
             <p>Go online, answer offers, pick up riders with their PIN, share your route and send your papers for the check.</p>
             {DRIVER_APP_URL ? (
               <ButtonLink href={DRIVER_APP_URL}>Open the driver app</ButtonLink>
             ) : (
-              <p className="font-medium text-slate-900">Use the same phone number and password there.</p>
+              <p className="font-medium text-ink">Use the same phone number and password there.</p>
             )}
           </CardBody>
         </Card>
         <Card>
           <CardHeader title="Earnings" />
-          <CardBody className="space-y-4 text-sm text-slate-600">
+          <CardBody className="space-y-4 text-sm text-muted">
             <p>What you earned, the commission you owe on cash fares, and paying it by bKash.</p>
             <ButtonLink href="/driver/earnings" variant="secondary">
               See my earnings
