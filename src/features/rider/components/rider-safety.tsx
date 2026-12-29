@@ -32,7 +32,8 @@ import { ApiError } from '@/lib/api/errors';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatTk } from '@/lib/format';
 import { currentPosition, distanceKm, type Place } from '@/lib/geo';
-import { reportFloodedRoad, saveEmergencyContact } from '../api';
+import { reportFloodedRoad, saveEmergencyContact, saveSafetySettings, type SafetySettings } from '../api';
+import { PlaceAutocompleteInput } from '@/features/trips/components/place-autocomplete-input';
 import {
   emergencyContactSchema,
   floodReportSchema,
@@ -40,9 +41,9 @@ import {
   type FloodReportForm,
 } from '../schemas';
 
-function apiFieldErrorList(error: unknown) {
+function apiFieldErrorList(error: unknown, besideFields: string[] = []) {
   if (!(error instanceof ApiError)) return null;
-  const fields = Object.entries(error.fieldErrors);
+  const fields = Object.entries(error.fieldErrors).filter(([field]) => !besideFields.includes(field));
   if (fields.length === 0) return null;
   return (
     <div className="rounded-[1.25rem] border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
@@ -152,10 +153,10 @@ export function EmergencyContactForm({
   return (
     <div className="space-y-4 border-t border-slate-100 bg-[#f7fbf8] px-5 py-5 sm:px-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Contact name" error={errors.name}>
+        <Field label="Contact name" error={errors.name ?? (save.error instanceof ApiError ? save.error.fieldErrors.name : undefined)}>
           <Input value={name} disabled={save.isPending} onChange={(event) => setName(event.target.value)} />
         </Field>
-        <Field label="Phone" error={errors.phone}>
+        <Field label="Phone" error={errors.phone ?? (save.error instanceof ApiError ? save.error.fieldErrors.phone : undefined)}>
           <Input
             value={phone}
             disabled={save.isPending}
@@ -165,7 +166,7 @@ export function EmergencyContactForm({
           />
         </Field>
       </div>
-      <Field label="Relationship (optional)" error={errors.relationship}>
+      <Field label="Relationship (optional)" error={errors.relationship ?? (save.error instanceof ApiError ? save.error.fieldErrors.relationship : undefined)}>
         <Input
           value={relationship}
           disabled={save.isPending}
@@ -181,7 +182,7 @@ export function EmergencyContactForm({
       {save.isError && (
         <>
           <ErrorAlert error={save.error} title={conflictTitle(save.error, 'Emergency contact could not be saved')} />
-          {apiFieldErrorList(save.error)}
+          {apiFieldErrorList(save.error, ['name', 'phone', 'relationship'])}
         </>
       )}
       <Button size="lg" className="w-full sm:w-auto" loading={save.isPending} disabled={save.isPending} onClick={submit}>
@@ -191,14 +192,24 @@ export function EmergencyContactForm({
   );
 }
 
-/** R14 Safety. The three switches are local state only; no safety-settings endpoint exists yet. */
+/** R14 Safety. Switch changes are sent to the safety-settings endpoint; a failed save reverts the switch. */
 export function RiderSafety() {
   const [contactName, setContactName] = useState('Salma Hossain');
   const [showEmergencyForm, setShowEmergencyForm] = useState(false);
-  const [shareEveryTrip, setShareEveryTrip] = useState(true);
-  const [askForPin, setAskForPin] = useState(true);
-  const [womenOnlyFirst, setWomenOnlyFirst] = useState(true);
+  const [settings, setSettings] = useState<SafetySettings>({
+    shareEveryTrip: true,
+    askForPin: true,
+    womenOnlyFirst: true,
+  });
+  const saveSettings = useMutation({ mutationFn: saveSafetySettings });
   const firstName = contactName.split(' ')[0] || 'Salma';
+
+  function changeSetting(key: keyof SafetySettings, next: boolean) {
+    const previous = settings;
+    const updated = { ...settings, [key]: next };
+    setSettings(updated);
+    saveSettings.mutate(updated, { onError: () => setSettings(previous) });
+  }
 
   return (
     <div className="space-y-5">
@@ -254,20 +265,20 @@ export function RiderSafety() {
             icon={Share2}
             title="Share every trip"
             subtitle={`${firstName} can follow you live`}
-            right={<Toggle label="Share every trip" checked={shareEveryTrip} onChange={setShareEveryTrip} />}
+            right={<Toggle label="Share every trip" checked={settings.shareEveryTrip} onChange={(next) => changeSetting('shareEveryTrip', next)} />}
           />
           <SafetyRow
             icon={KeyRound}
             title="Ask for trip PIN"
             subtitle="Checks that it is the right car"
-            right={<Toggle label="Ask for trip PIN" checked={askForPin} onChange={setAskForPin} />}
+            right={<Toggle label="Ask for trip PIN" checked={settings.askForPin} onChange={(next) => changeSetting('askForPin', next)} />}
           />
           <SafetyRow
             icon={Venus}
             title="Women-only shared rides"
             subtitle="Show these first"
             right={
-              <Toggle label="Women-only shared rides first" checked={womenOnlyFirst} onChange={setWomenOnlyFirst} />
+              <Toggle label="Women-only shared rides first" checked={settings.womenOnlyFirst} onChange={(next) => changeSetting('womenOnlyFirst', next)} />
             }
           />
 
@@ -291,7 +302,10 @@ export function RiderSafety() {
           />
         </div>
       </Card>
-
+      {saveSettings.isPending && <p role="status" className="text-sm text-slate-600">Saving safety settings…</p>}
+      {saveSettings.isError && (
+        <ErrorAlert error={saveSettings.error} title="Safety settings could not be saved" />
+      )}
     </div>
   );
 }
@@ -474,15 +488,17 @@ const DEPTH_OPTIONS: Array<{
 /** R12 Report flood. The report is sent without showing the rider's name to other riders. */
 export function ReportFlood() {
   const [waterLevel, setWaterLevel] = useState<FloodReportForm['waterLevel']>('KNEE_DEEP');
+  const [place, setPlace] = useState<Place>({ label: 'Mirpur Road, near Technical', lat: 23.7806, lng: 90.3673 });
+  const [changingPlace, setChangingPlace] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const report = useMutation({ mutationFn: reportFloodedRoad });
 
   async function submit() {
-    const position = await currentPosition();
     const checked = floodReportSchema.safeParse({
-      road: 'Mirpur Road, near Technical',
+      road: place.label,
       waterLevel,
-      ...(position ? { lat: position.lat, lng: position.lng } : {}),
+      lat: place.lat,
+      lng: place.lng,
     });
     if (!checked.success) {
       setErrors(zodFieldErrors(checked.error));
@@ -509,15 +525,36 @@ export function ReportFlood() {
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
                 <MapPin className="size-5" aria-hidden />
               </span>
-              <p className="min-w-0 flex-1 font-bold text-[#10231b]">Mirpur Road, near Technical</p>
+              <p className="min-w-0 flex-1 font-bold text-[#10231b]">{place.label}</p>
               <button
                 type="button"
-                onClick={() => report.reset()}
+                aria-expanded={changingPlace}
+                onClick={() => setChangingPlace((value) => !value)}
                 className="shrink-0 text-sm font-semibold text-[#0B7266] hover:underline focus-visible:outline-2 focus-visible:outline-[#0B7266]"
               >
                 Change
               </button>
             </div>
+            {changingPlace && (
+              <div className="mt-3">
+                <PlaceAutocompleteInput
+                  label={<span className="sr-only">Flood location</span>}
+                  value={place}
+                  placeholder="Search the flooded place"
+                  onClear={() => {}}
+                  onSelect={(next) => {
+                    setPlace(next);
+                    setChangingPlace(false);
+                    report.reset();
+                  }}
+                />
+              </div>
+            )}
+            {(errors.road ?? (report.error instanceof ApiError ? report.error.fieldErrors.road : undefined)) && (
+              <p role="alert" className="mt-2 text-sm font-medium text-rose-700">
+                {errors.road ?? (report.error instanceof ApiError ? report.error.fieldErrors.road : undefined)}
+              </p>
+            )}
           </div>
 
           <fieldset>
@@ -554,9 +591,9 @@ export function ReportFlood() {
                 );
               })}
             </div>
-            {errors.waterLevel && (
+            {(errors.waterLevel ?? (report.error instanceof ApiError ? report.error.fieldErrors.waterLevel ?? report.error.fieldErrors.water_level : undefined)) && (
               <p role="alert" className="mt-2 text-sm font-medium text-rose-700">
-                {errors.waterLevel}
+                {errors.waterLevel ?? (report.error instanceof ApiError ? report.error.fieldErrors.waterLevel ?? report.error.fieldErrors.water_level : undefined)}
               </p>
             )}
           </fieldset>
@@ -564,7 +601,7 @@ export function ReportFlood() {
           {report.isError && (
             <>
               <ErrorAlert error={report.error} title={conflictTitle(report.error, 'Flood report could not be sent')} />
-              {apiFieldErrorList(report.error)}
+              {apiFieldErrorList(report.error, ['road', 'waterLevel', 'water_level'])}
             </>
           )}
 
