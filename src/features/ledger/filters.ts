@@ -23,14 +23,6 @@ export function refundableTk(payment: Pick<Payment, 'status' | 'amountTk' | 'ref
   return Math.max(0, Math.round((payment.amountTk - payment.refundedTk) * 100) / 100);
 }
 
-/** Why an amount cannot be refunded, or null. */
-export function refundProblem(amount: string, refundable: number): string | null {
-  if (!/^\d+(\.\d{1,2})?$/.test(amount.trim())) return 'Enter an amount in Tk, with at most 2 decimals.';
-  const value = Number(amount);
-  if (value < 0.01) return 'Enter at least Tk 0.01.';
-  return value > refundable ? `At most Tk ${refundable} can still be refunded.` : null;
-}
-
 /** What each kind of mismatch means, in an officer's words. The API's `detail` adds the figures. */
 const MISMATCH: Record<string, string> = {
   PAID_HERE_NOT_AT_PROVIDER: 'We recorded it as paid, bKash did not',

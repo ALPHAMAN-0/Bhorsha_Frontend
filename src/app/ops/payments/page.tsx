@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Payments' };
 export default function OpsPaymentsPage() {
   return (
     <>
-      <PageHeader title="Payments" description="bKash payments of fares and driver dues, their refunds, and the nightly checks." />
+      <PageHeader title="Payments" description="What riders and drivers paid with bKash. Cash fares are not listed: they never pass through bKash." />
       {/* useSearchParams needs a Suspense boundary. */}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <div className="space-y-6">
