@@ -29,7 +29,7 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          {eyebrow && <p className="text-sm font-semibold text-[#14532d]">{eyebrow}</p>}
+          {eyebrow && <p className="text-sm font-semibold text-[#0B7266]">{eyebrow}</p>}
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#10231b] sm:text-4xl">{title}</h1>
           {description && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">{description}</p>}
         </div>
