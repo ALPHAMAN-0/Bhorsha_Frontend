@@ -1,17 +1,15 @@
-import type { DriverFilters } from '@/features/identity/types';
 import { oneOf, type ParamSource, positiveInt, toSearch } from '@/lib/query-params';
 
-export const VERIFICATIONS = ['PENDING', 'VERIFIED', 'REJECTED'] as const;
+/** PAPERS is every paper that waits for a check, also a new one of a driver who was approved before. */
+export const DRIVER_LISTS = ['PENDING', 'PAPERS', 'VERIFIED', 'REJECTED'] as const;
+export type DriverListName = (typeof DRIVER_LISTS)[number];
+
 export const DRIVER_PAGE_SIZE = 20;
 
-export function parseDriverFilters(params: ParamSource): DriverFilters {
-  return {
-    page: positiveInt(params.get('page')) ?? 1,
-    limit: DRIVER_PAGE_SIZE,
-    verification: oneOf(params.get('verification'), VERIFICATIONS),
-  };
+export function parseDriverFilters(params: ParamSource): { list: DriverListName; page: number } {
+  return { list: oneOf(params.get('list'), DRIVER_LISTS) ?? 'PENDING', page: positiveInt(params.get('page')) ?? 1 };
 }
 
-export function driverFiltersToSearch(filters: DriverFilters): string {
-  return toSearch({ verification: filters.verification, page: filters.page === 1 ? undefined : filters.page });
+export function driverFiltersToSearch({ list, page }: { list: DriverListName; page: number }): string {
+  return toSearch({ list: list === 'PENDING' ? undefined : list, page: page === 1 ? undefined : page });
 }
