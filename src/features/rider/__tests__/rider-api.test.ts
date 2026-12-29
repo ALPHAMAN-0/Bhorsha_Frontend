@@ -41,13 +41,13 @@ describe('rider API helpers', () => {
     const input = {
       name: 'Salma Hossain',
       phone: '+8801712345678',
-      relationship: 'Sister',
+      relation: 'Sister',
     };
     await saveEmergencyContact(input);
     expect(putMock).toHaveBeenCalledWith('/users/me/emergency-contact', input);
   });
 
-  it('posts a flood report with road, water level and coordinates', async () => {
+  it('posts a flood report as coordinates plus a road and depth note', async () => {
     const input = {
       road: 'Mirpur Road, near Technical',
       waterLevel: 'KNEE_DEEP' as const,
@@ -56,7 +56,11 @@ describe('rider API helpers', () => {
       lng: 90.365,
     };
     await reportFloodedRoad(input);
-    expect(postMock).toHaveBeenCalledWith('/flood-reports', input);
+    expect(postMock).toHaveBeenCalledWith('/flood-reports', {
+      lat: 23.778,
+      lng: 90.365,
+      note: 'Mirpur Road, near Technical — Knee deep — Only big vehicles can pass.',
+    });
   });
 
   it('maps a problem report to the backend field names', async () => {
@@ -79,7 +83,7 @@ describe('rider API helpers', () => {
 
   it('posts an appeal to the strike that is being appealed', async () => {
     await appealStrike({ strikeId: 12, reason: 'Traffic made me late for pickup.' });
-    expect(postMock).toHaveBeenCalledWith('/strikes/12/appeal', {
+    expect(postMock).toHaveBeenCalledWith('/strikes/12/appeals', {
       reason: 'Traffic made me late for pickup.',
     });
   });
@@ -94,7 +98,7 @@ describe('rider API helpers', () => {
     expect(UNCONFIRMED_ENDPOINTS.floodReports).toBe('/flood-reports');
     expect(UNCONFIRMED_ENDPOINTS.emergencyContact).toBe('/users/me/emergency-contact');
     expect(UNCONFIRMED_ENDPOINTS.safetySummary).toBe('/users/me/safety');
-    expect(UNCONFIRMED_ENDPOINTS.appealStrike(7)).toBe('/strikes/7/appeal');
+    expect(UNCONFIRMED_ENDPOINTS.appealStrike(7)).toBe('/strikes/7/appeals');
     expect(UNCONFIRMED_ENDPOINTS.startRidePayment(9)).toBe('/rides/9/payment');
   });
 
@@ -102,7 +106,7 @@ describe('rider API helpers', () => {
     const failure = new Error('Backend rejected the report');
     postMock.mockRejectedValueOnce(failure);
     await expect(
-      reportFloodedRoad({ road: 'Mirpur Road', waterLevel: 'ROAD_CLOSED' }),
+      reportFloodedRoad({ road: 'Mirpur Road', waterLevel: 'ROAD_CLOSED', lat: 23.778, lng: 90.365 }),
     ).rejects.toBe(failure);
   });
 });
