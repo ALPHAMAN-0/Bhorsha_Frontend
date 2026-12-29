@@ -20,12 +20,12 @@ export const UNCONFIRMED_ENDPOINTS = {
   safetySummary: '/users/me/safety',
   safetySettings: '/users/me/safety',
   myPayments: '/payments/my',
-  appealStrike: (strikeId: number) => `/strikes/${strikeId}/appeal`,
+  appealStrike: (strikeId: number) => `/strikes/${strikeId}/appeals`,
   startRidePayment: (rideId: number) => `/rides/${rideId}/payment`,
 } as const;
 
 export interface SafetySummary {
-  emergencyContact?: { name: string; phone?: string; relationship?: string | null } | null;
+  emergencyContact?: { name: string; phone?: string; relation?: string | null } | null;
   reports?: Array<{ id: number; title: string; status: string; createdAt?: string }>;
   strikes?: Array<{ id: number; reason: string; status: string; endsAt?: string | null }>;
 }
@@ -43,8 +43,19 @@ export const getSafetySummary = () => api.get<SafetySummary>(UNCONFIRMED_ENDPOIN
 export const saveEmergencyContact = (input: EmergencyContactForm) =>
   api.put(UNCONFIRMED_ENDPOINTS.emergencyContact, input);
 
+const DEPTH_NOTE: Record<FloodReportForm['waterLevel'], string> = {
+  ANKLE_DEEP: 'Ankle deep',
+  KNEE_DEEP: 'Knee deep',
+  ROAD_CLOSED: 'Road closed',
+};
+
+/** Backend flood report: coordinates plus a note naming the road and depth. */
 export const reportFloodedRoad = (input: FloodReportForm) =>
-  api.post(UNCONFIRMED_ENDPOINTS.floodReports, input);
+  api.post(UNCONFIRMED_ENDPOINTS.floodReports, {
+    lat: input.lat,
+    lng: input.lng,
+    note: [input.road, DEPTH_NOTE[input.waterLevel], input.note].filter(Boolean).join(' — '),
+  });
 
 export const reportProblem = (input: ReportProblemForm) =>
   api.post(UNCONFIRMED_ENDPOINTS.reportProblem, {
