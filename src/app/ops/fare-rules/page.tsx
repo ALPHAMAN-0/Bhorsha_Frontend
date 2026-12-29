@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Fare rules' };
 export default function OpsFareRulesPage() {
   return (
     <>
-      <PageHeader title="Fare rules" description="What a ride costs, for each vehicle type." />
+      <PageHeader title="Fare rules" description="A new fare is used for new bookings only. Locked fares never change." />
       {/* useSearchParams needs a Suspense boundary. */}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <FareRules />
