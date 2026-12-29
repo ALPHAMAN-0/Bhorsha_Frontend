@@ -33,7 +33,7 @@ export const CASE_TYPE_TEXT: Record<CaseType, string> = {
 /** A case's status in the words of the person who reported it. For them, "upheld" is good news. */
 export const REPORT_STATUS: Record<CaseStatus, { label: string; tone: Tone; text: string }> = {
   OPEN: { label: 'Received', tone: 'amber', text: 'We have your report. Someone will pick it up.' },
-  UNDER_REVIEW: { label: 'Being checked', tone: 'blue', text: 'Someone at Bhorsha is looking into it.' },
+  UNDER_REVIEW: { label: 'Being checked', tone: 'blue', text: 'Someone at Bhorsha Ride is looking into it.' },
   UPHELD: { label: 'We agreed', tone: 'green', text: 'We agreed with your report.' },
   DISMISSED: { label: 'Closed', tone: 'gray', text: 'We closed this report without taking action.' },
   WITHDRAWN: { label: 'Withdrawn', tone: 'gray', text: 'You withdrew this report.' },

@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 
-export const metadata: Metadata = { title: 'Drive with Bhorsha' };
+export const metadata: Metadata = { title: 'Drive with Bhorsha Ride' };
 
 /** Where the driver app is hosted; without it the page only explains. */
 const DRIVER_APP_URL = process.env.NEXT_PUBLIC_DRIVER_APP_URL;
@@ -11,7 +11,7 @@ const DRIVER_APP_URL = process.env.NEXT_PUBLIC_DRIVER_APP_URL;
 export default function DriverHomePage() {
   return (
     <>
-      <PageHeader title="Drive with Bhorsha" description="Your rides are in the driver app. This site shows your earnings and account." />
+      <PageHeader title="Drive with Bhorsha Ride" description="Your rides are in the driver app. This site shows your earnings and account." />
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader title="Driver app" />

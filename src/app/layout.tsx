@@ -10,9 +10,9 @@ const bangla = Hind_Siliguri({ variable: '--font-bangla', subsets: ['bengali'], 
 const mono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: { default: 'Bhorsha · Fair rides for Dhaka', template: '%s · Bhorsha' },
+  title: { default: 'Bhorsha Ride · Fair rides for Dhaka', template: '%s · Bhorsha Ride' },
   description: 'Ride-hailing and seat sharing for Dhaka, with every fare capped at the BRTA legal ceiling.',
-  appleWebApp: { capable: true, title: 'Bhorsha' },
+  appleWebApp: { capable: true, title: 'Bhorsha Ride' },
 };
 
 export const viewport: Viewport = { themeColor: '#0b7266' };

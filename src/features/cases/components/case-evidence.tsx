@@ -71,7 +71,7 @@ function EvidenceItem({ file }: { file: EvidenceFile }) {
   const [large, setLarge] = useState(false);
   const url = evidenceFileUrl(file.case_id, file.id);
   const staff = me?.role === 'ADMIN' || me?.role === 'SUPPORT';
-  const by = file.uploaded_by === me?.id ? 'you' : staff ? `user #${file.uploaded_by}` : 'Bhorsha support';
+  const by = file.uploaded_by === me?.id ? 'you' : staff ? `user #${file.uploaded_by}` : 'Bhorsha Ride support';
   const name = file.caption ?? file.file_name;
 
   return (

@@ -11,7 +11,7 @@ export function failure(status: number, code: string, message: string): Response
 }
 
 export function unreachable(): Response {
-  return failure(502, 'BACKEND_UNREACHABLE', 'The Bhorsha API is not reachable. Is the backend running?');
+  return failure(502, 'BACKEND_UNREACHABLE', 'The Bhorsha Ride API is not reachable. Is the backend running?');
 }
 
 /**

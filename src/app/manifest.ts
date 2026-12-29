@@ -4,8 +4,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Bhorsha',
-    short_name: 'Bhorsha',
+    name: 'Bhorsha Ride',
+    short_name: 'Bhorsha Ride',
     description: 'Fair rides for Dhaka: every fare is capped at the BRTA legal ceiling.',
     lang: 'en',
     start_url: '/',

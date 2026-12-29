@@ -19,9 +19,9 @@ export function Logo({ dark = false, className }: { dark?: boolean; className?: 
         />
       </svg>
       <span>
-        <span className={cn('block text-xl font-extrabold', dark ? 'text-white' : 'text-ink')}>Bhorsha</span>
+        <span className={cn('block text-xl font-extrabold', dark ? 'text-white' : 'text-ink')}>Bhorsha Ride</span>
         <span lang="bn" className={cn('-mt-0.5 block text-sm leading-5 font-semibold', dark ? 'text-menu-icon' : 'text-brand')}>
-          ভরসা
+          ভরসা রাইড
         </span>
       </span>
     </span>

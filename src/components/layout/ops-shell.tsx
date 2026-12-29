@@ -48,7 +48,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
 /** "/" sends staff to /ops, so there is nothing to prefetch. */
 function Home() {
   return (
-    <Link href="/" prefetch={false} className="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label="Bhorsha home">
+    <Link href="/" prefetch={false} className="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label="Bhorsha Ride home">
       <Logo dark />
     </Link>
   );

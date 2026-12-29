@@ -18,7 +18,7 @@ export function AppShell({ area, actions, children }: { area: Exclude<Area, 'ops
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
           {/* "/" sends each role to its home, so there is nothing to prefetch. */}
-          <Link href="/" prefetch={false} className="shrink-0" aria-label="Bhorsha home">
+          <Link href="/" prefetch={false} className="shrink-0" aria-label="Bhorsha Ride home">
             <Logo />
           </Link>
           <div className="hidden min-w-0 flex-1 md:block">{links}</div>

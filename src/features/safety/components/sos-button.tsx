@@ -76,7 +76,7 @@ export function SosButton({ rideId, size = 'sm' }: { rideId?: number; size?: 'sm
         ) : (
           <>
             <p className="text-sm text-slate-600">
-              Bhorsha&apos;s safety team gets your location{rideId ? ' and this ride' : ''} at once, and your emergency
+              Bhorsha Ride&apos;s safety team gets your location{rideId ? ' and this ride' : ''} at once, and your emergency
               contact gets a text message with a link to follow you. Your browser may ask to share the location.
             </p>
             {sos.error instanceof ApiError && sos.error.status === 429 ? (
@@ -99,7 +99,7 @@ function SosResult({ alert }: { alert: SosAlert }) {
 
   async function share() {
     try {
-      if (navigator.share) await navigator.share({ title: 'Follow me on Bhorsha', url: alert.tracking_url });
+      if (navigator.share) await navigator.share({ title: 'Follow me on Bhorsha Ride', url: alert.tracking_url });
       else {
         await navigator.clipboard.writeText(alert.tracking_url);
         setCopied(true);
