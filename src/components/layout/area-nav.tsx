@@ -28,10 +28,10 @@ export function NavLinks({ area, layout, pathname }: { area: Area; layout: Layou
                 'flex items-center gap-2.5 h-11 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap transition-colors',
                 dark
                   ? href === current
-                    ? 'bg-white text-[#07332f] font-semibold'
+                    ? 'bg-white text-[#0B7266] font-semibold'
                     : 'text-teal-50/80 hover:bg-white/10 hover:text-white'
                   : href === current
-                    ? 'bg-[#dcf2e3] text-[#14532d]'
+                    ? 'bg-[#dcf2e3] text-[#0B7266]'
                     : 'text-slate-600 hover:bg-[#eef8f1] hover:text-[#10231b]',
               )}
             >
