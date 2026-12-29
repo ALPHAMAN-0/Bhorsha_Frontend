@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist_Mono, Hind_Siliguri, Plus_Jakarta_Sans } from 'next/font/google';
+import { ServerStarting } from '@/components/layout/server-starting';
 import { ServiceWorker } from '@/components/layout/service-worker';
 import { Providers } from './providers';
 import './globals.css';
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={`${latin.variable} ${bangla.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full bg-page font-sans text-ink">
         <Providers>{children}</Providers>
+        <ServerStarting />
         <ServiceWorker />
       </body>
     </html>

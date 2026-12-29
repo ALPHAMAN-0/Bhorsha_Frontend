@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
-import { callBackend, failure, unreachable } from '@/lib/api/backend';
+import { callBackend, failure, isAwake, starting, unreachable } from '@/lib/api/backend';
 import { parseProfile, USER_COOKIE } from '@/lib/auth/cookies';
 import { endSession, getRefreshToken, type SessionTokens, startSession } from '@/lib/auth/session';
 import { readClaims } from '@/lib/auth/token';
@@ -20,6 +20,10 @@ export async function POST(request: NextRequest) {
     await endSession();
     return failure(401, 'UNAUTHORIZED', 'Log in to continue');
   }
+
+  // The token works once, and the API ends a login whose token comes again. While it sleeps, its host
+  // keeps every try and hands them all over at the end. So the token goes only to an API that answers.
+  if (!(await isAwake(request, 3_000))) return starting();
 
   const upstream = await callBackend(request, '/auth/refresh', {
     method: 'POST',

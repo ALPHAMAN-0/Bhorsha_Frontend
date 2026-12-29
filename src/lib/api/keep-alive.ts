@@ -1,5 +1,6 @@
 import 'client-only';
-import { ApiError } from './errors';
+import { ApiError, SERVER_STARTING } from './errors';
+import { apiStart } from './wake';
 
 /**
  * Keeps the login alive. The access token lasts 15 minutes and sits in an httpOnly cookie;
@@ -79,6 +80,8 @@ async function renew(seen: number | null): Promise<boolean> {
   return oneAtATime(async () => {
     const now = readUntil();
     if (now !== seen && now !== null && now > Date.now()) return true;
+    // Another call has just found the API asleep. All of them wait together (wake.ts).
+    if (apiStart.isStarting()) throw new ApiError(503, SERVER_STARTING, 'The server is starting. Please try again in a minute.');
     let response: Response;
     try {
       response = await fetch('/api/session/refresh', {

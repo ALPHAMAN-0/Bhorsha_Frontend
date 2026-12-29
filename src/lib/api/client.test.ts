@@ -42,6 +42,23 @@ describe('api client', () => {
     expect(keyOf(2)).toBe(keyOf(0));
   });
 
+  it('repeats a read that met a sleeping API, but tells the user at once about any other action', async () => {
+    const asleep = () =>
+      Response.json({ success: false, error: { code: 'SERVER_STARTING', message: 'Starting', details: null }, meta: {} }, { status: 503 });
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValueOnce(asleep()).mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(ok([7]));
+    const rides = api.get('/rides/my');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await rides).toEqual([7]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/rides/my', '/api/awake', '/api/v1/rides/my']);
+
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValueOnce(asleep());
+    await expect(api.post('/sos', { lat: 23.8 })).rejects.toMatchObject({ code: 'SERVER_STARTING' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
   it('uses a new key after a clear refusal', async () => {
     fetchMock.mockResolvedValueOnce(failed(409, 'You already have a live ride')).mockResolvedValueOnce(ok({ id: 1 }));
     await expect(api.post('/rides', { d: 1 })).rejects.toMatchObject({ status: 409 });

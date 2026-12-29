@@ -1,6 +1,7 @@
 import 'server-only';
 import { isIP } from 'node:net';
 import { backendUrl } from '@/lib/env';
+import { SERVER_STARTING } from './errors';
 
 /** An error in the API's own shape, from one of this app's routes. */
 export function failure(status: number, code: string, message: string): Response {
@@ -12,6 +13,11 @@ export function failure(status: number, code: string, message: string): Response
 
 export function unreachable(): Response {
   return failure(502, 'BACKEND_UNREACHABLE', 'The server does not answer. It may be starting: give it a minute.');
+}
+
+/** The API sleeps and has not seen the call, so the browser may send it again (wake.ts). */
+export function starting(): Response {
+  return failure(503, SERVER_STARTING, 'The server is starting, which takes about a minute. Please try again.');
 }
 
 /**
@@ -33,7 +39,10 @@ function clientHeaders(incoming: Headers): Record<string, string> {
   return headers;
 }
 
-/** Calls /api/v1<path> on NestJS for the browser that sent `request`. Null when it cannot be reached, or not in time. */
+/**
+ * Calls /api/v1<path> on NestJS for the browser that sent `request`. Null when it cannot be reached,
+ * or not in time, and `starting` when its host refused the call because the API sleeps.
+ */
 export async function callBackend(
   request: Pick<Request, 'headers'>,
   path: string,
@@ -53,10 +62,21 @@ export async function callBackend(
       cache: 'no-store',
       redirect: 'error',
     });
-    // While the API starts or is down, its host answers with a web page. The API itself always sends JSON.
-    const fromHost = response.status >= 500 && !response.headers.get('content-type')?.includes('json');
-    return fromHost ? null : response;
+    // The API sends its errors as JSON, so any other error comes from its host. Render refuses calls
+    // with 503 or 429 while the API sleeps. After a 502 or 504, nobody knows whether the API got the call.
+    const fromHost = response.status >= 400 && !response.headers.get('content-type')?.includes('json');
+    if (fromHost && (response.status === 503 || response.status === 429)) return starting();
+    return fromHost && response.status >= 500 ? null : response;
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether the API answers in time. The question also wakes it up. An API that is awake needs less
+ * than a second; for one that sleeps, the host can hold the question for a minute.
+ */
+export async function isAwake(request: Pick<Request, 'headers'>, withinMs: number): Promise<boolean> {
+  const response = await callBackend(request, '', { method: 'GET', signal: AbortSignal.timeout(withinMs) });
+  return response?.ok ?? false;
 }

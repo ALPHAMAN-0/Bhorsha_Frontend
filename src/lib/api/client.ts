@@ -4,6 +4,7 @@ import { toSearch } from '../query-params';
 import { ApiError, type ErrorEnvelope } from './errors';
 import { idempotencyKeyFor, settleIdempotencyKey } from './idempotency';
 import { sessionFetch } from './keep-alive';
+import { explained, whenAwake } from './wake';
 
 /**
  * The browser's only way to the backend. Every call goes to this app's own
@@ -77,7 +78,7 @@ async function request(
 
   let response: Response;
   try {
-    response = await sessionFetch(url, { method, cache: 'no-store', headers, body });
+    response = await explained(() => sessionFetch(url, { method, cache: 'no-store', headers, body }));
   } catch (error) {
     if (error instanceof ApiError) throw error;
     // The API may have done it: the key is kept, so trying again cannot book or pay twice.
@@ -105,18 +106,20 @@ async function request(
   return json;
 }
 
+const read = (path: string, query?: Query) => whenAwake(() => request('GET', path, { query }));
+
 export const api = {
   async get<T>(path: string, query?: Query): Promise<T> {
-    return (await request('GET', path, { query }))?.data as T;
+    return (await read(path, query))?.data as T;
   },
   /** For the page / limit lists: { items, meta: { page, limit, total } }. */
   async page<T>(path: string, query?: Query): Promise<Page<T>> {
-    const json = await request('GET', path, { query });
+    const json = await read(path, query);
     return { items: (json?.data ?? []) as T[], meta: json?.meta as unknown as PageMeta };
   },
   /** Data and meta together, for the cursor lists: meta is { limit, nextCursor }. */
   async cursor<T>(path: string, query?: Query): Promise<CursorPage<T>> {
-    const json = await request('GET', path, { query });
+    const json = await read(path, query);
     return { data: json?.data as T, nextCursor: (json?.meta.nextCursor as number | null | undefined) ?? null };
   },
   async post<T>(path: string, body?: unknown): Promise<T> {
