@@ -7,11 +7,11 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-[#14532d] text-white shadow-xs hover:bg-[#0c3b20] focus-visible:outline-[#14532d]',
+  primary: 'bg-[#0B7266] text-white shadow-xs hover:bg-[#085A50] focus-visible:outline-[#0B7266]',
   secondary:
-    'border border-emerald-950/15 bg-white text-[#10231b] shadow-xs hover:bg-[#eef8f1] focus-visible:outline-[#14532d]',
+    'border border-emerald-950/15 bg-white text-[#10231b] shadow-xs hover:bg-[#eef8f1] focus-visible:outline-[#0B7266]',
   danger: 'bg-rose-600 text-white shadow-xs hover:bg-rose-700 focus-visible:outline-rose-600',
-  ghost: 'text-slate-700 hover:bg-[#eef8f1] focus-visible:outline-[#14532d]',
+  ghost: 'text-slate-700 hover:bg-[#eef8f1] focus-visible:outline-[#0B7266]',
 };
 
 const SIZES: Record<Size, string> = {
