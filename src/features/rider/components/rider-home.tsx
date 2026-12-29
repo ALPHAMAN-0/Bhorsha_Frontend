@@ -256,6 +256,8 @@ export function ChooseRide() {
   // No vehicle selector on the design; fares are quoted for a car.
   const vehicleType: VehicleType = 'CAR';
   const [rideOption, setRideOption] = useState<BookingForm['rideOption']>('SOLO');
+  const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'bKash'>('Cash');
+  const [changingPayment, setChangingPayment] = useState(false);
   const createRide = useCreateRide();
 
   const ready = Boolean(selection.pickup && selection.dropoff && selection.distanceKm >= 0.5);
@@ -297,6 +299,11 @@ export function ChooseRide() {
   const selectedOption = options.find((option) => option.id === rideOption) ?? options[0];
 
   function confirm() {
+    if (rideOption === 'SHARED') {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
+      router.push('/rider/going-your-way');
+      return;
+    }
     const checked = validateSelection(selection, vehicleType, rideOption);
     if (!checked.data) return;
     createRide.mutate(
@@ -393,18 +400,60 @@ export function ChooseRide() {
           })}
         </div>
 
-        <div className="flex items-center gap-4 rounded-[1.25rem] border border-emerald-950/10 bg-white p-5 shadow-sm">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
-            <Banknote className="size-6" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-bold text-[#10231b]">Cash</span>
-            <span className="block text-sm text-slate-600">Pay the driver at the end</span>
-          </span>
-          <Button variant="ghost" size="sm" aria-disabled="true">
-            Change
-          </Button>
+        <div className="rounded-[1.25rem] border border-emerald-950/10 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
+              <Banknote className="size-6" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold text-[#10231b]">{paymentMethod}</span>
+              <span className="block text-sm text-slate-600">
+                {paymentMethod === 'Cash' ? 'Pay the driver at the end' : 'Pay with bKash at the end'}
+              </span>
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={changingPayment}
+              onClick={() => setChangingPayment((value) => !value)}
+            >
+              Change
+            </Button>
+          </div>
+          {changingPayment && (
+            <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Payment method">
+              {(['Cash', 'bKash'] as const).map((method) => (
+                <button
+                  key={method}
+                  type="button"
+                  role="radio"
+                  aria-checked={paymentMethod === method}
+                  onClick={() => {
+                    setPaymentMethod(method);
+                    setChangingPayment(false);
+                  }}
+                  className={cn(
+                    'h-11 rounded-full text-sm font-bold transition',
+                    paymentMethod === method
+                      ? 'bg-[#0B7266] text-white'
+                      : 'bg-[#dcf2e3] text-[#0B7266] hover:bg-[#0B7266]/15',
+                  )}
+                >
+                  {method}
+                </button>
+              ))}
+            </div>
+          )}
+          {apiFieldErrors.payment_method && (
+            <p role="alert" className="mt-2 text-sm font-medium text-rose-700">{apiFieldErrors.payment_method}</p>
+          )}
         </div>
+
+        {rideOption === 'WOMEN_ONLY' && (
+          <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            Women-only booking is not confirmed by the backend yet, so this request will go as a shared ride.
+          </p>
+        )}
 
         {createRide.isError && (
           <ErrorAlert
@@ -420,7 +469,7 @@ export function ChooseRide() {
         )}
         {Object.keys(apiFieldErrors).length > 0 && (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
-            {Object.entries(apiFieldErrors).map(([field, message]) => (
+            {Object.entries(apiFieldErrors).filter(([field]) => field !== 'payment_method').map(([field, message]) => (
               <p key={field}>
                 <strong>{field}:</strong> {message}
               </p>
