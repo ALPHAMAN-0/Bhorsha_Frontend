@@ -7,6 +7,7 @@ import {
   Car,
   Clock3,
   Home,
+  MapPin,
   TriangleAlert,
   Users,
   Venus,
@@ -14,7 +15,8 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
-import { Button, ButtonLink } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { PlaceAutocompleteInput } from '@/features/trips/components/place-autocomplete-input';
 import { useSession } from '@/features/identity/hooks';
 import { LocationPicker, type TripSelection } from '@/features/trips/components/location-picker';
 import { useCreateRide, useQuote } from '@/features/trips/hooks';
@@ -86,10 +88,10 @@ function shortLabel(label: string): string {
     .trim();
 }
 
-const SAVED_ROWS: Array<{ title: string; place: Place; icon: typeof Home }> = [
-  { title: 'Home', place: { ...savedPlace('Banani'), label: 'Road 11, Banani' }, icon: Home },
-  { title: 'Office', place: { ...savedPlace('Gulshan 2'), label: 'Gulshan 2 Circle' }, icon: Briefcase },
-  { title: 'Recent', place: { ...savedPlace('Uttara Sector 7'), label: 'Uttara, Sector 7' }, icon: Clock3 },
+const SAVED_ROWS: Array<{ title: string; subtitle: string; place: Place; icon: typeof Home }> = [
+  { title: 'Home', subtitle: 'Road 11, Banani', place: { ...savedPlace('Banani'), label: 'Road 11, Banani' }, icon: Home },
+  { title: 'Office', subtitle: 'Gulshan 2 Circle', place: { ...savedPlace('Gulshan 2'), label: 'Gulshan 2 Circle' }, icon: Briefcase },
+  { title: 'Uttara, Sector 7', subtitle: 'Yesterday', place: { ...savedPlace('Uttara Sector 7'), label: 'Uttara, Sector 7' }, icon: Clock3 },
 ];
 
 /** R04 Home. */
@@ -97,6 +99,7 @@ export function RiderHome() {
   const router = useRouter();
   const { data: user } = useSession();
   const [selection, setSelection] = useState<TripSelection>(EMPTY_SELECTION);
+  const [changingPickup, setChangingPickup] = useState(false);
   const selectionRef = useRef(selection);
 
   const firstName = user?.fullName?.trim().split(/\s+/)[0] || 'Nadia';
@@ -121,32 +124,71 @@ export function RiderHome() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(360px,0.85fr)_minmax(0,1.45fr)] lg:grid-rows-[auto_1fr] lg:h-[max(34rem,calc(100dvh-8rem))]">
       <section className="space-y-5 lg:col-start-1 lg:row-start-1">
-        <h1 className="text-3xl font-bold tracking-tight text-[#10231b] sm:text-4xl">
-          Good morning, {firstName}
-        </h1>
-
         <div className="flex items-start gap-3 rounded-[1.25rem] border border-amber-200 bg-amber-50 p-5 text-amber-900 shadow-sm">
           <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="font-bold">Mirpur Road is flooded</p>
-            <p className="mt-1 text-sm leading-relaxed">
-              Buses and cars are stuck. We will route around it.
-            </p>
+            <p className="mt-1 text-sm leading-relaxed">We will route you around it.</p>
           </div>
-          <ButtonLink href="/rider/report-flood" variant="secondary" size="sm">
-            Report
-          </ButtonLink>
         </div>
 
+        <h1 className="text-3xl font-bold tracking-tight text-[#10231b] sm:text-4xl">
+          Good morning, {firstName}
+        </h1>
+
+        <div className="rounded-[1.25rem] border border-emerald-950/10 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
+              <MapPin className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold text-[#10231b]">Current location</span>
+              {selection.pickup && (
+                <span className="block truncate text-sm text-slate-600">{selection.pickup.label}</span>
+              )}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={changingPickup}
+              onClick={() => setChangingPickup((value) => !value)}
+            >
+              Change
+            </Button>
+          </div>
+          {changingPickup && (
+            <div className="mt-4">
+              <PlaceAutocompleteInput
+                label={<span className="sr-only">Pickup</span>}
+                value={selection.pickup}
+                placeholder="Search pickup"
+                onClear={() => applySelection(makeSelection(null, selectionRef.current.dropoff))}
+                onSelect={(place) => {
+                  applySelection(makeSelection(place, selectionRef.current.dropoff));
+                  setChangingPickup(false);
+                }}
+              />
+            </div>
+          )}
+        </div>
+
+        <PlaceAutocompleteInput
+          label={<span className="sr-only">Where to?</span>}
+          value={selection.dropoff}
+          bias={selection.pickup ?? undefined}
+          placeholder="Where to?"
+          onClear={() => applySelection(makeSelection(selectionRef.current.pickup, null))}
+          onSelect={(place) => applySelection(makeSelection(selectionRef.current.pickup, place))}
+        />
       </section>
 
       <section className="rounded-[1.25rem] border border-emerald-950/10 bg-white p-5 shadow-sm sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-0">
-        <LocationPicker minimal selection={selection} onChange={applySelection} />
+        <LocationPicker minimal hideSearch selection={selection} onChange={applySelection} />
       </section>
 
       <section className="flex flex-col gap-5 lg:col-start-1 lg:row-start-2 lg:min-h-0">
         <div className="flex flex-1 flex-col divide-y divide-emerald-950/10 overflow-hidden rounded-[1.25rem] border border-emerald-950/10 bg-white shadow-sm">
-          {SAVED_ROWS.map(({ title, place, icon: Icon }) => {
+          {SAVED_ROWS.map(({ title, subtitle, place, icon: Icon }) => {
             const selected = selection.dropoff?.label === place.label;
             return (
               <button
@@ -162,14 +204,14 @@ export function RiderHome() {
                 <span
                   className={cn(
                     'grid size-11 shrink-0 place-items-center rounded-full',
-                    selected ? 'bg-[#14532d] text-white' : 'bg-[#dcf2e3] text-[#14532d]',
+                    selected ? 'bg-[#0B7266] text-white' : 'bg-[#dcf2e3] text-[#0B7266]',
                   )}
                 >
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <span className="min-w-0">
                   <span className="block font-bold text-[#10231b]">{title}</span>
-                  <span className="block truncate text-sm text-slate-600">{place.label}</span>
+                  <span className="block truncate text-sm text-slate-600">{subtitle}</span>
                 </span>
               </button>
             );
@@ -326,14 +368,14 @@ export function ChooseRide() {
                 className={cn(
                   'flex w-full flex-1 items-center gap-4 rounded-[1.25rem] border bg-white p-5 text-left shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50',
                   selected
-                    ? 'border-[#14532d] ring-2 ring-[#14532d]/15'
-                    : 'border-emerald-950/10 hover:border-[#14532d]/40',
+                    ? 'border-[#0B7266] ring-2 ring-[#0B7266]/15'
+                    : 'border-emerald-950/10 hover:border-[#0B7266]/40',
                 )}
               >
                 <span
                   className={cn(
                     'grid size-12 shrink-0 place-items-center rounded-full',
-                    selected ? 'bg-[#14532d] text-white' : 'bg-[#dcf2e3] text-[#14532d]',
+                    selected ? 'bg-[#0B7266] text-white' : 'bg-[#dcf2e3] text-[#0B7266]',
                   )}
                 >
                   <Icon className="size-6" aria-hidden />
@@ -341,7 +383,7 @@ export function ChooseRide() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-lg font-bold text-[#10231b]">{option.title}</span>
                   <span className="block text-sm text-slate-600">{option.detail}</span>
-                  <span className="mt-1 inline-block rounded-full bg-[#dcf2e3] px-2 py-0.5 text-xs font-semibold text-[#14532d]">No surge</span>
+                  <span className="mt-1 inline-block rounded-full bg-[#dcf2e3] px-2 py-0.5 text-xs font-semibold text-[#0B7266]">No surge</span>
                 </span>
                 <span className="shrink-0 text-xl font-bold text-[#10231b]">
                   {option.fare !== undefined ? formatTk(option.fare) : '—'}
@@ -352,7 +394,7 @@ export function ChooseRide() {
         </div>
 
         <div className="flex items-center gap-4 rounded-[1.25rem] border border-emerald-950/10 bg-white p-5 shadow-sm">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#14532d]">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-[#0B7266]">
             <Banknote className="size-6" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
