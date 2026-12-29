@@ -104,12 +104,12 @@ describe('floodReportSchema', () => {
   it('accepts every water level used by the report flood page', () => {
     for (const waterLevel of ['ANKLE_DEEP', 'KNEE_DEEP', 'ROAD_CLOSED'] as const) {
       expect(
-        floodReportSchema.safeParse({ road: 'Mirpur Road, near Technical', waterLevel }).success,
+        floodReportSchema.safeParse({ road: 'Mirpur Road, near Technical', waterLevel, lat: 23.778, lng: 90.365 }).success,
       ).toBe(true);
     }
   });
 
-  it('accepts an optional note and optional coordinates', () => {
+  it('accepts an optional note with required coordinates', () => {
     const result = floodReportSchema.safeParse({
       road: 'Mirpur Road',
       waterLevel: 'KNEE_DEEP',
@@ -121,9 +121,9 @@ describe('floodReportSchema', () => {
   });
 
   it('rejects a road name that is too short or too long', () => {
-    expect(floodReportSchema.safeParse({ road: 'Rd', waterLevel: 'ANKLE_DEEP' }).success).toBe(false);
+    expect(floodReportSchema.safeParse({ road: 'Rd', waterLevel: 'ANKLE_DEEP', lat: 23.778, lng: 90.365 }).success).toBe(false);
     expect(
-      floodReportSchema.safeParse({ road: 'R'.repeat(121), waterLevel: 'ANKLE_DEEP' }).success,
+      floodReportSchema.safeParse({ road: 'R'.repeat(121), waterLevel: 'ANKLE_DEEP', lat: 23.778, lng: 90.365 }).success,
     ).toBe(false);
   });
 
@@ -131,15 +131,23 @@ describe('floodReportSchema', () => {
     const result = floodReportSchema.safeParse({
       road: 'Mirpur Road',
       waterLevel: 'ROAD_CLOSED',
+      lat: 23.778,
+      lng: 90.365,
       note: 'x'.repeat(501),
     });
     expect(result.success).toBe(false);
     if (!result.success) expect(zodFieldErrors(result.error).note).toMatch(/500/);
   });
 
+  it('rejects a flood report without coordinates', () => {
+    expect(
+      floodReportSchema.safeParse({ road: 'Mirpur Road', waterLevel: 'KNEE_DEEP' }).success,
+    ).toBe(false);
+  });
+
   it('rejects an unknown water level', () => {
     expect(
-      floodReportSchema.safeParse({ road: 'Mirpur Road', waterLevel: 'WAIST_DEEP' }).success,
+      floodReportSchema.safeParse({ road: 'Mirpur Road', waterLevel: 'WAIST_DEEP', lat: 23.778, lng: 90.365 }).success,
     ).toBe(false);
   });
 });
@@ -166,20 +174,20 @@ describe('emergencyContactSchema', () => {
     }
   });
 
-  it('trims the name and relationship', () => {
+  it('trims the name and relation', () => {
     const result = emergencyContactSchema.safeParse({
       name: '  Salma Hossain  ',
       phone: '+8801712345678',
-      relationship: '  Sister  ',
+      relation: '  Sister  ',
     });
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.name).toBe('Salma Hossain');
-      expect(result.data.relationship).toBe('Sister');
+      expect(result.data.relation).toBe('Sister');
     }
   });
 
-  it('rejects a one-letter name and an over-long relationship', () => {
+  it('rejects a one-letter name and an over-long relation', () => {
     expect(
       emergencyContactSchema.safeParse({ name: 'S', phone: '+8801712345678' }).success,
     ).toBe(false);
@@ -187,7 +195,7 @@ describe('emergencyContactSchema', () => {
       emergencyContactSchema.safeParse({
         name: 'Salma Hossain',
         phone: '+8801712345678',
-        relationship: 'x'.repeat(41),
+        relation: 'x'.repeat(41),
       }).success,
     ).toBe(false);
   });
