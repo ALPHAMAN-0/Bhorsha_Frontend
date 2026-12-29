@@ -7,6 +7,7 @@ import { AuthFrame, AuthSwitch } from '@/components/layout/auth-frame';
 import { Alert, ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { loggedOutReason } from '@/lib/api/keep-alive';
+import { wantedPage } from '@/lib/auth/wanted-page';
 import { useForm } from '@/lib/forms/use-form';
 import { localPhone } from '@/lib/phone';
 import { useLogin } from '../hooks';
@@ -25,12 +26,6 @@ const DEMO_ACCOUNTS =
       ]
     : [];
 const DEMO_PASSWORD = 'Bhorsha@123';
-
-/** The page the user wanted before the login. Only a path on this site: browsers read "/\host" as another one. */
-function wantedPage(): string | null {
-  const next = new URLSearchParams(window.location.search).get('next');
-  return next?.startsWith('/') && !/^\/[/\\]/.test(next) ? next : null;
-}
 
 /**
  * The login of riders and drivers, and with `staff` the one of the ops console (O01). The account
@@ -57,7 +52,7 @@ export function LoginForm({ staff = false }: { staff?: boolean }) {
         className="space-y-5"
         {...form.sendTo(async (input) => {
           const { home } = await login.mutateAsync(input);
-          router.replace(wantedPage() ?? home);
+          router.replace(wantedPage(window.location) ?? home);
           router.refresh();
         })}
       >
