@@ -193,7 +193,8 @@ export function EmergencyContactForm({
 
 /** R14 Safety. The three switches are local state only; no safety-settings endpoint exists yet. */
 export function RiderSafety() {
-  const contactName = 'Salma Hossain';
+  const [contactName, setContactName] = useState('Salma Hossain');
+  const [showEmergencyForm, setShowEmergencyForm] = useState(false);
   const [shareEveryTrip, setShareEveryTrip] = useState(true);
   const [askForPin, setAskForPin] = useState(true);
   const [womenOnlyFirst, setWomenOnlyFirst] = useState(true);
@@ -225,14 +226,29 @@ export function RiderSafety() {
 
       <Card className="overflow-hidden">
         <div className="divide-y divide-slate-100">
-          <SafetyRow
-            icon={UserRound}
-            title="Emergency contacts"
-            subtitle={contactName}
-            right={
-              <span className="shrink-0 text-sm font-semibold text-[#0B7266]">1 added</span>
-            }
-          />
+          <div>
+            <button
+              type="button"
+              aria-expanded={showEmergencyForm}
+              aria-controls="emergency-contact-form"
+              onClick={() => setShowEmergencyForm((show) => !show)}
+              className="block w-full text-left transition hover:bg-[#f7fbf8] focus-visible:outline-2 focus-visible:outline-[#0B7266]"
+            >
+              <SafetyRow
+                icon={UserRound}
+                title="Emergency contacts"
+                subtitle={contactName}
+                right={
+                  <span className="shrink-0 text-sm font-semibold text-[#0B7266]">1 added</span>
+                }
+              />
+            </button>
+            {showEmergencyForm && (
+              <div id="emergency-contact-form">
+                <EmergencyContactForm initialName={contactName} onSaved={setContactName} />
+              </div>
+            )}
+          </div>
 
           <SafetyRow
             icon={Share2}
