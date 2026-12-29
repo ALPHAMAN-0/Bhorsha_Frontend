@@ -1,11 +1,12 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { getOpsLive } from './api';
+import { useRead } from '@/lib/api/use-read';
 import { initialLiveState, liveReducer, needsSnapshot } from './live-state';
 import { useOpsSocket } from './ops-socket';
-import type { DriverLocationEvent, RideUpdatedEvent } from './types';
+import { opsLiveRead } from './reads';
+import type { DriverLocationEvent, OpsLiveSnapshot, RideUpdatedEvent } from './types';
 
 export type { ConnectionStatus } from './use-live-socket';
 
@@ -15,15 +16,18 @@ export const SNAPSHOT_REFRESH_OFFLINE_MS = 10_000;
 /** New connections and new rides read it sooner, but at most this often. */
 export const SNAPSHOT_GAP_MS = 2_000;
 
-export const opsLiveKey = ['ops', 'live'] as const;
-
 /**
  * The ops map's data: the snapshot (GET /ops/live) for the first paint, then the
  * /ops socket for changes. Every connection reloads the snapshot, because
  * events sent before it are lost.
  */
 export function useOpsLive() {
-  const [state, dispatch] = useReducer(liveReducer, initialLiveState);
+  const queryClient = useQueryClient();
+  // It starts with the snapshot that is already there, for example from the server.
+  const [state, dispatch] = useReducer(liveReducer, initialLiveState, (empty) => {
+    const snapshot = queryClient.getQueryData<OpsLiveSnapshot>(opsLiveRead.queryKey);
+    return snapshot ? liveReducer(empty, { type: 'snapshot', snapshot }) : empty;
+  });
   const refetchRef = useRef<() => unknown>(() => undefined);
   const readSnapshot = useThrottled(refetchRef, SNAPSHOT_GAP_MS);
   const { status, error: socketError } = useOpsSocket({
@@ -36,9 +40,7 @@ export function useOpsLive() {
       }
     },
   });
-  const snapshot = useQuery({
-    queryKey: opsLiveKey,
-    queryFn: getOpsLive,
+  const snapshot = useRead(opsLiveRead, {
     // Coming back to the page reads it again: the page heard no events while it was hidden.
     staleTime: 0,
     refetchOnWindowFocus: false,
@@ -59,7 +61,6 @@ export function useOpsLive() {
     state,
     status,
     socketError,
-    isLoading: snapshot.isPending,
     error: snapshot.error,
     refetch: snapshot.refetch,
     isRefetching: snapshot.isRefetching,

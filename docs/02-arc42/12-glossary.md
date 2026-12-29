@@ -14,12 +14,13 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Audit log | The API's list of changes: who changed what, and when. Officers read it on `/ops/audit-logs`. |
 | Bearer token | The access token sent in the `Authorization` header as `Bearer <token>`. The gateway adds it from the cookie. |
 | BFF | Backend for frontend. The gateway on the Next.js server, between the browser and the API. See [ADR-0009](../04-adr/0009-refresh-token-cookies-renewed-by-the-browser.md). |
-| Bhorsha | The platform. The word means "trust" in Bangla (ভরসা). |
+| Bhorsha Ride | The name of the app and the platform, in Bangla ভরসা রাইড. The word ভরসা means "trust". Repositories, folders and the database are called Bhorsha. |
 | bKash | A mobile payment service. A rider can pay a fare with it, and a driver can settle dues. |
 | Browser key | The Google Maps key that the browser uses. It is public, so it must be restricted in Google Cloud. |
 | C4 model | The architecture diagram model (context, container, component, code, deployment). See [docs/03-c4-model/](../03-c4-model/README.md). |
-| Cache Components | A Next.js 16 option (`cacheComponents`) that changes how route params and data are read. |
+| Cache Components | A Next.js 16 option (`cacheComponents`) that changes how route params and data are read. With it, one page can have static parts and parts that the server sends later. |
 | Case | A problem report of a user. Officers work on it in the ops console, and can issue a strike when it is upheld. |
+| Closed account | An account that an Admin has switched off. The API says inactive. Its user is logged out everywhere, and nothing is deleted. |
 | Co-rider | Another rider in the same shared ride. |
 | Deep water | A flooded place. Riders and drivers report it, and the API can close it for some vehicle types. |
 | Demo data | The sample accounts and rides in the database image, used for local development. |
@@ -35,7 +36,7 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Idempotency-Key | A header with a number for one action. The API runs an action once and answers a repeat with the first answer. |
 | Join request | A rider's request for a seat with a driver, or a driver's invitation to a rider. |
 | JWT | JSON Web Token, the format of the access token from the API. |
-| Leaflet | The open-source map library that draws the map when no Google key is set. |
+| Leaflet | The open-source map library. It draws the rider's map when no Google key is set, and every map of the ops console. |
 | Legal ceiling | The highest fare allowed, set by the BRTA (the road transport authority). The API never charges more. |
 | MADR | Markdown Architectural Decision Records, the format of the ADRs in this folder. |
 | Map ID | The Google map style ID for the pins. `DEMO_MAP_ID` works in development. |
@@ -43,9 +44,11 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Namespace | One of the separate channels of the API's Socket.IO server. This app uses `/rider` and `/ops`. |
 | Nightly check | Each night the API compares the payments of the day before with bKash and with its own ledger. |
 | Nominatim, Photon | Free public servers. Photon finds places by name. Nominatim names a point on the map. |
+| OIDC | OpenID Connect. Here it is the way in which GitHub proves to Vercel which repository and which branch a job runs for, so no key has to be stored ([section 7](07-deployment-view.md#from-main-to-the-live-site)). |
 | Ops console | The area for Support Officers and Admins, under `/ops`. |
 | OSRM | A free public server that finds the road between two points. |
 | Page guard | `src/proxy.ts`. Next.js 16 runs it before the pages in its matcher. It replaces middleware here. |
+| Paused account | An account that cannot start anything new until a certain time, because of three strikes or by an Admin. The API says suspended. |
 | Pickup PIN | A 4-digit code that the rider sees and tells the driver. The driver types it into the driver app to start the trip. |
 | Places API (New) | The Google place search used by the place picker. |
 | PWA | Progressive web app: a website that can be installed on a phone. |
@@ -61,9 +64,12 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Service worker | A small script that the browser keeps for the installed app. Here it only shows the offline page. |
 | Share question | A driver's question to a solo rider whether to share the ride for a lower fare. |
 | Shared ride | A seat in a car that other riders can join, at a lower fare. |
+| Skeleton | The grey shape of a page or a list while its data is on the way. It is as high as what comes, so nothing jumps. |
 | Socket.IO | The library for the live connection between the browser and the API. |
 | SOS | An alarm with the position of the device. The API emails the safety team, and officers see it in the ops console. |
 | Stale time | How long cached data is reused before a new request is made. Here 15 seconds for queries and 5 minutes for the session. |
+| Static frame | The part of a page that is the same for everyone: menu, heading and skeletons. It is made in the build and sent at once. |
+| Streaming | The server sends a page in parts, each one when it is ready. Here the static frame comes first, and the data follows ([ADR-0014](../04-adr/0014-read-on-the-server-and-stream-into-a-static-frame.md)). |
 | Strike | A penalty for a user. It counts for up to 90 days. Three that count suspend the user for 7 days. |
 | Support Officer | The ops role `SUPPORT`. Handles SOS alerts, cases, strikes, appeals, payments and zones. |
 | Surge | A higher price while many riders ask for a ride. The app shows it before the booking. |
@@ -71,6 +77,7 @@ This section defines the terms used in the code and in these docs, in alphabetic
 | Ticket | A one-time code that opens a live connection. It works once and for 60 seconds. |
 | Tk | Taka, the currency. Amounts are shown with the prefix `Tk`. |
 | Web Lock | A browser function that lets only one tab do something at a time. The renewal of the login uses it. |
+| Zod Mini | The small version of Zod, a library that checks data against a schema. The forms use it ([ADR-0015](../04-adr/0015-check-forms-with-zod-mini.md)). |
 | Zone | An area that some vehicle types may not enter, because of a ban or deep water. |
 
 **Evidence:** `src/lib/`, `src/features/`, `src/components/layout/nav-config.ts`, `src/app/`, `README.md`

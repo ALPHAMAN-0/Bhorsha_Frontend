@@ -17,6 +17,9 @@ export const HOME_BY_ROLE: Record<Role, string> = {
   ADMIN: '/ops',
 };
 
+/** The login page for a page that needs one: staff have their own (O01). */
+export const loginPageFor = (pathname: string): string => (isUnder(pathname, '/ops') ? '/login/staff' : '/login');
+
 /** Ops pages that only an Admin may open; the API answers 403 to a Support Officer there. */
 const ADMIN_ONLY = ['/ops/users', '/ops/drivers', '/ops/fare-rules'];
 

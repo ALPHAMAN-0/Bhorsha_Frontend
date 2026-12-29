@@ -21,14 +21,23 @@ describe('proxy', () => {
     expect(visit('/')).toBe('shown');
   });
 
+  it('sends a visitor of the ops console to the login page of the staff', () => {
+    expect(visit('/ops/users?role=DRIVER')).toBe('/login/staff?next=%2Fops%2Fusers%3Frole%3DDRIVER');
+    expect(visit('/login/staff')).toBe('shown');
+    expect(visit('/register/driver')).toBe('shown');
+  });
+
   it('shows the login form to someone whose login the API ended, whatever the cookies say', () => {
     expect(visit('/login?reason=expired&next=%2Frider', { bhorsha_token: token('RIDER', 600) })).toBe('shown');
+    expect(visit('/login/staff?reason=expired&next=%2Fops', { bhorsha_token: token('ADMIN', 600) })).toBe('shown');
   });
 
   it('keeps people in their own area', () => {
     expect(visit('/ops', { bhorsha_token: token('RIDER', 600) })).toBe('/rider');
     expect(visit('/ops/users', { bhorsha_token: token('SUPPORT', 600) })).toBe('/ops');
     expect(visit('/login', { bhorsha_token: token('RIDER', 600) })).toBe('/rider');
+    expect(visit('/login/staff', { bhorsha_token: token('SUPPORT', 600) })).toBe('/ops');
+    expect(visit('/register/driver', { bhorsha_token: token('DRIVER', 600) })).toBe('/driver');
     expect(visit('/account', { bhorsha_token: token('RIDER', 600) })).toBe('shown');
   });
 

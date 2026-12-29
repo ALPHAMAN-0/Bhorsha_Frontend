@@ -17,7 +17,7 @@ vi.mock('./use-live-socket', () => ({
     return { status: socket.status, error: null };
   },
 }));
-vi.mock('./api', () => ({ getOpsLive }));
+vi.mock('@/lib/api/client', () => ({ api: { get: getOpsLive } }));
 
 const at = '2026-12-24T10:00:00.000Z';
 const snapshot = (...rideIds: number[]): OpsLiveSnapshot => ({

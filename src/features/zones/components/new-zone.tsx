@@ -1,114 +1,108 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
-import { Field, Input, Segmented, Textarea } from '@/components/ui/field';
+import { ChoiceCards, Field, FieldSet, Input, Segmented, Textarea } from '@/components/ui/field';
+import { useForm } from '@/lib/forms/use-form';
+import type { LatLng } from '@/lib/geo';
 import { useCreateZone } from '../hooks';
 import { RADIUS_MAX_M, ZONE_REASON_MAX } from '../types';
-import { addPoint, draftArea, EMPTY_DRAFT, type MapShape, type ZoneDraft, type ZoneErrors, zoneErrors, zoneInput } from '../zones';
+import { addPoint, draftArea, EMPTY_DRAFT, type MapShape, zoneInput } from '../zones';
 import { VehicleChecks } from './vehicle-checks';
 import { ZoneMap } from './zone-map';
 
 export function NewZone() {
   const router = useRouter();
   const create = useCreateZone();
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
-  // After the first try, each message goes away as soon as its field is right.
-  const [tried, setTried] = useState(false);
-  const errors: ZoneErrors = tried ? zoneErrors(draft) : {};
-  const set = (patch: Partial<ZoneDraft>) => setDraft((old) => ({ ...old, ...patch }));
-
-  const { kind, shape, points, radius } = draft;
+  const form = useForm(() => import('../forms').then((rules) => rules.zoneForm), EMPTY_DRAFT);
+  const { kind, shape, points, radius } = form.values;
   const shapes = useMemo((): MapShape[] => {
     const area = draftArea({ shape, points, radius });
     return area ? [{ id: 'new', label: 'The new zone', tone: kind === 'DIRECTIVE' ? 'ban' : 'water', area }] : [];
   }, [kind, shape, points, radius]);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    setTried(true);
-    if (Object.keys(zoneErrors(draft)).length > 0) return;
-    create.mutate(zoneInput(draft), {
-      onSuccess: () => {
-        // Next keeps this page in memory: without this, "New zone" would open with the old answers.
-        setDraft(EMPTY_DRAFT);
-        setTried(false);
-        router.push('/ops/zones');
-      },
-    });
-  };
+  const pick = (point: LatLng) => form.set('points', addPoint({ shape, points }, point));
 
   return (
     <Card>
       <CardBody>
-        <form onSubmit={submit} className="space-y-5">
-          <div className="space-y-1.5">
-            <Segmented
-              name="zone-kind"
+        <form
+          className="space-y-6"
+          {...form.sendTo(async (draft) => {
+            await create.mutateAsync(zoneInput(draft));
+            // Next keeps this page in memory: without this, "New zone" would open with the old answers.
+            form.reset();
+            router.push('/ops/zones');
+          })}
+        >
+          <FieldSet label="Kind">
+            <ChoiceCards
+              name="kind"
+              className="sm:grid-cols-2"
               value={kind}
-              onChange={(value) => set({ kind: value })}
+              onChange={(value) => form.set('kind', value)}
               options={[
-                { value: 'DIRECTIVE', label: 'Directive' },
-                { value: 'DEEP_WATER', label: 'Deep water' },
+                { value: 'DIRECTIVE', title: 'Directive', text: 'A ban by the authorities, such as motorcycles on a holiday' },
+                { value: 'DEEP_WATER', title: 'Deep water', text: 'A flooded spot that you know of from outside the app' },
               ]}
             />
-            <p className="text-xs text-slate-500">
-              {kind === 'DIRECTIVE' ? 'A ban by the authorities, such as motorcycles on a holiday.' : 'A flooded spot that you know of from outside the app.'}
-            </p>
-          </div>
-          <VehicleChecks value={draft.vehicles} error={errors.vehicles} onChange={(vehicles) => set({ vehicles })} />
+          </FieldSet>
+          <VehicleChecks value={form.values.vehicles} error={form.problem('vehicles')} onChange={(vehicles) => form.set('vehicles', vehicles)} />
 
-          <fieldset className="space-y-3">
-            <legend className="mb-1.5 text-sm font-medium text-slate-700">Area</legend>
+          <FieldSet label="Area">
             <Segmented
-              name="zone-shape"
+              name="shape"
               value={shape}
-              onChange={(value) => set({ shape: value })}
+              onChange={(value) => form.set('shape', value)}
               options={[
                 { value: 'circle', label: 'Circle' },
                 { value: 'polygon', label: 'Polygon' },
               ]}
             />
-            <ZoneMap shapes={shapes} onPick={(point) => setDraft((old) => ({ ...old, points: addPoint(old, point) }))} className="h-72 rounded-lg border border-slate-200 sm:h-96" />
+            <ZoneMap shapes={shapes} onPick={pick} className="my-3 h-72 rounded-xl border border-line sm:h-96" />
             <div className="grid gap-4 sm:grid-cols-2">
               {shape === 'circle' ? (
                 <>
-                  <Field label="Centre" hint="Click on the map, or write latitude, longitude." error={errors.points}>
-                    <Input required placeholder="23.7806, 90.4070" value={points} onChange={(event) => set({ points: event.target.value })} />
+                  <Field label="Centre" hint="Click on the map, or write latitude, longitude" error={form.problem('points')}>
+                    <Input required placeholder="23.7806, 90.4070" {...form.text('points')} />
                   </Field>
-                  <Field label="Radius (metres)">
-                    <Input type="number" required min={1} max={RADIUS_MAX_M} step={1} value={radius} onChange={(event) => set({ radius: event.target.value })} />
+                  <Field label="Radius (metres)" hint={`1 to ${RADIUS_MAX_M.toLocaleString('en-US')}`} error={form.problem('radius')}>
+                    <Input required inputMode="numeric" {...form.text('radius')} />
                   </Field>
                 </>
               ) : (
-                <Field label="Corners, in order" hint="Click on the map for each corner, or write one per line. Delete a line to take it away." error={errors.points} className="sm:col-span-2">
-                  <Textarea required rows={5} placeholder={'23.7806, 90.4070\n23.7850, 90.4100'} value={points} onChange={(event) => set({ points: event.target.value })} />
+                <Field
+                  label="Corners, in order"
+                  hint="Click on the map for each corner, or write one per line. Delete a line to take it away."
+                  error={form.problem('points')}
+                  className="sm:col-span-2"
+                >
+                  <Textarea required rows={5} placeholder={'23.7806, 90.4070\n23.7850, 90.4100'} {...form.text('points')} />
                 </Field>
               )}
             </div>
-          </fieldset>
+          </FieldSet>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Starts (Dhaka time)" hint="Empty: now.">
-              <Input type="datetime-local" value={draft.starts} onChange={(event) => set({ starts: event.target.value })} />
+            <Field label="Starts (Dhaka time)" hint="Empty: now" error={form.problem('starts')}>
+              <Input type="datetime-local" {...form.text('starts')} />
             </Field>
-            <Field label="Ends (Dhaka time)" hint={kind === 'DEEP_WATER' ? 'Empty: the usual 3 hours.' : undefined} error={errors.ends}>
-              <Input type="datetime-local" required={kind === 'DIRECTIVE'} value={draft.ends} onChange={(event) => set({ ends: event.target.value })} />
+            <Field label="Ends (Dhaka time)" hint={kind === 'DEEP_WATER' ? 'Empty: the usual 3 hours' : undefined} error={form.problem('ends')}>
+              <Input type="datetime-local" required={kind === 'DIRECTIVE'} {...form.text('ends')} />
             </Field>
           </div>
-          <Field label="Reason" hint="Riders see this.">
-            <Textarea required minLength={3} maxLength={ZONE_REASON_MAX} value={draft.reason} onChange={(event) => set({ reason: event.target.value })} />
+          <Field label="Reason" hint="Riders see this" error={form.problem('reason')}>
+            <Textarea required maxLength={ZONE_REASON_MAX} {...form.text('reason')} />
           </Field>
 
-          <ErrorAlert error={create.error} title="The zone was not made" />
-          <div className="flex justify-end gap-2">
+          <ErrorAlert error={form.error} title="The zone was not made" />
+          <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-5">
             <ButtonLink href="/ops/zones" variant="secondary">
               Cancel
             </ButtonLink>
-            <Button type="submit" loading={create.isPending}>
+            <Button type="submit" loading={form.busy}>
               Make the zone
             </Button>
           </div>

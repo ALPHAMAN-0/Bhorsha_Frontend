@@ -3,7 +3,6 @@ import { ApiError } from '@/lib/api/errors';
 import { forgetToken, keepAlive, rememberToken, tryRenew } from '@/lib/api/keep-alive';
 import type {
   CreateStaffInput,
-  DriverFilters,
   DriverReview,
   EmergencyContact,
   EmergencyContactInput,
@@ -15,11 +14,9 @@ import type {
   RegisteredUser,
   RegisterInput,
   ResetPasswordInput,
-  Suspension,
   SessionUser,
   UpdateUserInput,
   User,
-  UserFilters,
   VerifyDriverInput,
 } from './types';
 
@@ -71,21 +68,13 @@ export const register = (input: RegisterInput) => api.post<RegisteredUser>('/aut
 /** Sets a new password; every device of the account is logged out. */
 export const resetPassword = (input: ResetPasswordInput) => api.post<{ message: string }>('/auth/password/reset', input);
 
-export const getEmergencyContact = () => api.get<EmergencyContact | null>('/users/me/emergency-contact');
 export const saveEmergencyContact = (input: EmergencyContactInput) =>
   api.put<EmergencyContact>('/users/me/emergency-contact', input);
-export const getGender = () => api.get<GenderView>('/users/me/gender');
 export const saveGender = (gender: Gender | null) => api.put<GenderView>('/users/me/gender', { gender });
-export const listMySuspensions = () => api.get<Suspension[]>('/users/me/suspensions');
 export const removeEmergencyContact = () => api.delete<{ removed: boolean }>('/users/me/emergency-contact');
 
-export const listUsers = (filters: UserFilters) => api.page<User>('/users', filters);
-export const getUser = (id: number) => api.get<User>(`/users/${id}`);
 export const createStaff = (input: CreateStaffInput) => api.post<User>('/users', input);
 export const updateUser = (id: number, input: UpdateUserInput) => api.patch<User>(`/users/${id}`, input);
-/** Deactivates; users are never deleted. Answers 204. */
-export const deactivateUser = (id: number) => api.delete(`/users/${id}`);
 
-export const listDrivers = (filters: DriverFilters) => api.page<DriverReview>('/drivers', filters);
 export const verifyDriver = (id: number, input: VerifyDriverInput) =>
   api.patch<DriverReview>(`/drivers/${id}/verify`, input);

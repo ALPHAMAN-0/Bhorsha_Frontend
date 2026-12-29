@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpsSocketProvider } from '@/features/realtime/ops-socket';
 import { ApiError } from '@/lib/api/errors';
-import { SosAlerts } from './components/sos-alerts';
+import { SosAlerts, SosFrame, SosOnMap } from './components/sos-alerts';
 import type { Sos } from './types';
 
 const { socket, session, page } = vi.hoisted(() => ({
@@ -32,14 +33,12 @@ const sos = (id: number, minutesAgo = 1): Sos => ({
   sms_to: null,
 });
 const answer = (...items: Sos[]) => page.mockResolvedValue({ items, meta: { page: 1, limit: 20, total: items.length } });
-const open = () =>
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <OpsSocketProvider>
-        <SosAlerts />
-      </OpsSocketProvider>
-    </QueryClientProvider>,
-  );
+const inConsole = (children: ReactNode, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => (
+  <QueryClientProvider client={client}>
+    <OpsSocketProvider>{children}</OpsSocketProvider>
+  </QueryClientProvider>
+);
+const open = () => render(inConsole(<SosAlerts />));
 
 describe('SosAlerts', () => {
   beforeEach(() => {
@@ -95,6 +94,25 @@ describe('SosAlerts', () => {
     session.user = { id: 1, role: 'ADMIN' };
     open();
     await screen.findByText(/Person 11/);
+  });
+
+  it('is a bar on every page, except while a map has the alerts as cards', async () => {
+    answer(sos(14));
+    const client = new QueryClient();
+    const show = (withMap: boolean) => inConsole(<SosFrame bar={<SosAlerts />}>{withMap && <SosOnMap />}</SosFrame>, client);
+    const { rerender } = render(show(false));
+    expect((await screen.findByRole('alert')).textContent).toContain('SOS from Person 14');
+    rerender(show(true));
+    // The card has the ride as its title. It is the only one.
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^SOS1 minute agoRide 105/);
+    rerender(show(false));
+    expect((await screen.findByRole('alert')).textContent).toContain('SOS from Person 14');
+    // What was seen on the map does not come back in the bar.
+    rerender(show(true));
+    fireEvent.click(await screen.findByRole('button', { name: 'Seen' }));
+    rerender(show(false));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows nothing for old ones, and nothing to a rider', async () => {

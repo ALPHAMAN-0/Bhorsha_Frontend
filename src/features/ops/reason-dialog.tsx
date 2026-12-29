@@ -1,12 +1,13 @@
 'use client';
 
-import { type FormEvent, type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
+import { useForm } from '@/lib/forms/use-form';
 
-/** Asks for a reason before something is refused, taken away or removed. */
+/** Asks for a reason before something is refused, taken away or removed. The lengths are those of the API. */
 export function ReasonDialog({
   title,
   description,
@@ -32,12 +33,8 @@ export function ReasonDialog({
   onClose: () => void;
   onSubmit: (reason: string) => void;
 }) {
-  const form = useId();
-  const [reason, setReason] = useState('');
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    onSubmit(reason.trim());
-  };
+  const id = useId();
+  const form = useForm(() => import('@/lib/forms/fields').then((rules) => rules.reasonForm(minLength, maxLength)), { reason: '' });
   return (
     <Dialog
       open
@@ -48,17 +45,17 @@ export function ReasonDialog({
           <Button variant="secondary" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button type="submit" form={form} variant="danger" loading={pending} disabled={reason.trim().length < minLength}>
+          <Button type="submit" form={id} variant="danger" loading={pending}>
             {action}
           </Button>
         </>
       }
     >
-      <form id={form} onSubmit={submit} className="space-y-3">
+      <form id={id} className="space-y-3" {...form.sendTo((checked) => onSubmit(checked.reason))}>
         {description && <p className="text-sm text-muted">{description}</p>}
         <ErrorAlert error={error} title="Not saved" />
-        <Field label={label} hint={hint}>
-          <Textarea required maxLength={maxLength} value={reason} onChange={(event) => setReason(event.target.value)} />
+        <Field label={label} hint={hint} error={form.problem('reason')}>
+          <Textarea required maxLength={maxLength} {...form.text('reason')} />
         </Field>
       </form>
     </Dialog>

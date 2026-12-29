@@ -1,3 +1,5 @@
+import { ApiError } from '@/lib/api/errors';
+import { about } from '@/lib/forms/refused-fields';
 import { oneOf, type ParamSource, positiveInt, toSearch } from '@/lib/query-params';
 import { PAYMENT_PURPOSES, PAYMENT_STATUSES, type Payment, type PaymentFilters } from './types';
 
@@ -23,13 +25,11 @@ export function refundableTk(payment: Pick<Payment, 'status' | 'amountTk' | 'ref
   return Math.max(0, Math.round((payment.amountTk - payment.refundedTk) * 100) / 100);
 }
 
-/** Why an amount cannot be refunded, or null. */
-export function refundProblem(amount: string, refundable: number): string | null {
-  if (!/^\d+(\.\d{1,2})?$/.test(amount.trim())) return 'Enter an amount in Tk, with at most 2 decimals.';
-  const value = Number(amount);
-  if (value < 0.01) return 'Enter at least Tk 0.01.';
-  return value > refundable ? `At most Tk ${refundable} can still be refunded.` : null;
-}
+/** Somebody else refunded a part in the meantime: the API says in a 409 how much is left. */
+export const overTheRest = (refusal: unknown): unknown =>
+  refusal instanceof ApiError && refusal.status === 409 && refusal.message.startsWith('At most Tk ')
+    ? about(refusal, { amountTk: refusal.message })
+    : refusal;
 
 /** What each kind of mismatch means, in an officer's words. The API's `detail` adds the figures. */
 const MISMATCH: Record<string, string> = {

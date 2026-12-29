@@ -8,7 +8,7 @@ The C4 model shows the architecture as a set of maps at different zoom levels: f
 | 2 | [02-container.md](02-container.md) | The running parts of the app (browser, service worker and Next.js server) and how they talk | Technical people |
 | 3 | [03-component.md](03-component.md) | The main parts inside the browser app and inside the Next.js server | Developers |
 | 4 | [04-code.md](04-code.md) | Classes or entities of one component. Not drawn for this app. | Developers |
-| + | [05-deployment.md](05-deployment.md) | Where the parts run in local development | Developers, operators |
+| + | [05-deployment.md](05-deployment.md) | Where the parts run: online, and in local development | Developers, operators |
 
 ## Legend
 
@@ -53,10 +53,10 @@ flowchart LR
 | Software system | Bhorsha Frontend | This repository, the Next.js web app |
 | Container | Browser App | The React pages that run in the browser |
 | Container | Service Worker | The script that shows the offline page of the installed app |
-| Container | Next.js Server | The Next.js 16 server: page guard, login routes, ticket route and API gateway |
+| Container | Next.js Server | The Next.js 16 server: page guard, the pages with their first data, login routes, ticket route and API gateway |
 | External system | Bhorsha API | The NestJS API in the Bhorsha_Backend repository: REST under `/api/v1`, and Socket.IO |
-| External system | Driver App | The web app for drivers, in the Bhorsha_Backend repository |
-| External system | Google Maps Platform | Maps JavaScript API, Places API (New) and Routes API. Used when a key is set. |
+| External system | Driver App | The web app for drivers, in `driver-app/` of this repository |
+| External system | Google Maps Platform | Maps JavaScript API, Places API (New) and Routes API. Used by the rider pages when a key is set. |
 | External system | Public map services | OpenStreetMap, CARTO and Esri (map tiles), Photon and Nominatim (places), OSRM (roads) |
 | External system | bKash | The payment page that a payer is sent to |
 

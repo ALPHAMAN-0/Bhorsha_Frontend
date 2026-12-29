@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from 'zod/mini';
+import { accountForm } from '@/features/identity/forms';
 import type { User } from '@/features/identity/types';
 import { assignableRoles, parseUserFilters, userChanges, userFiltersToSearch } from './filters';
 
@@ -33,12 +35,13 @@ describe('assignableRoles', () => {
 
 describe('userChanges', () => {
   const form = { fullName: user.fullName, email: 'rahim@example.com', role: user.role };
+  const checked = (typed: Partial<typeof form>) => parse(accountForm, { ...form, ...typed });
   it('sends nothing when nothing changed', () => {
-    expect(userChanges(user, { ...form, fullName: ' Rahim Uddin ', email: ' RAHIM@example.com' })).toEqual({});
+    expect(userChanges(user, checked({ fullName: ' Rahim Uddin ', email: ' RAHIM@example.com' }))).toEqual({});
   });
   it('sends only what changed, and null to remove the email', () => {
-    expect(userChanges(user, { ...form, email: ' ' })).toEqual({ email: null });
-    expect(userChanges({ ...user, email: null }, { ...form, email: '' })).toEqual({});
-    expect(userChanges(user, { ...form, fullName: 'Rahim', role: 'SUPPORT' })).toEqual({ fullName: 'Rahim', role: 'SUPPORT' });
+    expect(userChanges(user, checked({ email: ' ' }))).toEqual({ email: null });
+    expect(userChanges({ ...user, email: null }, checked({ email: '' }))).toEqual({});
+    expect(userChanges(user, checked({ fullName: 'Rahim', role: 'SUPPORT' }))).toEqual({ fullName: 'Rahim', role: 'SUPPORT' });
   });
 });

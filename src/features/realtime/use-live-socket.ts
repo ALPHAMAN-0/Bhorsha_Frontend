@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { errorMessage } from '@/lib/api/errors';
 import { fetchSocketTicket } from './api';
 import { API_ORIGIN } from './config';
@@ -44,63 +44,85 @@ export function useLiveSocket(
     let attempts = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let isReconnect = false;
+    let socket: Socket | undefined;
 
-    const socket: Socket = io(`${API_ORIGIN}/${namespace}`, {
-      path: '/socket.io',
-      // The next connection may be for another ride: never share one that is closing.
-      forceNew: true,
-      auth: (done) => {
-        // The effect may already be cleaned up (Strict Mode mounts twice): then
-        // spend no ticket and never hand a ticket to a dead socket.
+    async function open() {
+      // Loaded when the page is on the screen already: no page waits for this library.
+      const { io } = await import('socket.io-client');
+      if (closed) return;
+      const opened = io(`${API_ORIGIN}/${namespace}`, {
+        path: '/socket.io',
+        // The next connection may be for another ride: never share one that is closing.
+        forceNew: true,
+        auth: (done) => {
+          // The effect may already be cleaned up (Strict Mode mounts twice): then
+          // spend no ticket and never hand a ticket to a dead socket.
+          if (closed) return;
+          fetchSocketTicket()
+            .then(({ ticket }) => {
+              if (!closed) done({ ticket });
+            })
+            .catch((reason: unknown) => {
+              if (closed) return;
+              setError(errorMessage(reason));
+              done({});
+            });
+        },
+        transports: ['websocket', 'polling'],
+      });
+      socket = opened;
+
+      opened.on('connect', () => {
+        attempts = 0;
+        setStatus('live');
+        setError(null);
+        handlers.current.onConnect?.(opened, isReconnect);
+        isReconnect = true;
+      });
+      opened.on('disconnect', (reason) => {
         if (closed) return;
-        fetchSocketTicket()
-          .then(({ ticket }) => {
-            if (!closed) done({ ticket });
-          })
-          .catch((reason: unknown) => {
-            if (closed) return;
-            setError(errorMessage(reason));
-            done({});
-          });
-      },
-      transports: ['websocket', 'polling'],
-    });
+        setStatus('reconnecting');
+        // The server closed it (for example a revoked session): reconnecting is up to us.
+        if (reason === 'io server disconnect') scheduleRetry();
+      });
+      opened.on('connect_error', (reason) => {
+        if (closed) return;
+        setStatus('reconnecting');
+        setError(reason.message);
+        // A refused handshake is not retried by socket.io itself.
+        if (!opened.active) scheduleRetry();
+      });
+      opened.onAny((event: string, payload: unknown) => handlers.current.onEvent(event, payload));
+    }
 
-    socket.on('connect', () => {
-      attempts = 0;
-      setStatus('live');
-      setError(null);
-      handlers.current.onConnect?.(socket, isReconnect);
-      isReconnect = true;
-    });
-    socket.on('disconnect', (reason) => {
+    function connect() {
       if (closed) return;
-      setStatus('reconnecting');
-      // The server closed it (for example a revoked session): reconnecting is up to us.
-      if (reason === 'io server disconnect') scheduleRetry();
-    });
-    socket.on('connect_error', (reason) => {
-      if (closed) return;
-      setStatus('reconnecting');
-      setError(reason.message);
-      // A refused handshake is not retried by socket.io itself.
-      if (!socket.active) scheduleRetry();
-    });
-    socket.onAny((event: string, payload: unknown) => handlers.current.onEvent(event, payload));
+      if (socket) {
+        socket.connect();
+        return;
+      }
+      open().catch((reason: unknown) => {
+        // The library did not load, for example without a network.
+        if (closed) return;
+        setStatus('reconnecting');
+        setError(errorMessage(reason));
+        scheduleRetry();
+      });
+    }
 
     function scheduleRetry() {
       clearTimeout(retry);
-      retry = setTimeout(() => {
-        if (!closed) socket.connect();
-      }, reconnectDelayMs(attempts++));
+      retry = setTimeout(connect, reconnectDelayMs(attempts++));
     }
+
+    connect();
 
     return () => {
       closed = true;
       clearTimeout(retry);
-      socket.removeAllListeners();
-      socket.offAny();
-      socket.disconnect();
+      socket?.removeAllListeners();
+      socket?.offAny();
+      socket?.disconnect();
       setStatus('connecting');
     };
   }, [namespace, enabled, subject]);

@@ -1,105 +1,157 @@
 'use client';
 
-import Link from 'next/link';
-import { useState } from 'react';
-import { StatusBadge } from '@/components/ui/badge';
-import { Card, CardHeader } from '@/components/ui/card';
+import { Alert } from '@/components/ui/alert';
+import { Badge, type Tone } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { Pagination, Table, TBody, TD, TH, THead } from '@/components/ui/table';
-import { useDrivers } from '@/features/identity/hooks';
-import { FilterBar, FilterSelect, ListState } from '@/features/ops/list';
+import { TextLink } from '@/components/ui/text-link';
+import type { DriverReview } from '@/features/identity/types';
+import { FilterChips, ListState, Toolbar } from '@/features/ops/list';
+import { useNow } from '@/features/ops/use-now';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
-import { formatDateTime, formatRelative } from '@/lib/format';
-import { DOCUMENT_LABEL, groupByDriver, useDocumentQueue } from '../documents';
-import { driverFiltersToSearch, parseDriverFilters, VERIFICATIONS } from '../filters';
+import { useRead, useReadPage } from '@/lib/api/use-read';
+import { formatDate, formatWait } from '@/lib/format';
+import { formatPhone } from '@/lib/phone';
+import { DOCUMENT_LABEL, groupByDriver } from '../documents';
+import { type DriverListName, driverFiltersToSearch, parseDriverFilters } from '../filters';
+import { driverPage, driversRead, paperQueueRead } from '../reads';
+import type { Verification } from '../types';
 
-const LINK = 'font-medium text-teal-800 underline underline-offset-2';
+export const VERIFICATION_BADGE: Record<Verification, { label: string; tone: Tone }> = {
+  PENDING: { label: 'Waiting', tone: 'blue' },
+  VERIFIED: { label: 'Approved', tone: 'green' },
+  REJECTED: { label: 'Rejected', tone: 'red' },
+};
 
-/** Drivers whose papers wait for a decision, longest wait first. */
-export function PaperQueue() {
-  const [page, setPage] = useState(1);
-  const queue = useDocumentQueue(page);
+/** O12 (Admin): new drivers, the longest wait first, and the papers that wait for a check. */
+export function OpsDrivers() {
+  const [{ list, page }, change] = useUrlFilters(parseDriverFilters, driverFiltersToSearch);
+  const waiting = useRead(driversRead(driverPage('PENDING', 1)));
+  const papers = useRead(paperQueueRead(1));
+  const options: Array<{ value: DriverListName; label: string }> = [
+    { value: 'PENDING', label: `Waiting ${waiting.data?.meta.total ?? ''}` },
+    { value: 'PAPERS', label: `Papers to check ${papers.data?.meta.total ?? ''}` },
+    { value: 'VERIFIED', label: 'Approved' },
+    { value: 'REJECTED', label: 'Rejected' },
+  ];
+  const onPage = (next: number) => change({ page: next });
   return (
-    <Card>
-      <CardHeader title="Papers to review" description="Longest wait first. A driver can go online only once verified." />
-      <ListState query={queue} what="the papers" isEmpty={({ items }) => items.length === 0} empty={<EmptyState title="Nothing to review" />}>
-        {({ items, meta }) => (
-          <>
-            <ul className="divide-y divide-slate-100">
-              {groupByDriver(items).map(({ driverId, documents }) => (
-                <li key={driverId} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
-                  <span className="min-w-0">
-                    <Link href={`/ops/drivers/${driverId}`} className={LINK}>
-                      Driver #{driverId}
-                    </Link>{' '}
-                    <span className="text-slate-600">{documents.map((document) => DOCUMENT_LABEL[document.type]).join(', ')}</span>
-                  </span>
-                  <span className="text-xs text-slate-500">uploaded {formatRelative(documents[0].uploaded_at)}</span>
-                </li>
-              ))}
-            </ul>
-            {meta.total > meta.limit && <Pagination {...meta} onPage={setPage} />}
-          </>
-        )}
-      </ListState>
-    </Card>
+    <>
+      <Toolbar>
+        <FilterChips label="Which drivers" value={list} options={options} onChange={(next) => change({ list: next })} />
+      </Toolbar>
+      {/* The key: another list does not show the rows of the last one while it loads. */}
+      <Card key={list}>{list === 'PAPERS' ? <PaperTable page={page} onPage={onPage} /> : <DriverTable list={list} page={page} onPage={onPage} />}</Card>
+      {(list === 'PENDING' || list === 'PAPERS') && (
+        <Alert tone="info" title="Oldest first" className="mt-6">
+          Try to answer new drivers within one day.
+        </Alert>
+      )}
+    </>
   );
 }
 
-export function DriverList() {
-  const [filters, change] = useUrlFilters(parseDriverFilters, driverFiltersToSearch);
-  const drivers = useDrivers(filters);
+function DriverTable({ list, page, onPage }: { list: Verification; page: number; onPage: (page: number) => void }) {
+  const drivers = useReadPage(driversRead(driverPage(list, page)));
+  const now = useNow(60_000);
+  const waiting = list === 'PENDING';
   return (
-    <Card>
-      <CardHeader title="All drivers" />
-      <FilterBar>
-        <FilterSelect
-          label="Verification"
-          any="Any"
-          value={filters.verification}
-          options={VERIFICATIONS}
-          onChange={(verification) => change({ verification })}
-        />
-      </FilterBar>
-      <ListState query={drivers} what="the drivers" isEmpty={({ items }) => items.length === 0} empty={<EmptyState title="No drivers match" />}>
-        {({ items, meta }) => (
-          <>
-            <Table>
-              <THead>
-                <tr>
-                  <TH>Driver</TH>
-                  <TH>Verification</TH>
-                  <TH>Phone</TH>
-                  <TH>Licence</TH>
-                  <TH>Now</TH>
-                  <TH>Signed up</TH>
+    <ListState
+      query={drivers}
+      what="the drivers"
+      isEmpty={({ items }) => items.length === 0}
+      empty={<EmptyState title={waiting ? 'Nobody is waiting' : list === 'VERIFIED' ? 'No driver is approved yet' : 'No driver was rejected'} />}
+    >
+      {({ items, meta }) => (
+        <>
+          <Table>
+            <THead>
+              <tr>
+                <TH>Driver</TH>
+                <TH>Licence number</TH>
+                <TH>{waiting ? 'Papers' : 'Decided'}</TH>
+                {waiting && <TH>Waiting</TH>}
+                <TH>Status</TH>
+                <TH>
+                  <span className="sr-only">Open</span>
+                </TH>
+              </tr>
+            </THead>
+            <TBody>
+              {items.map((driver) => (
+                <tr key={driver.userId}>
+                  <TD>
+                    <span className="block text-sm font-semibold">{driver.user.fullName}</span>
+                    <span className="block text-muted">{formatPhone(driver.user.phone)}</span>
+                  </TD>
+                  <TD>{driver.licenceNo}</TD>
+                  <TD>{waiting ? <ToCheck driver={driver} /> : formatDate(driver.reviewedAt)}</TD>
+                  {waiting && <TD>{now ? formatWait(driver.createdAt, now) : ''}</TD>}
+                  <TD>
+                    <Badge tone={VERIFICATION_BADGE[driver.verification].tone}>{VERIFICATION_BADGE[driver.verification].label}</Badge>
+                  </TD>
+                  <TD className="text-right">
+                    <TextLink href={`/ops/drivers/${driver.userId}`} aria-label={`${waiting ? 'Review' : 'View'} ${driver.user.fullName}`}>
+                      {waiting ? 'Review' : 'View'}
+                    </TextLink>
+                  </TD>
                 </tr>
-              </THead>
-              <TBody>
-                {items.map((driver) => (
-                  <tr key={driver.userId} className="hover:bg-slate-50">
-                    <TD>
-                      <Link href={`/ops/drivers/${driver.userId}`} className={LINK}>
-                        {driver.user.fullName}
-                      </Link>
-                    </TD>
-                    <TD>
-                      <StatusBadge status={driver.verification} />
-                    </TD>
-                    <TD className="whitespace-nowrap">{driver.user.phone}</TD>
-                    <TD>{driver.licenceNo}</TD>
-                    <TD>
-                      <StatusBadge status={driver.status} />
-                    </TD>
-                    <TD className="whitespace-nowrap">{formatDateTime(driver.createdAt)}</TD>
-                  </tr>
-                ))}
-              </TBody>
-            </Table>
-            <Pagination {...meta} onPage={(page) => change({ page })} />
-          </>
-        )}
-      </ListState>
-    </Card>
+              ))}
+            </TBody>
+          </Table>
+          <Pagination {...meta} what="drivers" onPage={onPage} />
+        </>
+      )}
+    </ListState>
+  );
+}
+
+/** GET /drivers has no papers, so this counts them in the first page of the queue. Past that page it says nothing. */
+function ToCheck({ driver }: { driver: DriverReview }) {
+  const queue = useRead(paperQueueRead(1)).data;
+  if (!queue) return null;
+  const count = queue.items.filter((document) => document.driver_id === driver.userId).length;
+  if (count > 0) return <>{count} to check</>;
+  return <span className="text-muted">{queue.meta.total > queue.items.length ? '—' : 'Nothing to check'}</span>;
+}
+
+function PaperTable({ page, onPage }: { page: number; onPage: (page: number) => void }) {
+  const queue = useRead(paperQueueRead(page));
+  const now = useNow(60_000);
+  return (
+    <ListState query={queue} what="the papers" isEmpty={({ items }) => items.length === 0} empty={<EmptyState title="No paper waits for a check" />}>
+      {({ items, meta }) => (
+        <>
+          <Table>
+            <THead>
+              <tr>
+                <TH>Driver</TH>
+                <TH>Papers</TH>
+                <TH>Waiting</TH>
+                <TH>
+                  <span className="sr-only">Open</span>
+                </TH>
+              </tr>
+            </THead>
+            <TBody>
+              {groupByDriver(items).map(({ driverId, documents }) => (
+                <tr key={driverId}>
+                  <TD className="text-sm font-semibold">Driver #{driverId}</TD>
+                  <TD className="whitespace-normal">{documents.map((document) => DOCUMENT_LABEL[document.type]).join(', ')}</TD>
+                  <TD>{now ? formatWait(documents[0].uploaded_at, now) : ''}</TD>
+                  <TD className="text-right">
+                    <TextLink href={`/ops/drivers/${driverId}`} aria-label={`Review driver ${driverId}`}>
+                      Review
+                    </TextLink>
+                  </TD>
+                </tr>
+              ))}
+            </TBody>
+          </Table>
+          <Pagination {...meta} what="papers" onPage={onPage} />
+        </>
+      )}
+    </ListState>
   );
 }

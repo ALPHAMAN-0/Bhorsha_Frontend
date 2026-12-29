@@ -46,7 +46,7 @@ function SosTimeline({ sos, now }: { sos: Sos; now: number }) {
       <CardHeader title="What happened" description="Alert details and notification delivery status." />
       <ol className="divide-y divide-slate-100 px-5">
         <TimelineItem time={formatDateTime(sos.sent_at)} title={`${person.full_name} sent an SOS`} description={position ? placeText(position, now) : 'No location was included with this alert.'} />
-        <TimelineItem time={formatDateTime(sos.sent_at)} title={email.text} description="Notification to the Bhorsha safety inbox." tone={email.tone} />
+        <TimelineItem time={formatDateTime(sos.sent_at)} title={email.text} description="Notification to the Bhorsha Ride safety inbox." tone={email.tone} />
         <TimelineItem time={formatDateTime(sos.sent_at)} title={sms.text} description={sms.tone === 'gray' ? 'The rider has not added an emergency contact.' : 'Notification to the rider’s emergency contact.'} tone={sms.tone} />
       </ol>
     </Card>

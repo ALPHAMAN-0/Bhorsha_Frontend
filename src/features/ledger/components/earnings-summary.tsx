@@ -27,7 +27,7 @@ export function DriverEarningsView() {
       <Card>
         <CardBody className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-slate-700">{netTk < 0 ? 'You owe Bhorsha' : netTk > 0 ? 'Bhorsha owes you' : 'Nothing owed either way'}</p>
+            <p className="text-sm font-medium text-slate-700">{netTk < 0 ? 'You owe Bhorsha Ride' : netTk > 0 ? 'Bhorsha Ride owes you' : 'Nothing owed either way'}</p>
             <p className="mt-1 text-3xl font-semibold text-slate-900 tabular-nums">{formatTk(Math.abs(netTk))}</p>
             <p className="mt-1 text-xs text-slate-500">
               {formatTk(earningsTk)} earned, less {formatTk(duesTk)} in dues. You can work while you owe up to {formatTk(duesLimitTk)}.

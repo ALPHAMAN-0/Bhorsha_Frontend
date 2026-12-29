@@ -1,23 +1,20 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { getRideDispatch, listAttempts } from './api';
-import { ATTEMPT_PAGE_SIZE, type DispatchFilters } from './filters';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api/client';
+import { useRead } from '@/lib/api/use-read';
+import type { DispatchFilters } from './filters';
+import { attemptPage, attemptsRead, rideDispatchRead } from './reads';
+
+/** An inspector is read while things happen: a short staleness keeps it current. */
+const staleTime = 5_000;
 
 export function useAttempts(filters: DispatchFilters) {
   return useInfiniteQuery({
-    queryKey: ['dispatch', 'attempts', filters],
-    queryFn: ({ pageParam }) => listAttempts(filters, pageParam, ATTEMPT_PAGE_SIZE),
+    queryKey: attemptsRead(filters).queryKey,
+    queryFn: ({ pageParam }) => attemptPage(api, filters, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
-    // An inspector is read while things happen: a short staleness keeps it current.
-    staleTime: 5_000,
+    staleTime,
   });
 }
 
-export function useRideDispatch(rideId: number | undefined) {
-  return useQuery({
-    queryKey: ['dispatch', 'ride', rideId],
-    queryFn: () => getRideDispatch(rideId as number),
-    enabled: rideId !== undefined,
-    staleTime: 5_000,
-  });
-}
+export const useRideDispatch = (rideId: number) => useRead(rideDispatchRead(rideId), { staleTime });

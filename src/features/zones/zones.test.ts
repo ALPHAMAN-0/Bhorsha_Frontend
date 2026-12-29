@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import * as z from 'zod/mini';
+import { changeZoneForm, zoneForm } from './forms';
 import type { ZoneRule } from './types';
 import {
   addPoint,
   areaText,
   draftArea,
   EMPTY_DRAFT,
+  floodFiltersToSearch,
+  floodsQuery,
+  floodState,
+  parseFloodFilters,
   parseZoneFilters,
   readPoints,
   type ZoneDraft,
@@ -43,25 +49,44 @@ const rule: ZoneRule = {
   removed_by: null,
 };
 
-describe('the filters of the page', () => {
+describe('the filters of the pages', () => {
   const parse = (search: string) => parseZoneFilters(new URLSearchParams(search));
+  const parseFloods = (search: string) => parseFloodFilters(new URLSearchParams(search));
 
   it('come back from the address as they were put in', () => {
     for (const filters of [
-      { view: 'zones', page: 1, live: undefined, kind: undefined },
-      { view: 'zones', page: 3, live: 'no', kind: 'DEEP_WATER' },
-      { view: 'floods', page: 1, live: 'yes', kind: undefined },
+      { page: 1, live: undefined, kind: undefined },
+      { page: 3, live: 'no', kind: 'DEEP_WATER' },
     ] as const) {
       expect(parse(zoneFiltersToSearch(filters))).toEqual(filters);
     }
+    for (const filters of [
+      { page: 1, list: 'live' },
+      { page: 2, list: 'all' },
+    ] as const) {
+      expect(parseFloods(floodFiltersToSearch(filters))).toEqual(filters);
+    }
   });
-
-  it('flood reports have no kind', () => expect(parse('view=floods&kind=DIRECTIVE').kind).toBeUndefined());
 
   it('ask for live ones, for the others, or for all', () => {
     expect(zonesQuery(parse('live=yes')).active).toBe(true);
     expect(zonesQuery(parse('live=no')).active).toBe(false);
     expect(zonesQuery(parse('')).active).toBeUndefined();
+    expect(floodsQuery(parseFloods('')).active).toBe(true);
+    expect(floodsQuery(parseFloods('list=over')).active).toBe(false);
+    expect(floodsQuery(parseFloods('list=all')).active).toBeUndefined();
+  });
+});
+
+describe('a flood report', () => {
+  const report = { removed_at: null, active: true, confirmed: false, confirms: 1, denials: 0 };
+  it('is new, confirmed by the API, or looks false when more people disagree', () => {
+    expect(floodState(report)).toBe('NEW');
+    expect(floodState({ ...report, confirmed: true })).toBe('CONFIRMED');
+    expect(floodState({ ...report, denials: 2 })).toBe('NEW');
+    expect(floodState({ ...report, denials: 3 })).toBe('LOOKS_FALSE');
+    expect(floodState({ ...report, active: false })).toBe('ENDED');
+    expect(floodState({ ...report, active: false, removed_at: '2026-12-24T04:00:00Z' })).toBe('REMOVED');
   });
 });
 
@@ -113,7 +138,9 @@ describe('a new zone', () => {
   });
 
   it('says what is missing', () => {
-    expect(Object.keys(zoneErrors(draft({ vehicles: [], points: '', ends: '' }), now))).toEqual(['vehicles', 'points', 'ends']);
+    expect(Object.keys(zoneErrors(draft({ points: '', radius: '0', ends: '' }), now))).toEqual(['points', 'radius', 'ends']);
+    expect(zoneErrors(draft({ radius: '50001' }), now).radius).toBe('Type whole metres, 1 to 50,000');
+    expect(zoneErrors(draft({ shape: 'polygon', points: '1, 1\n1, 2\n2, 2', radius: '' }), now)).toEqual({});
     expect(zoneErrors(draft({ shape: 'polygon', points: '1, 1\n1, 2' }), now).points).toMatch(/3 to 50/);
     expect(zoneErrors(draft({ points: '1, 1\n1, 2' }), now).points).toMatch(/one place/);
   });
@@ -126,6 +153,28 @@ describe('a new zone', () => {
   it('deep water may leave the end to the API', () => {
     expect(zoneErrors(draft({ kind: 'DEEP_WATER', ends: '' }), now)).toEqual({});
     expect(zoneInput(draft({ kind: 'DEEP_WATER', ends: '' }))).not.toHaveProperty('ends_at');
+  });
+});
+
+describe('the forms', () => {
+  const problems = (result: { error?: { issues: Array<{ path: PropertyKey[]; message: string }> } }) =>
+    Object.fromEntries((result.error?.issues ?? []).map(({ path, message }) => [path[0], message]));
+
+  it('show everything that is wrong at once', () => {
+    expect(Object.keys(problems(z.safeParse(zoneForm, draft({ vehicles: [], points: 'here', ends: '', reason: 'no' })))).sort()).toEqual([
+      'ends',
+      'points',
+      'reason',
+      'vehicles',
+    ]);
+  });
+
+  it('let a zone that has ended get a better reason, but no end in the past', () => {
+    const over = { ...rule, starts_at: '2020-01-01T03:00:00.000Z', ends_at: '2020-01-02T03:00:00.000Z' };
+    const form = changeZoneForm(over);
+    expect(z.safeParse(form, { ...zoneEdit(over), reason: 'Eid day' }).success).toBe(true);
+    expect(problems(z.safeParse(form, { ...zoneEdit(over), ends: '2020-01-03T09:00' }))).toEqual({ ends: 'The end must be in the future' });
+    expect(problems(z.safeParse(form, { ...zoneEdit(over), ends: '' }))).toEqual({ ends: 'Choose an end' });
   });
 });
 

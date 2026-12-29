@@ -1,4 +1,6 @@
 import 'client-only';
+import { loginPageFor } from '../auth/roles';
+import { toSearch } from '../query-params';
 import { ApiError, type ErrorEnvelope } from './errors';
 import { idempotencyKeyFor, settleIdempotencyKey } from './idempotency';
 import { sessionFetch } from './keep-alive';
@@ -37,20 +39,16 @@ interface SuccessEnvelope {
   meta: Record<string, unknown>;
 }
 
-function withQuery(path: string, query?: Query): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
-  }
-  const search = params.toString();
-  return `/api/v1${path}${search ? `?${search}` : ''}`;
+/** Leaves with a full page load. A move inside the app keeps the last pages in the tab, with the data of whoever was logged in. */
+export function leaveFor(url: string): void {
+  window.location.assign(url);
 }
 
 /** The login is over (keep-alive could not renew it): back to the login page, then back here. */
 export function sendToLogin(): void {
-  if (window.location.pathname === '/login') return;
-  const next = window.location.pathname + window.location.search;
-  window.location.assign(`/login?reason=expired&next=${encodeURIComponent(next)}`);
+  const { pathname, search } = window.location;
+  if (pathname.startsWith('/login')) return;
+  leaveFor(`${loginPageFor(pathname)}?reason=expired&next=${encodeURIComponent(pathname + search)}`);
 }
 
 /**
@@ -67,7 +65,7 @@ async function request(
   path: string,
   options: { query?: Query; body?: unknown } = {},
 ): Promise<SuccessEnvelope | null> {
-  const url = withQuery(path, options.query);
+  const url = `/api/v1${path}${toSearch(options.query ?? {})}`;
   // A form with a file is sent as it is: the browser writes its Content-Type.
   const form = options.body instanceof FormData ? options.body : null;
   const body = form ?? (options.body === undefined ? undefined : JSON.stringify(options.body));

@@ -21,7 +21,7 @@ This documentation is treated like code. It lives in this repository next to the
 | [03-c4-model](../03-c4-model/README.md) | C4 model | System context, container, component, code and deployment diagrams |
 | [04-adr](../04-adr/README.md) | ADR (MADR) | One file per architectural decision, with the index and the template |
 | [05-rtm](../05-rtm/README.md) | RTM | Requirements traceability matrix |
-| `parts/` | None | One page for the work of one branch: what exists, how it works, what is left. So far [the `siam` part](../parts/siam-branch.md). |
+| `parts/` | None | [The `siam` part](../parts/siam-branch.md): the work of one branch, with what exists and how it works. [Rendering and speed](../parts/rendering-and-speed.md): how each page is made, and the measurements. [API table](../parts/api-table.md): every address of the API with its page, action and role. |
 
 ## When code changes, update the docs
 
@@ -29,7 +29,9 @@ This documentation is treated like code. It lives in this repository next to the
 |--------------------|--------|
 | New feature or user-visible behaviour | RTM: new row. arc42 §6 if it adds an important flow. |
 | Feature removed | RTM: status `Removed` (keep the row). Remove it from arc42 and C4. |
-| Change to a page or a shared component of the `siam` part | [The `siam` part](../parts/siam-branch.md): the table at the top, the section of the page, and its row in "What the v2 design changes". |
+| Change to a page or a shared component of the `siam` part | [The `siam` part](../parts/siam-branch.md): the table at the top, the section of the page, and its row in "What differs from the design". |
+| New page, or another way to make one (static, on the server, in the browser) | [Rendering and speed](../parts/rendering-and-speed.md): the row of the page, with the reason. arc42 §5: the table of pages. |
+| A page calls another address of the API, or stops calling one | [API table](../parts/api-table.md): the row of the address. |
 | New or changed test | RTM: Verification column. |
 | New framework, library, database or service | New ADR. arc42 §4. C4 Level 2. |
 | New external system or API | C4 Level 1. arc42 §3. |
@@ -90,7 +92,7 @@ This documentation is treated like code. It lives in this repository next to the
 
 ## Automated checks
 
-CI (`.github/workflows/ci.yml`) checks the code, not the docs, and no docs check script is committed. On 2026-12-28 a script outside the repository checked the links, the paths in the tables and the diagrams. Optional tools that fit this setup:
+CI (`.github/workflows/ci.yml`) checks the code, not the docs, and no docs check script is committed. On 2026-12-29 a script outside the repository checked the links, the anchors and the paths. Optional tools that fit this setup:
 
 | Check | Tool | Command |
 |-------|------|---------|

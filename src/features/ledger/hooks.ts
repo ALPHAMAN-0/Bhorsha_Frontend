@@ -5,25 +5,20 @@ import type { CursorPage } from '@/lib/api/client';
 import {
   confirmPayment,
   getDriverEarnings,
-  getPayment,
   getRiderBalance,
   listMyPayments,
-  listPayments,
-  listReconciliations,
   refundPayment,
   resolveRefund,
   runReconciliation,
   settleDues,
   startRidePayment,
 } from './api';
-import type { CheckoutHint, Payment, PaymentFilters, RefundInput, ResolveRefundInput } from './types';
+import type { CheckoutHint, Payment, RefundInput, ResolveRefundInput } from './types';
 
 export const ledgerKeys = {
   all: ['ledger'] as const,
   mine: (page: number, limit: number) => ['ledger', 'payments', 'my', page, limit] as const,
   returned: (providerRef: string) => ['ledger', 'payments', 'returned', providerRef] as const,
-  list: (filters: PaymentFilters) => ['ledger', 'payments', 'list', filters] as const,
-  payment: (id: number) => ['ledger', 'payments', 'one', id] as const,
   reconciliations: ['ledger', 'reconciliations'] as const,
   balance: ['ledger', 'balance'] as const,
   earnings: ['ledger', 'earnings'] as const,
@@ -93,18 +88,6 @@ export function useReturnedPayment(providerRef: string | null, hint: CheckoutHin
   });
 }
 
-export function usePayments(filters: PaymentFilters) {
-  return useQuery({
-    queryKey: ledgerKeys.list(filters),
-    queryFn: () => listPayments(filters),
-    placeholderData: keepPreviousData,
-  });
-}
-
-export function usePayment(id: number) {
-  return useQuery({ queryKey: ledgerKeys.payment(id), queryFn: () => getPayment(id) });
-}
-
 export function useRefundPayment(paymentId: number) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -119,10 +102,6 @@ export function useResolveRefund() {
     mutationFn: ({ refundId, ...input }: ResolveRefundInput & { refundId: number }) => resolveRefund(refundId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ledgerKeys.all }),
   });
-}
-
-export function useReconciliations() {
-  return useQuery({ queryKey: ledgerKeys.reconciliations, queryFn: listReconciliations });
 }
 
 export function useRunReconciliation() {

@@ -215,6 +215,7 @@ export function liveReducer(state: LiveState, action: LiveAction): LiveState {
 
 /** Nobody drives the ride yet, or nobody any more. */
 const WITHOUT_DRIVER = ['REQUESTED', 'OFFERING'];
+export const waitsForDriver = ({ status }: Pick<LiveRide, 'status'>): boolean => WITHOUT_DRIVER.includes(status);
 
 /**
  * Whether to read the snapshot again after this event. Events carry no driver or vehicle, so these are
@@ -225,13 +226,13 @@ export function needsSnapshot(state: LiveState, event: RideUpdatedEvent): boolea
   const held = state.rides[event.rideId];
   if (!held) return true;
   if (event.version <= held.version) return false;
-  const hasDriver = !WITHOUT_DRIVER.includes(event.status);
+  const hasDriver = !waitsForDriver(event);
   return held.vehicleType === null || held.status === 'AWAITING_HANDOVER' || hasDriver !== (held.driverId !== null);
 }
 
 /** Who drives the ride. "—" while that is not known: only the snapshot says it. */
 export function driverText(ride: Pick<LiveRide, 'status' | 'driverId' | 'vehicleType'>): string {
-  if (WITHOUT_DRIVER.includes(ride.status)) return ride.vehicleType === null ? '—' : 'Not assigned';
+  if (waitsForDriver(ride)) return ride.vehicleType === null ? '—' : 'Not assigned';
   return ride.driverId === null ? '—' : `#${ride.driverId}`;
 }
 
