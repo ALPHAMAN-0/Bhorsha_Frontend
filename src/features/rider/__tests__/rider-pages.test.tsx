@@ -9,11 +9,15 @@ const {
   useRideMock,
   useSessionMock,
   saveEmergencyContactMock,
+  saveSafetySettingsMock,
+  getMyPaymentsMock,
 } = vi.hoisted(() => ({
   listMyRidesMock: vi.fn(),
   useRideMock: vi.fn(),
   useSessionMock: vi.fn(),
   saveEmergencyContactMock: vi.fn(),
+  saveSafetySettingsMock: vi.fn(),
+  getMyPaymentsMock: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -31,6 +35,7 @@ vi.mock('next/dynamic', () => ({
 
 vi.mock('@/features/identity/hooks', () => ({
   useSession: useSessionMock,
+  useLogout: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/features/trips/api', () => ({
@@ -51,11 +56,15 @@ vi.mock('@/features/safety/api', () => ({
 vi.mock('../api', () => ({
   reportFloodedRoad: vi.fn(),
   saveEmergencyContact: saveEmergencyContactMock,
+  saveSafetySettings: saveSafetySettingsMock,
+  getMyPayments: getMyPaymentsMock,
 }));
 
 import { OpsRideDetail } from '../components/ops-ride-detail';
 import { RiderDashboard } from '../components/rider-dashboard';
 import { EmergencyContactForm, RiderSafety } from '../components/rider-safety';
+import { RiderPayments } from '../components/rider-payments';
+import { NavLinks } from '@/components/layout/area-nav';
 
 function renderWithQuery(ui: ReactElement) {
   const client = new QueryClient({
@@ -231,7 +240,8 @@ describe('Safety page and emergency contact form', () => {
     vi.clearAllMocks();
   });
 
-  it('shows the protection summary and lets each safety switch change', () => {
+  it('shows the protection summary and lets each safety switch change', async () => {
+    saveSafetySettingsMock.mockResolvedValue({ ok: true });
     renderWithQuery(<RiderSafety />);
 
     expect(screen.getByRole('heading', { name: 'Safety' })).toBeInTheDocument();
@@ -251,6 +261,7 @@ describe('Safety page and emergency contact form', () => {
     const pinSwitch = screen.getByRole('switch', { name: 'Ask for trip PIN' });
     fireEvent.click(pinSwitch);
     expect(pinSwitch).toHaveAttribute('aria-checked', 'false');
+    await waitFor(() => expect(saveSafetySettingsMock).toHaveBeenCalled());
   });
 
   it('opens and closes the emergency contact form from the Safety row', () => {
@@ -304,5 +315,35 @@ describe('Safety page and emergency contact form', () => {
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith('Salma Hossain'));
     expect(await screen.findByText('Emergency contact saved')).toBeInTheDocument();
+  });
+});
+
+describe('Rider payments page', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+  it('lists payments from the API', async () => {
+    getMyPaymentsMock.mockResolvedValue({
+      items: [{ id: 1, ride_id: 37, amount_bdt: 260, method: 'CASH', status: 'PAID', created_at: '2026-12-10T10:31:00.000Z' }],
+      meta: { page: 1, limit: 10, total: 1 },
+    });
+    renderWithQuery(<RiderPayments />);
+    expect(await screen.findByRole('heading', { name: 'Payments' })).toBeInTheDocument();
+    expect(await screen.findByText('Ride 37')).toBeInTheDocument();
+    expect(screen.getByText(/Tk 260/)).toBeInTheDocument();
+  });
+});
+
+describe('Rider nav', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+  it('keeps Account as an inert nav name with no Account page link', () => {
+    useSessionMock.mockReturnValue({
+      data: { fullName: 'Nadia Rahman', role: 'RIDER' },
+      isPending: false,
+    });
+    renderWithQuery(<NavLinks area="rider" layout="row" pathname="/rider" />);
+    expect(screen.getByText('Account')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Account/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Home/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Trips/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Safety/ })).toBeInTheDocument();
   });
 });
