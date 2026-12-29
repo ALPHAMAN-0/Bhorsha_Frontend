@@ -77,7 +77,7 @@ function OpenAlerts({ officerId, onMap }: { officerId: number; onMap: boolean })
       ))}
       {list.error && (
         <Alert tone="warning" title="New SOS alerts may be missing here" className="rounded-none">
-          {errorMessage(list.error)}. This page keeps trying.
+          This page keeps trying. {errorMessage(list.error)}
         </Alert>
       )}
     </section>

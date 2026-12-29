@@ -11,7 +11,7 @@ export function failure(status: number, code: string, message: string): Response
 }
 
 export function unreachable(): Response {
-  return failure(502, 'BACKEND_UNREACHABLE', 'The Bhorsha Ride API is not reachable. Is the backend running?');
+  return failure(502, 'BACKEND_UNREACHABLE', 'The server does not answer. It may be starting: give it a minute.');
 }
 
 /**
@@ -40,7 +40,7 @@ export async function callBackend(
   init: { method: string; token?: string | null; headers?: Record<string, string>; body?: BodyInit; signal?: AbortSignal },
 ): Promise<Response | null> {
   try {
-    return await fetch(`${backendUrl()}/api/v1${path}`, {
+    const response = await fetch(`${backendUrl()}/api/v1${path}`, {
       method: init.method,
       headers: {
         accept: 'application/json',
@@ -53,6 +53,9 @@ export async function callBackend(
       cache: 'no-store',
       redirect: 'error',
     });
+    // While the API starts or is down, its host answers with a web page. The API itself always sends JSON.
+    const fromHost = response.status >= 500 && !response.headers.get('content-type')?.includes('json');
+    return fromHost ? null : response;
   } catch {
     return null;
   }
