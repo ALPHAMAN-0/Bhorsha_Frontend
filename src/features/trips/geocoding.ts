@@ -136,17 +136,21 @@ export async function searchPlaces(
     // Fall through to Nominatim / local matches if Photon fails or aborts.
   }
 
-  if (photonResults.length >= 3 || signal?.aborted) {
+  if (signal?.aborted) {
     return mergeUniquePlaces([local, photonResults], 8);
   }
 
   const nominatimResults: Place[] = [];
   try {
+    const dhakaQuery = /dhaka|bangladesh/i.test(trimmed) ? trimmed : `${trimmed}, Dhaka`;
     const params = new URLSearchParams({
-      q: trimmed,
+      q: dhakaQuery,
       format: 'jsonv2',
       limit: '6',
       'accept-language': 'en',
+      viewbox: '90.30,23.95,90.55,23.65',
+      bounded: '0',
+      addressdetails: '1',
     });
     const res = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
       signal,
@@ -169,7 +173,7 @@ export async function searchPlaces(
     // Offline fallback cleanly handled below.
   }
 
-  return mergeUniquePlaces([local, photonResults, nominatimResults], 8);
+  return mergeUniquePlaces([local, nominatimResults, photonResults], 8);
 }
 
 /** Converts any global map coordinates into a concise street/city/country label. */
