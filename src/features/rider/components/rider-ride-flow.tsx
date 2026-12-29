@@ -45,10 +45,37 @@ const DhakaMap = dynamic(
  * plate, rating, trust). Real ride data is used wherever the API provides it;
  * these only fill the gaps so the screens read exactly like the design.
  */
-const DRIVER_NAME = 'Karim Hossain';
-const DRIVER_FIRST_NAME = 'Karim';
-const PLATE = 'Ga 21-4478';
+const DESIGN_DRIVER_NAME = 'Karim Hossain';
+const DESIGN_PLATE = 'Ga 21-4478';
 const PIN_FALLBACK = '4729';
+
+interface DriverExtras {
+  driver_name?: string | null;
+  driver_phone?: string | null;
+  driver_rating?: number | null;
+  driver_trips?: number | null;
+  driver_trust?: number | null;
+  vehicle_plate?: string | null;
+  plate?: string | null;
+  vehicle_name?: string | null;
+}
+
+function driverInfo(ride: RideView) {
+  const extra = ride as RideView & DriverExtras;
+  const name = extra.driver_name?.trim() || DESIGN_DRIVER_NAME;
+  return {
+    name,
+    firstName: name.split(/\s+/)[0] || name,
+    initials: name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
+    phone: extra.driver_phone?.trim() || null,
+    plate: extra.vehicle_plate?.trim() || extra.plate?.trim() || DESIGN_PLATE,
+    vehicle: extra.vehicle_name?.trim() || vehicleLabel(ride),
+    ratingLine:
+      extra.driver_rating != null
+        ? `${extra.driver_rating}${extra.driver_trips != null ? ` · ${extra.driver_trips.toLocaleString()} trips` : ''}${extra.driver_trust != null ? ` · Trust ${extra.driver_trust}` : ''}`
+        : '4.92 · 1,240 trips · Trust 96',
+  };
+}
 
 function vehicleLabel(ride: RideView): string {
   if (ride.vehicle_type === 'BIKE') return 'Motorbike';
@@ -146,17 +173,18 @@ function useShareTrip(rideId: number) {
   return { share };
 }
 
-function DriverRow({ subtitle, showStar = true }: { subtitle: string; showStar?: boolean }) {
+function DriverRow({ ride, subtitle, showStar = true }: { ride: RideView; subtitle: string; showStar?: boolean }) {
+  const driver = driverInfo(ride);
   return (
     <div className="flex items-center gap-3">
       <span
         aria-hidden
         className="grid size-14 shrink-0 place-items-center rounded-full bg-[#dcf2e3] text-lg font-bold text-[#0B7266]"
       >
-        KH
+        {driver.initials}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-lg font-bold text-[#10231b]">{DRIVER_NAME}</p>
+        <p className="truncate text-lg font-bold text-[#10231b]">{driver.name}</p>
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600">
           {showStar && <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />}
           <span>{subtitle}</span>
@@ -229,10 +257,12 @@ function FindingDriver({
 /** R07 — Driver coming. */
 function DriverComing({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
   const { share } = useShareTrip(ride.id);
+  const [contact, setContact] = useState<'message' | 'call' | null>(null);
+  const driver = driverInfo(ride);
   const pin = seat?.pickup_pin ?? PIN_FALLBACK;
 
   const pillClass =
-    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#0B7266] transition hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]';
+    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#0B7266] transition hover:bg-[#0B7266]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]';
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-5">
@@ -253,25 +283,39 @@ function DriverComing({ ride, seat }: { ride: RideView; seat?: PassengerView }) 
       </section>
 
       <div className="flex items-center justify-between gap-3">
-        <DriverRow subtitle="4.92 · 1,240 trips · Trust 96" />
+        <DriverRow ride={ride} subtitle={driverInfo(ride).ratingLine} />
         <p className="shrink-0 rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-center">
           <span className="block text-[0.65rem] font-bold tracking-widest text-slate-500">DHAKA METRO</span>
-          <span className="block text-base font-bold whitespace-nowrap text-[#10231b]">{PLATE}</span>
+          <span className="block text-base font-bold whitespace-nowrap text-[#10231b]">{driverInfo(ride).plate}</span>
         </p>
       </div>
 
       <div className="flex flex-col gap-2.5">
         <div className="flex gap-2.5">
-          <button type="button" aria-disabled="true" className={pillClass}>
+          <button type="button" aria-expanded={contact === 'message'} onClick={() => setContact(contact === 'message' ? null : 'message')} className={pillClass}>
             <MessageCircle className="size-5" aria-hidden /> Message
           </button>
-          <button type="button" aria-disabled="true" className={pillClass}>
+          <button type="button" aria-expanded={contact === 'call'} onClick={() => setContact(contact === 'call' ? null : 'call')} className={pillClass}>
             <Phone className="size-5" aria-hidden /> Call
           </button>
           <Link href={`/rider/sos?rideId=${ride.id}`} className={pillClass}>
             <Siren className="size-5" aria-hidden /> SOS
           </Link>
         </div>
+        {contact && (
+          <div role="status" className="rounded-[1.25rem] bg-[#eef8f1] p-4 text-sm text-slate-700">
+            {driver.phone ? (
+              <a
+                href={contact === 'call' ? `tel:${driver.phone}` : `sms:${driver.phone}`}
+                className="font-bold text-[#0B7266] underline-offset-2 hover:underline"
+              >
+                {contact === 'call' ? `Call ${driver.firstName}` : `Message ${driver.firstName}`} · {driver.phone}
+              </a>
+            ) : (
+              <span>{driver.firstName}&rsquo;s contact number is not available yet. Use SOS if you need help now.</span>
+            )}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => void share()}
@@ -312,7 +356,7 @@ function OnTrip({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
   const arrivingAt = new Date(now + remainingMin * 60_000);
 
   const pillClass =
-    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#0B7266] transition hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]';
+    'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#dcf2e3] text-sm font-bold text-[#0B7266] transition hover:bg-[#0B7266]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B7266]';
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-5">
@@ -334,7 +378,7 @@ function OnTrip({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
 
       <ProgressBar percent={40} label="Trip progress" />
 
-      <DriverRow subtitle={`${vehicleLabel(ride)} · ${PLATE}`} showStar={false} />
+      <DriverRow ride={ride} subtitle={`${driverInfo(ride).vehicle} · ${driverInfo(ride).plate}`} showStar={false} />
 
       <div className="flex gap-2.5">
         <button type="button" onClick={() => void share()} className={pillClass}>
@@ -413,7 +457,7 @@ function Arrived({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
       </section>
 
       <div>
-        <h2 className="text-lg font-bold text-[#10231b]">How was {DRIVER_FIRST_NAME}?</h2>
+        <h2 className="text-lg font-bold text-[#10231b]">How was {driverInfo(ride).firstName}?</h2>
         <div className="mt-2 flex gap-1" role="radiogroup" aria-label="Star rating">
           {[1, 2, 3, 4, 5].map((value) => (
             <button
@@ -456,7 +500,7 @@ function Arrived({ ride, seat }: { ride: RideView; seat?: PassengerView }) {
                   'rounded-full px-4 py-2 text-sm font-bold transition disabled:opacity-50',
                   active
                     ? 'bg-[#0B7266] text-white'
-                    : 'bg-[#dcf2e3] text-[#0B7266] hover:bg-emerald-200',
+                    : 'bg-[#dcf2e3] text-[#0B7266] hover:bg-[#0B7266]/15',
                 )}
               >
                 {chip}
