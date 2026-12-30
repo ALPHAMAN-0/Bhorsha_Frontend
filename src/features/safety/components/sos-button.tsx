@@ -28,7 +28,8 @@ export function SosButton({ rideId, size = 'sm' }: { rideId?: number; size?: 'sm
   return (
     <>
       <Button variant="danger" size={size} onClick={ask}>
-        <Siren className="size-4" aria-hidden />
+        {/* On the narrowest phones the word alone, so that the way out stays on the screen. */}
+        <Siren className="size-4 max-[359px]:hidden" aria-hidden />
         SOS
       </Button>
       <Dialog

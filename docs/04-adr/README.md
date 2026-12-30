@@ -20,8 +20,11 @@ This folder records the significant technical decisions of Bhorsha_Frontend in t
 | [0014](0014-read-on-the-server-and-stream-into-a-static-frame.md) | Read the data of a page on the server and stream it into a static frame | accepted | 2026-12-29 |
 | [0015](0015-check-forms-with-zod-mini.md) | Check forms with Zod Mini, and load the rules when a form is used | accepted | 2026-12-29 |
 | [0016](0016-the-browser-waits-for-a-sleeping-api.md) | Let the browser wait for a sleeping API, and send again only what may wait | accepted | 2026-12-29 |
+| [0017](0017-ship-the-web-app-as-a-container-image-too.md) | Ship the web app also as a container image, built and started by the workflow | accepted | 2026-12-30 |
+| [0018](0018-a-page-for-each-step-of-a-ride.md) | Give each step of a ride its own page, and keep the planned trip in the tab | accepted | 2026-12-30 |
+| [0019](0019-put-away-what-was-sent-when-a-page-is-left.md) | Put away what was sent when a page is left | accepted | 2026-12-30 |
 
-The dates are the first git evidence of each decision. ADRs 0002 to 0007 were backfilled from the code on 2026-12-05 and converted to MADR on 2026-12-06. The original reasoning was not recorded, so points marked (inferred) in them are reconstructed. ADRs 0008 to 0013 were written on 2026-12-24 from the code. ADRs 0014 to 0016 were written on 2026-12-29, together with the code.
+The dates are the first git evidence of each decision. ADRs 0002 to 0007 were backfilled from the code on 2026-12-05 and converted to MADR on 2026-12-06. The original reasoning was not recorded, so points marked (inferred) in them are reconstructed. ADRs 0008 to 0013 were written on 2026-12-24 from the code. ADRs 0014 to 0016 were written on 2026-12-29, together with the code. ADRs 0017 to 0019 were written on 2026-12-30, when the work of the team was merged.
 
 Older records describe the app at their date. ADR-0002, ADR-0004, ADR-0005 and ADR-0008 still hold, but some details have changed since. ADR-0002 talks about placeholder payment pages, for example, and ADR-0004 about a planned fare quote. Both are built now. ADR-0008 says that the ops live map uses only Google. Since 2026-12-29 it uses Leaflet, like the zone maps, so an officer sees the city without a key.
 

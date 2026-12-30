@@ -79,7 +79,8 @@ function PlanTrip({ rides, viewerId }: { rides: RideView[]; viewerId: number | u
   const setDropoff = (place: Place | null) => setTripPlan(selectionOf(pickup, place));
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(22.5rem,0.85fr)_minmax(0,1.45fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+    // grid-cols-1: without it the column grows with a long address, and the page gets wider than a phone.
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(22.5rem,0.85fr)_minmax(0,1.45fr)] lg:grid-rows-[auto_1fr] lg:items-start">
       <PlaceFields>
         <div className="space-y-4">
           <FloodNews near={pickup} />

@@ -47,9 +47,9 @@ flowchart TB
 | Bhorsha Frontend | Software system | Next.js 16 and React 19 | This repository. Serves the pages, keeps the login in cookies and forwards API calls. |
 | Bhorsha API | External system | NestJS, REST under `/api/v1`, Socket.IO | Owns the business rules, the data and the role checks. Its docs are in [Bhorsha_Backend](https://github.com/ALPHAMAN-0/Bhorsha_Backend/blob/main/docs/README.md). |
 | Google Maps Platform | External system | Maps JavaScript API, Places API (New), Routes API | Map, place search and driving routes, with a public browser key. Used only when a key is set. |
-| Public map services | External system | OpenStreetMap, CARTO, Esri, Photon, Nominatim, OSRM | Map tiles, place search, place names and roads. Free servers that other people run. |
+| Public map services | External system | OpenStreetMap, Esri, Photon, Nominatim, OSRM | Map tiles, place search, place names and roads. Free servers that other people run. |
 | bKash | External system | Web page | Takes the payment. The Bhorsha API talks to bKash about the money. |
-| Driver App | External system | Next.js web app, static files | Rides, offers and vehicles of a driver. It is in `driver-app/` of this repository, calls the Bhorsha API by itself and is deployed alone. Bhorsha_Backend has an older copy ([R-37](../02-arc42/11-risks-and-technical-debt.md)). |
+| Driver App | External system | Next.js web app, static files | Rides, offers and vehicles of a driver. It is in `driver-app/` of this repository, calls the Bhorsha API by itself and is deployed alone. The same files can be packed as an Android app with Capacitor (`driver-app/android/`). Bhorsha_Backend has an older copy ([R-37](../02-arc42/11-risks-and-technical-debt.md)). |
 
 ## Relationships
 

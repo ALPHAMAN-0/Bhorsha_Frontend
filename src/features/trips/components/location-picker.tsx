@@ -373,7 +373,7 @@ export function LocationPicker({
               onClick={() => void detectCurrentLocation(false)}
             >
               <LocateFixed className="size-3.5 text-teal-700" aria-hidden />
-              Set pickup from current location
+              Pickup at my location
             </Button>
           </div>
 

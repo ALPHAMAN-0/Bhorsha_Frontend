@@ -46,7 +46,7 @@ The five kinds of people are one box here, because they all use the same browser
 | Next.js Server | Container | Next.js 16 App Router, Node.js 20.9 or newer | Guards the pages by role, sends a static frame and streams the first data into it, logs in and out, renews the login, gets socket tickets, and forwards the API calls. Port 3001 with `pnpm dev` and `pnpm start`. |
 | Bhorsha API | External system | NestJS, REST under `/api/v1`, Socket.IO | Checks the token and the role on every request. Lives in another repository. |
 | Google Maps Platform | External system | Maps JavaScript API, Places API (New), Routes API | Map, place search and routes, when a key is set. |
-| Public map services | External system | OpenStreetMap, CARTO, Esri, Photon, Nominatim, OSRM | Tiles, places and roads for riders when no key is set. The tiles of the ops maps always. |
+| Public map services | External system | OpenStreetMap, Esri, Photon, Nominatim, OSRM | Tiles, places and roads for riders when no key is set. The tiles of the ops maps always. |
 | bKash | External system | Web page | Takes a payment and sends the payer back. |
 
 ## Relationships

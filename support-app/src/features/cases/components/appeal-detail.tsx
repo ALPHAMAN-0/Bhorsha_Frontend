@@ -100,7 +100,7 @@ export function AppealDetail({ id, previewData }: { id: number; previewData?: Ap
       {previewData && <section className="mt-5">
         <h2 className="mb-2 text-sm font-medium text-slate-900">The four rides</h2>
         <Card className="overflow-hidden rounded-2xl">
-          <div className="overflow-x-auto"><Table><THead><tr><TH>Ride</TH><TH>Pickup</TH><TH>Driver stopped</TH><TH>Cancelled after</TH><TH>Driver waited</TH></tr></THead><TBody>
+          <div className="relative overflow-x-auto"><Table><THead><tr><TH>Ride</TH><TH>Pickup</TH><TH>Driver stopped</TH><TH>Cancelled after</TH><TH>Driver waited</TH></tr></THead><TBody>
             {previewData.rides.map((ride) => <tr key={ride.ride}><TD>Ride {ride.ride}</TD><TD>{ride.pickup}</TD><TD>{ride.driverStopped}</TD><TD>{ride.cancelledAfter}</TD><TD>{ride.driverWaited}</TD></tr>)}
           </TBody></Table></div>
         </Card>

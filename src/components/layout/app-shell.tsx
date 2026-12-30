@@ -25,7 +25,7 @@ export function AppShell({ area, actions, children }: { area: Exclude<Area, 'ops
           <div className="hidden min-w-0 flex-1 md:block">{links}</div>
           <div className="ml-auto flex items-center gap-2">
             {actions}
-            <SessionMenu />
+            <SessionMenu accountBelow={linksBelow} />
           </div>
         </div>
         {!linksBelow && <div className="border-t border-line px-2 py-1 md:hidden">{links}</div>}

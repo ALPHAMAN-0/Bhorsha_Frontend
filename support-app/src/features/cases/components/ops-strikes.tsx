@@ -65,7 +65,7 @@ export function OpsStrikes({ previewData }: { previewData?: OpsStrikesPreviewDat
     <div className="space-y-6">
       <section aria-labelledby="appeals-waiting-heading">
         <h2 id="appeals-waiting-heading" className="mb-2 text-sm font-medium text-slate-900">Appeals waiting</h2>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {pending.map((appeal) => {
             const ownStrike = appeal.strike.issued_by === myId;
             const hoursLeft = previewData?.hoursLeftByAppealId[appeal.id] ?? (clockNow ? Math.max(0, Math.ceil((Date.parse(appeal.created_at) + 72 * 60 * 60 * 1000 - clockNow) / 3600000)) : 72);

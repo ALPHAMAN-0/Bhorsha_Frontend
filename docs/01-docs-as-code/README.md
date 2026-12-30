@@ -5,7 +5,7 @@ This documentation is treated like code. It lives in this repository next to the
 ## Principles
 
 1. **Same repository, same commit.** A code change that changes behaviour, structure or a decision updates the docs in the same commit (or pull request).
-2. **Plain text only.** Markdown for text, Mermaid for diagrams. No Word files, and no images of diagrams that cannot be edited. The setup notes in `doc/` (`doc/MapAPI.md`) are project files. They are not part of this docs set.
+2. **Plain text only.** Markdown for text, Mermaid for diagrams. No Word files, and no images of diagrams that cannot be edited. The notes in `doc/` (`doc/MapAPI.md`, `doc/rider-pages.md`, `doc/rider-testing.md`) are project files. They are not part of this docs set.
 3. **Single source of truth.** Each fact lives in one place and is linked from elsewhere. Diagrams live in `03-c4-model/`, and arc42 links to them instead of copying them.
 4. **Decisions are history.** An accepted ADR is never rewritten. A new decision supersedes it.
 5. **Traceable requirements.** Every requirement has an ID in the RTM, and that ID never changes or gets reused.
@@ -92,7 +92,7 @@ This documentation is treated like code. It lives in this repository next to the
 
 ## Automated checks
 
-CI (`.github/workflows/ci.yml`) checks the code, not the docs, and no docs check script is committed. On 2026-12-29 a script outside the repository checked the links, the anchors and the paths. Optional tools that fit this setup:
+CI (`.github/workflows/ci.yml`) checks the code, not the docs, and no docs check script is committed. On 2026-12-30 a script outside the repository checked the links, the anchors and the paths. Optional tools that fit this setup:
 
 | Check | Tool | Command |
 |-------|------|---------|

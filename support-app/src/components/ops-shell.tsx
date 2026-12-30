@@ -27,6 +27,12 @@ const PREVIEW_LINKS: Readonly<Record<string, string>> = {
   '/ops/audit-logs': '/preview/audit-logs',
 };
 
+/** The address of the dashboard is the start of every other one. The appeals belong to the link of the strikes. */
+function isActive(pathname: string, target: string): boolean {
+  const path = pathname.replace(/^\/(ops|preview)\/appeals/, '/$1/strikes');
+  return path === target || (target !== '/ops' && path.startsWith(`${target}/`));
+}
+
 /** Standalone sidebar and frame for the support operations pages. */
 export function OpsShell({ children, previewOperator = false }: { children: ReactNode; previewOperator?: boolean }) {
   const pathname = usePathname();
@@ -43,7 +49,7 @@ export function OpsShell({ children, previewOperator = false }: { children: Reac
           <ul className="flex gap-1 overflow-x-auto md:flex-col md:gap-1">
             {LINKS.map(({ href, label, icon: Icon }) => {
               const target = href === null ? null : previewOperator ? PREVIEW_LINKS[href] ?? null : href;
-              const active = target !== null && (pathname === target || pathname.startsWith(`${target}/`) || (previewOperator && target === '/preview/strikes' && pathname.startsWith('/preview/appeals')));
+              const active = target !== null && isActive(pathname, target);
               const classes = cn(
                 'flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
                 active ? 'bg-[#087f73] text-white' : target ? 'text-teal-50/90 hover:bg-white/10' : 'text-teal-100/75',

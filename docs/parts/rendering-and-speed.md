@@ -7,7 +7,7 @@ In short:
 - Every page has a static frame, which arrives at once. What belongs to the person who is logged in follows from the server, part by part.
 - On a slow phone line, the first data of a page is on the screen after 0.8 seconds. Before, it took 1.9 to 2.3 seconds.
 - Maps, the live connection and the rules of a form are loaded only where they are used.
-- The largest things left are the pictures of the map on `/ops/live`, `/ops/zones` and `/rider`. See [What is left](#what-is-left).
+- The largest things left are the pictures of the map, for example on `/ops/live`, `/ops/zones` and `/rider`. See [What is left](#what-is-left).
 
 ## Three ways to make a page
 
@@ -41,10 +41,10 @@ After the login, the header and the menu depend on the role. They are a small st
 | Page | Parts that do not wait for each other | Why |
 |------|---------------------------------------|-----|
 | `/ops` | The greeting, each of the four numbers, the cases | The numbers come from different addresses of the API. A slow one holds back only its own card. |
-| `/ops/users`, `/ops/drivers`, `/ops/zones`, `/ops/floods` | The list | The filters and the page number are in the address, so the server knows what to ask. Officers open these lists to read. |
+| `/ops/users`, `/ops/drivers`, `/ops/rides`, `/ops/zones`, `/ops/floods` | The list | The filters and the page number are in the address, so the server knows what to ask. Officers open these lists to read. |
 | `/ops/payments` | The payments, the nightly checks | Two lists from two addresses of the API |
 | `/ops/dispatch` | The offers, with the story of a ride if the address names one | Officers come here from a ride and want one answer. The browser loads older offers when somebody asks for them. |
-| `/ops/users/{id}`, `/ops/drivers/{id}`, `/ops/payments/{id}` | The record | It is read before anything is pressed |
+| `/ops/users/{id}`, `/ops/drivers/{id}`, `/ops/rides/{id}`, `/ops/payments/{id}` | The record | It is read before anything is pressed |
 | `/ops/fare-rules` | The prices with their old versions | Few rows, which change seldom |
 | `/ops/live` | The numbers and the lists. The map comes from the browser. | The officer can read before the map is there |
 | `/account` | The profile | The fields are filled from the start. An empty field that fills itself later is easy to type into by mistake. |
@@ -53,8 +53,11 @@ After the login, the header and the menu depend on the role. They are a small st
 
 | Page or part | Why |
 |--------------|-----|
-| `/rider`, `/rider/share` | They need the position of the device, a map, and live events. The data changes every few seconds. |
-| The map on `/ops/live`, `/ops/zones` and `/ops/zones/new` | Leaflet works only in a browser |
+| `/rider`, `/rider/choose`, `/rider/ride/{id}`, `/rider/going-your-way`, `/rider/share`, `/rider/report-flood`, `/rider/sos` | They need the position of the device, a map, live events or the planned trip, which only the tab knows. The data changes every few seconds. |
+| `/rider/dashboard` | The numbers are counted from all pages of the ride history, because the API has no such numbers. |
+| `/rider/safety` | It shows whether the browser may use the location. |
+| `/report-problem` | A form. The rides to choose from come after it. |
+| The map on `/ops/live`, `/ops/rides/{id}`, `/ops/zones` and `/ops/zones/new` | Leaflet works only in a browser |
 | The red SOS bar on the ops pages | New alerts come over the live connection, and only the browser knows which ones the officer has closed |
 
 ### Pages of the other parts
@@ -63,7 +66,7 @@ These pages show data of the API, so the choice for them is **server** too. Toda
 
 | Page | Part |
 |------|------|
-| `/rider/rides`, `/rider/payments`, `/ops/rides` | `numman` |
+| `/rider/rides`, `/rider/payments` | `numman` |
 | `/ops/cases`, `/ops/cases/{id}`, `/ops/strikes`, `/ops/appeals`, `/ops/audit-logs`, `/ops/sos`, `/ops/support`, `/account/cases`, `/account/cases/{id}`, `/account/strikes` | `nasrin` |
 | `/driver/earnings` | `roshni` (inferred) |
 
@@ -133,6 +136,7 @@ Files: `src/lib/api/read.ts`, `src/lib/api/prefetch.tsx`, `src/lib/api/server-da
 - The browser is Chromium. Each number is the middle one of three loads with an empty cache.
 - The line is a slow phone line: 150 ms each way, 1.6 Mbit/s down and 0.75 Mbit/s up. The processor is slowed down four times.
 - Public and rider pages are measured at 390 × 844, ops pages at 1440 × 900.
+- The pages that came with the merge of 2026-12-30 are not in the tables. The numbers of `/rider` are those of the old page, which did everything on one page.
 
 ### When the first data is on the screen
 
@@ -208,7 +212,7 @@ The stylesheet grew from 10.8 to 13.7 kB, because it has the new design and stil
 ## What is left
 
 - **The pictures of the map.** `/ops/live` shows 25 of them at 1440 × 900, together about 780 kB from OpenStreetMap. On the slow line the last one arrives after more than 5 seconds. On a normal line this is not visible. A smaller map or a map server of our own would help.
-- **`/rider`** shows its largest part after 3.7 seconds on the slow line, because the map is in the first view. Showing the two address fields first, and the map after them, would help. This page belongs to the part `numman`.
+- **`/rider`** showed its largest part after 3.7 seconds on the slow line, because the map is in the first view. The page was rebuilt on 2026-12-30. The two address fields come first now, and the map after them. It has not been measured again.
 - **The code of all pages together** starts at about 140 kB: React, Next.js and TanStack Query. A page cannot go below that.
 - **When all code files of a page are blocked** while someone changes the page, the grey shape stays, and no error page comes. Next.js 16.4.6 tries each file twice and says nothing. Loading the page again helps.
 

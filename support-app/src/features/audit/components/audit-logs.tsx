@@ -99,7 +99,7 @@ export function AuditLogs({ previewData }: { previewData?: AuditPreviewData }) {
       {visibleItems.length === 0 ? <Card><CardBody><EmptyState title="No audit events match" description="Try another person or filter." /></CardBody></Card> : (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(310px,0.9fr)]">
           <Card className="overflow-hidden rounded-2xl">
-            <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-[11px]">
+            <div className="relative overflow-x-auto"><table className="w-full min-w-[560px] text-left text-[11px]">
               <thead className="bg-slate-100 text-slate-600"><tr><th className="px-4 py-3 font-medium">When</th><th className="px-3 py-3 font-medium">Who</th><th className="px-3 py-3 font-medium">What happened</th><th className="px-4 py-3 text-right font-medium"><span className="sr-only">Action</span></th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {visibleItems.map((item) => <tr key={item.id} className={selected?.id === item.id ? 'bg-[#edf8f5]' : 'hover:bg-slate-50'}>
@@ -137,7 +137,7 @@ function AuditDetail({ log, actor }: { log: AuditLog; actor: string }) {
 }
 
 function ChangeBlock({ title, tone, lines }: { title: string; tone: 'red' | 'green'; lines: string[] }) {
-  return <section className={`rounded-xl px-3 py-2.5 text-xs ${tone === 'red' ? 'bg-rose-50 text-rose-900' : 'bg-emerald-50 text-emerald-900'}`}><h3 className="mb-1 font-medium">{title}</h3>{lines.map((line) => <p key={line} className="leading-5 text-slate-700">{line}</p>)}</section>;
+  return <section className={`rounded-xl px-3 py-2.5 text-xs ${tone === 'red' ? 'bg-rose-50 text-rose-900' : 'bg-emerald-50 text-emerald-900'}`}><h3 className="mb-1 font-medium">{title}</h3>{lines.map((line) => <p key={line} className="leading-5 wrap-anywhere text-slate-700">{line}</p>)}</section>;
 }
 
 function DetailFact({ label, value }: { label: string; value: string }) {

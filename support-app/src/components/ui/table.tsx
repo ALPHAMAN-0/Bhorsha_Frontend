@@ -6,7 +6,8 @@ import { Button } from './button';
 /** A table that scrolls sideways on small screens instead of squeezing its columns. */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className="overflow-x-auto">
+    // "relative" keeps the texts for screen readers in this box. Without it they make the page wider.
+    <div className="relative overflow-x-auto">
       <table className={cn('w-full min-w-max text-left text-sm', className)} {...props} />
     </div>
   );

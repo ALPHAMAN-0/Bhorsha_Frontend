@@ -1,6 +1,6 @@
 # The `siam` part: shared design, sign-up, Admin pages and hosting
 
-This page documents one part of the web app: the work of the branch `siam`. The list of tasks comes from the team's work distribution of 2026-12-25. The look comes from the Penpot file "Bhorsha v2". Both are outside this repository. The state is that of 2026-12-29.
+This page documents one part of the web app: the work of the branch `siam`. The list of tasks comes from the team's work distribution of 2026-12-25. The look comes from the Penpot file "Bhorsha v2". Both are outside this repository. The state is that of 2026-12-30.
 
 In short:
 
@@ -145,9 +145,9 @@ const form = useForm(() => import('@/features/identity/forms').then((rules) => r
 
 ### What is missing
 
-- 37 files under `src/` still use the old colour names of Tailwind. They belong to the other parts ([R-35](../02-arc42/11-risks-and-technical-debt.md)). When the last one is changed, delete the second `@theme` block.
+- 34 files under `src/` still use the old colour names of Tailwind. They belong to the other parts ([R-35](../02-arc42/11-risks-and-technical-debt.md)). When the last one is changed, delete the second `@theme` block.
 - The maps have their own hex colours, in `src/features/geo/components/ride-map.tsx`, `src/features/geo/components/route-line.tsx`, `src/features/sos/components/sos-map-panel.tsx`, `src/features/trips/components/dhaka-map.tsx` and `src/features/zones/components/zone-map-canvas.tsx`. Leaflet and Google Maps take no class names.
-- The menu at the bottom of the rider's screens is not built. A rider has the links in the header.
+- The menu at the bottom of the rider's screens came with the part `numman` (`src/components/layout/rider-bottom-nav.tsx`). On a phone the header has only the SOS and the way out.
 - The driver app has the v2 fonts and its own tokens in `driver-app/src/app/globals.css`.
 
 ## How each page works today
@@ -271,7 +271,7 @@ What the server reads, and why, is in [Rendering and speed](rendering-and-speed.
 
 ### Docker, hosting and deployment
 
-- **Docker.** `docker compose --profile app up -d --build` in the folder `bhorsha/` of Bhorsha_Backend starts the web app, the API and the database together. The Dockerfile of the API is there too. The web app gets its own Dockerfile from the part `numman`. Until then the compose file has a short one.
+- **Docker.** `docker compose --profile app up -d --build` in the folder `bhorsha/` of Bhorsha_Backend starts the web app, the API and the database together. The Dockerfile of the API is there too. The web app has its own `Dockerfile` from the part `numman` ([ADR-0017](../04-adr/0017-ship-the-web-app-as-a-container-image-too.md)), and the compose file builds the web app with it.
 - **Hosting.** The web app is on Vercel, the API on Render and the database on Neon, all in Singapore. The addresses, the settings and the limits are in [§7 Hosting](../02-arc42/07-deployment-view.md#hosting).
 - **Deployment.** After a merge into `main`, Render waits for all checks and then deploys the API. The workflow does the same for the web app. The driver app and the support app are deployed by hand ([§7 From main to the live site](../02-arc42/07-deployment-view.md#from-main-to-the-live-site)).
 - **Merging.** `main` is protected. A change needs a pull request, and only the owner of the repository can merge it. GitHub does not ask for a green CI before a merge ([R-36](../02-arc42/11-risks-and-technical-debt.md)), so look at the result before you merge.

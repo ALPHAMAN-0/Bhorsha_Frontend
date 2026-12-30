@@ -31,6 +31,7 @@ The folder `parts/` has three pages. [The `siam` part](parts/siam-branch.md) des
 
 These files are the project's own. They are not part of this docs set, and they were not changed by it.
 
+- [rider-pages.md](../doc/rider-pages.md) and [rider-testing.md](../doc/rider-testing.md): notes for people who change the rider pages, about each page and about what its tests check.
 - [MapAPI.md](../doc/MapAPI.md): the commands that added the Google Maps packages and the first files of `src/features/geo/`. The key and the APIs to enable are described in `.env.example` and in the [project README](../README.md).
 - [Bhorsha.pen](../doc/Bhorsha.pen): the design file for the screens (a pen.dev file).
 - [Google Map API.png](../doc/Google%20Map%20API.png) and [Map API Selected.png](../doc/Map%20API%20Selected.png): screenshots for the Google Maps setup notes.
@@ -39,6 +40,7 @@ These files are the project's own. They are not part of this docs set, and they 
 
 | Generated | Commit | Scope |
 |-----------|--------|-------|
+| 2026-12-30 | `9ffa37a` | The merged work of the whole team: the rider pages, the container image, the support app and the new driver app. All three apps are online and connected to the API. Added ADR-0017 to ADR-0019, FR-63 to FR-66, NFR-26, NFR-27, QS-21, R-42 and R-43. Traced the rider rows, the pages (arc42 §5), the hosting (arc42 §7, C4) and the API table again. The screens inside the driver app and the support app are not described here. |
 | 2026-12-29 | `bb49a00` | Two changes only. The web app waits for a sleeping API: ADR-0016, a flow (arc42 §6.13), NFR-25 and QS-20. And a merge into `main` puts the web app online (arc42 §7, C4, NFR-24). |
 | 2026-12-29 | `30178c4` | The finished work of the branch `siam`. Rewrote the page of this part. Added the pages about rendering and speed and about the API, ADR-0014, ADR-0015, the hosting with its deployment after a merge (arc42 §7, C4), a flow (arc42 §6.12), FR-61, FR-62, NFR-23, NFR-24, QS-19 and R-39 to R-41. Closed R-14 and R-24. The rider, support and driver parts were not checked again. |
 | 2026-12-28 | `401b192` | The shared design of the v2 file: colours, fonts, components, the ops menu and the frame of the login pages. Updated the page of the `siam` part, R-35, FR-18, FR-60 and NFR-07. |

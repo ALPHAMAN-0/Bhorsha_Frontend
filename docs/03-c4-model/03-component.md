@@ -56,7 +56,7 @@ flowchart TB
 | Element | Source path | Responsibility |
 |---------|-------------|----------------|
 | Server Rendering | `src/app/layout.tsx`, the layouts and pages in `src/app/`, `src/lib/api/prefetch.tsx`, the `reads.ts` files in `src/features/` | Root layout with fonts and providers, the landing page, and the frame of each area. For the profile and most ops pages it also reads the first data and streams it into the frame ([§6.12](../02-arc42/06-runtime-view.md#612-open-a-page-with-its-first-data)). The other pages load their data in the browser. |
-| Page Guard | `src/proxy.ts` | Runs before `/`, `/login`, `/register`, `/rider`, `/driver`, `/ops` and `/account`. Redirects by role. It does not check the signature of the token. |
+| Page Guard | `src/proxy.ts` | Runs before `/`, `/login`, `/register`, `/report-problem`, `/rider`, `/driver`, `/ops` and `/account`. Redirects by role. It does not check the signature of the token. |
 | Login Routes | `src/app/api/session/route.ts`, `src/app/api/session/refresh/route.ts` | `GET` returns the user, `POST` logs in, `DELETE` logs out. `POST /api/session/refresh` renews the login. |
 | Ticket Route | `src/app/api/realtime/ticket/route.ts` | Gives the page a ticket for 60 seconds, and nothing else |
 | Awake Route | `src/app/api/awake/route.ts` | 204 when the API answers, 503 when it is not awake after 30 seconds, 502 when it is down ([§6.13](../02-arc42/06-runtime-view.md#613-open-a-page-while-the-api-sleeps)) |
@@ -67,7 +67,7 @@ flowchart TB
 
 ## Browser App
 
-The browser code is one React tree. The feature folders are grouped here, because one box for each of the 19 folders would be too many. [Section 5 of arc42](../02-arc42/05-building-block-view.md#feature-folders) lists all of them.
+The browser code is one React tree. The feature folders are grouped here, because one box for each of the 20 folders would be too many. [Section 5 of arc42](../02-arc42/05-building-block-view.md#feature-folders) lists all of them.
 
 ```mermaid
 flowchart TB
@@ -78,7 +78,7 @@ flowchart TB
 
     subgraph browserBoundary ["Browser App [Container]"]
         shell["<b>Layout Shell and UI Kit</b><br/>[Component: React, Tailwind CSS 4]<br/>Menus, page frame, buttons, tables and dialogs"]
-        rider["<b>Rider Pages</b><br/>[Component: trips, safety, flood]<br/>Booking, the ride, sharing, chat, SOS and deep water"]
+        rider["<b>Rider Pages</b><br/>[Component: rider, trips, safety, flood]<br/>Booking, the ride step by step, sharing, chat, SOS and deep water"]
         account["<b>Login and Account Pages</b><br/>[Component: identity, account]<br/>Login, sign-up, profile, reports, strikes"]
         money["<b>Payment Pages</b><br/>[Component: ledger]<br/>Payments, refunds, earnings and dues"]
         ops["<b>Ops Pages</b><br/>[Component: ops, sos, cases and others]<br/>Dashboard, SOS alerts, cases, lists and admin pages"]
@@ -96,6 +96,7 @@ flowchart TB
     ops -->|"Draws zones using"| leaflet
     live -->|"Draws the live map using"| leaflet
     account -->|"Checks fields using"| forms
+    rider -->|"Checks fields using"| forms
     money -->|"Checks fields using"| forms
     ops -->|"Checks fields using"| forms
     rider -->|"Hears of changes from"| live
@@ -129,14 +130,14 @@ The Layout Shell and UI Kit has no arrows, because every page uses it.
 | Element | Source path | Responsibility |
 |---------|-------------|-----------------|
 | Layout Shell and UI Kit | `src/components/layout/`, `src/components/ui/` | `AppShell`, `OpsShell`, `AuthFrame`, `AreaNav`, `UserMenu`, `PageHeader`, `PageError`, `Logo`, and the shared buttons, cards, alerts, dialog, fields, table and previews |
-| Rider Pages | `src/features/trips/`, `src/features/safety/`, `src/features/flood/` | Quote and booking, the ride as it happens, shared rides, chat, receipt, history, SOS button, deep water reports |
-| Login and Account Pages | `src/features/identity/`, `src/features/account/` | Login, sign-up, password reset, profile, emergency contact, own reports, strikes and appeals |
+| Rider Pages | `src/features/rider/`, `src/features/trips/`, `src/features/safety/`, `src/features/flood/` | The page of each step of a ride and the planned trip ([ADR-0018](../04-adr/0018-a-page-for-each-step-of-a-ride.md)), the quote and the booking, shared rides, chat, receipt, history, the numbers of a rider, SOS, deep water reports |
+| Login and Account Pages | `src/features/identity/`, `src/features/account/` | Login, sign-up, password reset, profile, emergency contact, a report of a problem, own reports, strikes and appeals |
 | Payment Pages | `src/features/ledger/` | bKash payments, the return page, ride credit, earnings, dues, refunds and nightly checks |
 | Ops Pages | `src/features/ops/`, `src/features/dashboard/`, `src/features/support/`, `src/features/sos/`, `src/features/cases/`, `src/features/dispatch/`, `src/features/zones/`, `src/features/audit/`, `src/features/users/`, `src/features/fleet/`, `src/features/fares/` | The ops console: dashboard, SOS alerts, cases, strikes, appeals, dispatch, zones, audit log, users, drivers and fare rules |
 | Form Checks | `src/lib/forms/`, the `forms.ts` files in `src/features/` | The rules of each field, the messages beside the fields, and the refusals of the API ([ADR-0015](../04-adr/0015-check-forms-with-zod-mini.md)). Zod Mini is loaded when somebody goes into the first field of a form. |
 | Live Connection | `src/features/realtime/`, `src/features/trips/use-ride-live.ts` | One Socket.IO connection for each namespace, the state of the live map, and the reading after a new connection |
 | Google Map Components | `src/features/geo/` | `MapsProvider`, `PlaceSearch`, `RideMap`, `RouteLine`. `TripPlanner` is only for the map check page. |
-| Leaflet Map Components | `src/features/trips/components/dhaka-map.tsx`, `src/features/trips/geocoding.ts`, `src/features/zones/components/zone-map.tsx`, `src/features/realtime/components/live-map.tsx`, `src/features/geo/open-street-map.ts`, `src/lib/geo.ts` | For riders without a Google key: map, road, place search with Photon and the name of a pin from Nominatim. For officers: the zone maps and the live map. Also the list of 24 known places and the device position. |
+| Leaflet Map Components | `src/features/trips/components/dhaka-map.tsx`, `src/features/trips/geocoding.ts`, `src/features/zones/components/zone-map.tsx`, `src/features/realtime/components/live-map.tsx`, `src/features/geo/open-street-map.ts`, `src/features/geo/remove-map.ts`, `src/lib/geo.ts` | For riders without a Google key: map, road, place search with Photon and the name of a pin from Nominatim. For officers: the zone maps and the live map. Also the way to take a map off the page, the list of 24 known places and the device position. |
 | API Client | `src/lib/api/client.ts`, `src/lib/api/errors.ts`, `src/lib/api/idempotency.ts`, `src/lib/api/use-read.ts`, `src/lib/api/server-data.tsx` | Fetch wrapper with `cache: 'no-store'`, `ApiError`, idempotency keys, and the way to the login page when a login has ended. It takes over the data that came with the page. |
 | Login Renewal | `src/lib/api/keep-alive.ts` | Renews 30 seconds before the end and once after a 401, behind a Web Lock |
 | Wake-up | `src/lib/api/wake.ts`, `src/components/layout/server-starting.tsx` | One question to the Awake Route for all calls that wait, one call to the API from the visitor's own address, and the line that says that the server is starting ([ADR-0016](../04-adr/0016-the-browser-waits-for-a-sleeping-api.md)) |
