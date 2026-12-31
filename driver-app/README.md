@@ -59,6 +59,23 @@ Locally no text is really sent and no money moves: the codes are in the API's
 log (`SMS_PROVIDER=console`), and the test checkout pays as soon as it opens
 (`PAYMENT_PROVIDER=fake`).
 
+## With Docker
+
+No Node needed, only Docker. The API runs as above, or in its own container.
+
+```bash
+cd driver-app
+docker build -t bhorsha-driver-app .
+docker run --rm -p 3003:8080 bhorsha-driver-app      # http://localhost:3003
+```
+
+- **Two stages build, the last one serves:** Node installs and builds the pages,
+  and the final image has only those pages and nginx (`nginx.conf`).
+- **Not root:** nginx runs as its own user and listens on 8080.
+- **No secrets:** `.dockerignore` lets in only what the build needs, never an
+  `.env` file. The API's address is not a secret and is built into the pages. For
+  another one: `--build-arg NEXT_PUBLIC_API_URL=https://…/api/v1`.
+
 ## The Android app
 
 `android/` is the Android project. It needs Node 24, a JDK and the Android SDK
