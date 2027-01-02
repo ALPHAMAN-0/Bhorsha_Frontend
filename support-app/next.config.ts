@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  allowedDevOrigins: ['192.168.0.103'],
   turbopack: {
     root: path.resolve(__dirname),
     rules: {
