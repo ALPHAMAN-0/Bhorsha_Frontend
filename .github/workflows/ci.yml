@@ -198,3 +198,29 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       - name: The live site answers
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null https://bhorsha-frontend.vercel.app/login
+
+  deploy-driver:
+    name: Deploy the driver app to Vercel (main only)
+    runs-on: ubuntu-latest
+    # A red check or an image that does not start stops it here: the live app stays as it was.
+    needs: [driver-app, driver-image]
+    # Skipped until the repository has the variable VERCEL_DRIVER_PROJECT_ID (driver-app/README.md).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VERCEL_ORG_ID != '' && vars.VERCEL_DRIVER_PROJECT_ID != ''
+    permissions:
+      contents: read
+      id-token: write # as in the job "deploy": no key is stored on GitHub
+    environment:
+      name: production-driver
+      url: https://bhorsha-driver-app.vercel.app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ vars.VERCEL_ORG_ID }}
+      # From the top folder: the project on Vercel knows that its app is in driver-app/.
+      - name: Deploy
+        run: npx --yes vercel@69.10.0 deploy --prod --yes
+        env:
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_DRIVER_PROJECT_ID }}
+      - name: The live app answers
+        run: curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output /dev/null https://bhorsha-driver-app.vercel.app/login/
