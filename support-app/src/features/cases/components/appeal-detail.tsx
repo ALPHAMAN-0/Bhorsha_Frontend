@@ -144,13 +144,30 @@ function LiveDecision({ appeal, meId, sessionPending }: { appeal: AppealWithStri
 
 function PreviewDecision({ reason }: { reason: string }) {
   const [value, setValue] = useState(reason);
+  const [reasonError, setReasonError] = useState('');
+  const [message, setMessage] = useState('');
+
+  function previewDecision(status: 'ACCEPTED' | 'REJECTED') {
+    const parsed = appealDecisionSchema.safeParse({ decisionReason: value });
+    if (!parsed.success) {
+      setReasonError(parsed.error.issues[0]?.message ?? 'Check the decision reason.');
+      setMessage('');
+      return;
+    }
+
+    setReasonError('');
+    setMessage(status === 'ACCEPTED'
+      ? 'Appeal accepted in preview. The strike was not changed.'
+      : 'Appeal rejected in preview. The strike remains active.');
+  }
+
   return <div className="mt-3 space-y-3">
-    <Field label="Reason, Sadia will see this"><Textarea rows={2} value={value} onChange={(event) => setValue(event.target.value)} /></Field>
+    <Field label="Reason, Sadia will see this" error={reasonError}><Textarea rows={2} value={value} aria-invalid={!!reasonError} onChange={(event) => { setValue(event.target.value); setReasonError(''); setMessage(''); }} /></Field>
     <div className="flex flex-wrap justify-end gap-2">
-      <Button variant="secondary" className="min-w-40 rounded-full" disabled>Reject, keep strike</Button>
-      <Button className="min-w-48 rounded-full" disabled>Accept and remove strike</Button>
+      <Button variant="secondary" className="min-w-40 rounded-full" disabled={!value.trim()} onClick={() => previewDecision('REJECTED')}>Reject, keep strike</Button>
+      <Button className="min-w-48 rounded-full" disabled={!value.trim()} onClick={() => previewDecision('ACCEPTED')}>Accept and remove strike</Button>
     </div>
-    <p className="text-right text-[11px] text-slate-400">Preview only · Decisions are not saved</p>
+    <p role={message ? 'status' : undefined} className="text-right text-[11px] text-slate-500">{message || 'Preview only · Decisions are not saved'}</p>
   </div>;
 }
 
