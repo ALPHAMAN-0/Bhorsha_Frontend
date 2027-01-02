@@ -39,8 +39,9 @@ export function OpsStrikes({ previewData }: { previewData?: OpsStrikesPreviewDat
   const [filters, change] = useUrlFilters(parseStrikeFilters, strikeFiltersToSearch);
   const strikes = useStrikes(filters, !previewData);
   const appeals = useAppeals(undefined, !previewData);
-  const users = useUsers({ page: 1, limit: 100 }, !previewData);
   const { data: me } = useSession(!previewData);
+  // GET /users is Admin-only and capped at 50. Support Officers use user ids.
+  const users = useUsers({ page: 1, limit: 50 }, !previewData && me?.role === 'ADMIN');
   const [clockNow, setClockNow] = useState(0);
   useEffect(() => {
     const update = () => setClockNow(Date.now());
