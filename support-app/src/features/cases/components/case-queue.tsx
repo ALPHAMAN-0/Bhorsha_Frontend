@@ -31,7 +31,9 @@ export function CaseQueue({ previewData }: { previewData?: { cases: SupportCase[
   const [search, setSearch] = useState('');
   const { data: me } = useSession(!previewData);
   const cases = useCases({ assignee: 'all', limit: 100 }, !previewData);
-  const users = useUsers({ page: 1, limit: 100 }, !previewData);
+  // The user list is Admin-only and accepts at most 50 rows. A Support Officer
+  // gets case records with user ids and should not make a request that returns 403.
+  const users = useUsers({ page: 1, limit: 50 }, !previewData && me?.role === 'ADMIN');
 
   const names = useMemo(() => previewData ? new Map(Object.entries(previewData.people).map(([id, name]) => [Number(id), name])) : new Map((users.data?.items ?? []).map((user) => [user.id, user.fullName])), [previewData, users.data]);
   const items = previewData?.cases ?? cases.data ?? EMPTY_CASES;
