@@ -98,7 +98,15 @@ export function AuditLogs({ previewData }: { previewData?: AuditPreviewData }) {
         </div>
       </div>
 
-      {visibleItems.length === 0 ? <Card><CardBody><EmptyState title="No audit events match" description="Try another person or filter." /></CardBody></Card> : (
+      {visibleItems.length === 0 ? <Card><CardBody><EmptyState
+        title={search.trim() ? 'No audit events match your search' : period === 'ALL_TIME' ? 'No audit events match' : 'No audit events in this period'}
+        description={search.trim() ? 'Clear the search or try a different name.' : period === 'ALL_TIME' ? 'Try another person or filter.' : 'Older audit events may be outside the selected date range.'}
+        action={search.trim()
+          ? <button type="button" onClick={() => setSearch('')} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Clear search</button>
+          : period !== 'ALL_TIME'
+            ? <button type="button" onClick={() => choosePeriod('ALL_TIME')} className="rounded-full border border-teal-700 bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800">Show all time</button>
+            : undefined}
+      /></CardBody></Card> : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(310px,0.9fr)]">
           <Card className="overflow-hidden rounded-2xl">
             <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-[11px]">
