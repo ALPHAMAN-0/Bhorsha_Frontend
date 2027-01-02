@@ -54,5 +54,6 @@ export const config = {
     '/driver/:path*',
     '/ops/:path*',
     '/account/:path*',
+    '/report-problem',
   ],
 };

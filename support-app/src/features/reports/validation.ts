@@ -10,5 +10,5 @@ export const REPORT_REASONS = [
 
 export const riderReportSchema = z.object({
   reason: z.enum(REPORT_REASONS),
-  details: z.string().trim().max(1000, 'Use 1,000 characters or fewer.'),
+  details: z.string().trim().max(4000, 'Use 4,000 characters or fewer.'),
 });
