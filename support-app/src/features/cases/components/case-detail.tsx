@@ -2,7 +2,7 @@
 
 import { useCase } from '@/features/cases/hooks';
 import type { SupportCase } from '@/features/cases/types';
-import { useUser } from '@/features/identity/hooks';
+import { useSession, useUser } from '@/features/identity/hooks';
 import { ApiError } from '@/lib/api/errors';
 import { humanize } from '@/lib/format';
 import { ErrorAlert } from '@/components/ui/alert';
@@ -27,8 +27,12 @@ export type CasePreviewData = {
 export function CaseDetail({ id, previewData }: { id: number; previewData?: CasePreviewData }) {
   const query = useCase(id, !previewData);
   const item = previewData?.item ?? query.data;
-  const reporterQuery = useUser(item?.reporter_id ?? 0, !!item && !previewData);
-  const subjectQuery = useUser(item?.subject_id ?? 0, !!item?.subject_id && !previewData);
+  const { data: me } = useSession(!previewData);
+  // GET /users/{id} is Admin-only. Support Officers get the case but not the
+  // personal user record, so keep the stable User # fallback for that role.
+  const canReadUsers = !previewData && me?.role === 'ADMIN';
+  const reporterQuery = useUser(item?.reporter_id ?? 0, !!item && canReadUsers);
+  const subjectQuery = useUser(item?.subject_id ?? 0, !!item?.subject_id && canReadUsers);
 
   if (!previewData && query.isPending) return <DetailLoading />;
   if (!item) {
