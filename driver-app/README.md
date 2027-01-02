@@ -107,6 +107,31 @@ pnpm test      # unit tests for the logic in lib/
 pnpm build     # static site in out/
 ```
 
+## From a push to the live app
+
+`.github/workflows/ci.yml` does this on every push and pull request:
+
+1. Install, types, lint, tests and build.
+2. Only when that is green: build the Docker image, start it, and check that it is
+   healthy, answers its pages and is not root.
+
+On `main` it goes on: it publishes the image as
+`ghcr.io/alphaman-0/bhorsha-driver-app` and deploys the app to Vercel. A red check
+stops both, and the live app stays as it was.
+
+**Once, by the owner of the Vercel team:** the deploy job is skipped until Vercel
+trusts the workflow with this project too, and the repository knows its number. No
+key is stored on GitHub.
+
+```bash
+vercel oidc-policies list --scope <team>          # the id of bhorsha-web-from-main
+vercel oidc-policies update <id> --project bhorsha-frontend,bhorsha-driver-app --scope <team>
+gh variable set VERCEL_DRIVER_PROJECT_ID --body <id of the project bhorsha-driver-app>
+```
+
+Change the policy that is there instead of adding one: when two policies fit the
+same workflow, Vercel refuses both deployments.
+
 ## How it stays up to date
 
 The API is the truth. The `/driver` socket only says that something changed, or
