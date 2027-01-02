@@ -40,7 +40,7 @@ export function OpsShell({ children, previewOperator = false }: { children: Reac
           </span>
         </Link>
         <nav aria-label="Support navigation" className="min-w-0 flex-1 px-2 pb-2 md:overflow-y-auto">
-          <ul className="flex gap-1 overflow-x-auto md:flex-col md:gap-1">
+          <ul className="flex gap-1 overflow-x-auto overscroll-x-contain scroll-smooth touch-pan-x md:flex-col md:gap-1 md:overflow-visible md:overscroll-auto md:touch-auto">
             {LINKS.map(({ href, label, icon: Icon }) => {
               const target = href === null ? null : previewOperator ? PREVIEW_LINKS[href] ?? null : href;
               const active = target !== null && (pathname === target || pathname.startsWith(`${target}/`) || (previewOperator && target === '/preview/strikes' && pathname.startsWith('/preview/appeals')));
