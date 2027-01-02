@@ -13,7 +13,7 @@ export function SosResponsePanel({ sos, preview }: { sos: Sos; preview?: SosPrev
   ];
 
   return (
-    <aside className="space-y-4">
+    <aside className="flex flex-col gap-4">
       <Card className="rounded-2xl px-4 py-4">
         <h2 className="mb-3 text-sm font-medium text-slate-900">Do this now</h2>
         <div className="space-y-2.5">
@@ -25,7 +25,7 @@ export function SosResponsePanel({ sos, preview }: { sos: Sos; preview?: SosPrev
         </div>
       </Card>
 
-      <Card className="rounded-2xl px-4 py-3.5">
+      <Card className="flex flex-col rounded-2xl px-4 py-3.5 lg:flex-1">
         <h2 className="mb-3 text-sm font-medium text-slate-900">People on this ride</h2>
         <div className="space-y-3.5">
           {people.map((item) => <PersonRow key={`${item.name}-${item.subtitle}`} name={item.name} subtitle={item.subtitle} />)}
@@ -35,8 +35,8 @@ export function SosResponsePanel({ sos, preview }: { sos: Sos; preview?: SosPrev
             <Fact label="Emergency contact" value={preview?.emergencyContactName ?? (sos.sms_status === 'NO_CONTACT' ? 'Not available' : sos.sms_to ?? 'Not available')} />
           </dl>
         </div>
+        {!preview && <p className="mt-auto pt-3 text-[11px] leading-4 text-slate-500">Email: {email.text}. Emergency contact: {sms.text}.</p>}
       </Card>
-      {!preview && <p className="px-1 text-[11px] leading-4 text-slate-500">Email: {email.text}. Emergency contact: {sms.text}.</p>}
     </aside>
   );
 }
