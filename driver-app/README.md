@@ -59,6 +59,23 @@ Locally no text is really sent and no money moves: the codes are in the API's
 log (`SMS_PROVIDER=console`), and the test checkout pays as soon as it opens
 (`PAYMENT_PROVIDER=fake`).
 
+## With Docker
+
+No Node needed, only Docker. The API runs as above, or in its own container.
+
+```bash
+cd driver-app
+docker build -t bhorsha-driver-app .
+docker run --rm -p 3003:8080 bhorsha-driver-app      # http://localhost:3003
+```
+
+- **Two stages build, the last one serves:** Node installs and builds the pages,
+  and the final image has only those pages and nginx (`nginx.conf`).
+- **Not root:** nginx runs as its own user and listens on 8080.
+- **No secrets:** `.dockerignore` lets in only what the build needs, never an
+  `.env` file. The API's address is not a secret and is built into the pages. For
+  another one: `--build-arg NEXT_PUBLIC_API_URL=https://…/api/v1`.
+
 ## The Android app
 
 `android/` is the Android project. It needs Node 24, a JDK and the Android SDK
@@ -89,6 +106,31 @@ pnpm lint
 pnpm test      # unit tests for the logic in lib/
 pnpm build     # static site in out/
 ```
+
+## From a push to the live app
+
+`.github/workflows/ci.yml` does this on every push and pull request:
+
+1. Install, types, lint, tests and build.
+2. Only when that is green: build the Docker image, start it, and check that it is
+   healthy, answers its pages and is not root.
+
+On `main` it goes on: it publishes the image as
+`ghcr.io/alphaman-0/bhorsha-driver-app` and deploys the app to Vercel. A red check
+stops both, and the live app stays as it was.
+
+**Once, by the owner of the Vercel team:** the deploy job is skipped until Vercel
+trusts the workflow with this project too, and the repository knows its number. No
+key is stored on GitHub.
+
+```bash
+vercel oidc-policies list --scope <team>          # the id of bhorsha-web-from-main
+vercel oidc-policies update <id> --project bhorsha-frontend,bhorsha-driver-app --scope <team>
+gh variable set VERCEL_DRIVER_PROJECT_ID --body <id of the project bhorsha-driver-app>
+```
+
+Change the policy that is there instead of adding one: when two policies fit the
+same workflow, Vercel refuses both deployments.
 
 ## How it stays up to date
 
