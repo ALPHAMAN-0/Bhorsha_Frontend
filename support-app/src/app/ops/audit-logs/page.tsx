@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Audit log' };
 export default function OpsAuditLogsPage() {
   return (
     <>
-      <PageHeader title="Audit log" description="Who changed what, and when." />
+      <PageHeader title="Audit log" description="Every important change, and who made it. Nobody can edit this list." />
       {/* useSearchParams needs a Suspense boundary. */}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <AuditLogs />

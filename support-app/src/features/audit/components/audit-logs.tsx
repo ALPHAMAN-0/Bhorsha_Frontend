@@ -5,7 +5,7 @@ import { Search } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/card';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/field';
-import { useUsers } from '@/features/identity/hooks';
+import { useSession, useUsers } from '@/features/identity/hooks';
 import { useUrlFilters } from '@/features/ops/use-url-filters';
 import { formatDateTime, humanize } from '@/lib/format';
 import { auditFiltersToSearch, fieldChanges, parseAuditFilters, recordName } from '../audit';
@@ -41,7 +41,9 @@ export function AuditLogs({ previewData }: { previewData?: AuditPreviewData }) {
     to: period === 'ALL_TIME' ? undefined : filters.to ?? (period === 'LAST_MONTH' ? previousMonth.to : month.to),
   }), [filters, month, period, previousMonth]);
   const logs = useAuditLogs(effectiveFilters, !previewData);
-  const users = useUsers({ page: 1, limit: 100 }, !previewData);
+  const { data: me } = useSession(!previewData);
+  // This endpoint is Admin-only and its maximum page size is 50.
+  const users = useUsers({ page: 1, limit: 50 }, !previewData && me?.role === 'ADMIN');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(previewData?.selectedId ?? null);
 
@@ -87,7 +89,7 @@ export function AuditLogs({ previewData }: { previewData?: AuditPreviewData }) {
           <div role="tablist" aria-label="Filter audit events" className="flex flex-wrap gap-1.5">
             {TABS.map((tab) => <button key={tab.value} type="button" role="tab" aria-selected={activeTab === tab.value} onClick={() => chooseTab(tab.value)} className={`h-8 rounded-full border px-3 text-xs font-medium ${activeTab === tab.value ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>{tab.label}</button>)}
           </div>
-          <Select aria-label="Audit date range" value={periodValue} onChange={(event) => choosePeriod(event.target.value)} className="h-9 w-32 rounded-full px-4 text-xs">
+          <Select aria-label="Audit date range" value={periodValue} onChange={(event) => choosePeriod(event.target.value)} className="!h-9 !w-32 shrink-0 rounded-full px-4 text-xs">
             <option value="THIS_MONTH">This month</option>
             <option value="LAST_MONTH">Last month</option>
             <option value="ALL_TIME">All time</option>
@@ -97,7 +99,7 @@ export function AuditLogs({ previewData }: { previewData?: AuditPreviewData }) {
       </div>
 
       {visibleItems.length === 0 ? <Card><CardBody><EmptyState title="No audit events match" description="Try another person or filter." /></CardBody></Card> : (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(310px,0.9fr)]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(310px,0.9fr)]">
           <Card className="overflow-hidden rounded-2xl">
             <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-[11px]">
               <thead className="bg-slate-100 text-slate-600"><tr><th className="px-4 py-3 font-medium">When</th><th className="px-3 py-3 font-medium">Who</th><th className="px-3 py-3 font-medium">What happened</th><th className="px-4 py-3 text-right font-medium"><span className="sr-only">Action</span></th></tr></thead>
@@ -145,7 +147,7 @@ function DetailFact({ label, value }: { label: string; value: string }) {
 }
 
 function AuditLoading() {
-  return <div className="space-y-3" aria-busy><Skeleton className="h-9 w-full" /><div className="grid gap-4 xl:grid-cols-[1.5fr_0.9fr]"><Skeleton className="h-96 w-full" /><Skeleton className="h-80 w-full" /></div></div>;
+  return <div className="space-y-3" aria-busy><Skeleton className="h-9 w-full" /><div className="grid gap-4 lg:grid-cols-[1.5fr_0.9fr]"><Skeleton className="h-96 w-full" /><Skeleton className="h-80 w-full" /></div></div>;
 }
 
 function summaryFor(log: AuditLog & { summary?: string }) {
@@ -158,7 +160,13 @@ function detailTitle(log: AuditLog & { summary?: string }) {
 }
 
 function shortWhen(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' }).format(new Date(iso));
+  const date = new Date(iso);
+  const dayKey = (value: Date) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Dhaka' }).format(value);
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' }).format(date);
+  if (dayKey(date) === dayKey(new Date())) return `Today ${time}`;
+  if (dayKey(date) === dayKey(new Date(Date.now() - 86_400_000))) return `Yesterday ${time}`;
+  const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }).format(date);
+  return `${dayMonth} ${time}`;
 }
 
 function getDhakaMonth(offset = 0) {
